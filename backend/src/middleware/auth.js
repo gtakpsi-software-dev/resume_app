@@ -1,31 +1,24 @@
+const mongoose = require('mongoose');
+const { User } = require('../models');
 const { verifyToken } = require('../utils/jwt');
 
-// Authenticate user (works for both admin and members)
+const RANK = { pledge: 1, brother: 2, admin: 3 };
+
 const authenticate = async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  const decoded = header.startsWith('Bearer ') ? verifyToken(header.slice(7)) : null;
+  if (!decoded || !mongoose.isValidObjectId(decoded.id)) {
+    return res.status(401).json({ error: true, message: 'Please sign in again.' });
+  }
+
   try {
-    // Get the token from the header
-    const authHeader = req.headers.authorization;
-    
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: true, message: 'Access denied. No token provided.' });
+    const user = await User.findOne({ _id: decoded.id, isActive: true, password: { $exists: true } })
+      .select('email role')
+      .lean();
+    if (!user) {
+      return res.status(401).json({ error: true, message: 'Please sign in again.' });
     }
-    
-    // Extract the token
-    const token = authHeader.split(' ')[1];
-    
-    // Verify the token
-    const decoded = verifyToken(token);
-    if (!decoded) {
-      return res.status(401).json({ error: true, message: 'Invalid token.' });
-    }
-    
-    // Attach user info to request (works for both admin and members)
-    req.user = {
-      id: decoded.id,
-      email: decoded.email,
-      role: decoded.role
-    };
-    
+    req.user = { id: String(user._id), email: user.email, role: user.role };
     next();
   } catch (error) {
     console.error('Authentication error:', error);
@@ -33,25 +26,22 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-// Check if user has admin role (must be used after authenticate)
-const isAdmin = (req, res, next) => {
-  if (!req.user || req.user.role !== 'admin') {
-    return res.status(403).json({ error: true, message: 'Access denied. Admin privileges required.' });
-  }
-  
-  next();
+const requireRole = (minimum) => {
+  if (!RANK[minimum]) throw new Error(`Unknown role: ${minimum}`);
+  return (req, res, next) => {
+    if ((RANK[req.user?.role] || 0) < RANK[minimum]) {
+      return res.status(403).json({ error: true, message: 'You do not have access to this.' });
+    }
+    next();
+  };
 };
 
-const isMember = (req, res, next) => {
-  if (!req.user || req.user.role !== 'member') {
-    return res.status(403).json({ error: true, message: 'Access denied. Member account required.' });
-  }
-
-  next();
-};
+const isAdmin = requireRole('admin');
+const isBrother = requireRole('brother');
 
 module.exports = {
   authenticate,
+  requireRole,
   isAdmin,
-  isMember
+  isBrother
 };
