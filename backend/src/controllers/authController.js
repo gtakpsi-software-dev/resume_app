@@ -1,5 +1,8 @@
+const bcrypt = require('bcrypt');
 const { User } = require('../models');
 const { generateToken } = require('../utils/jwt');
+
+const DUMMY_HASH = bcrypt.hashSync('timing-equalizer', 10);
 
 // Admin login with simple password check
 const adminLogin = async (req, res) => {
@@ -32,14 +35,19 @@ const adminLogin = async (req, res) => {
 // Member registration
 const memberRegister = async (req, res) => {
   try {
-    const { email, password, firstName, lastName, accessCode } = req.body;
+    const [email, password, firstName, lastName, accessCode] = ['email', 'password', 'firstName', 'lastName', 'accessCode'].map(
+      (key) => (typeof req.body[key] === 'string' ? req.body[key].trim() : '')
+    );
 
-    // Validate required fields
     if (!email || !password || !firstName || !lastName) {
       return res.status(400).json({ 
         error: true, 
         message: 'Please provide email, password, firstName, and lastName.' 
       });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ error: true, message: 'Password must be at least 8 characters.' });
     }
 
     if (!process.env.MEMBER_ACCESS_CODE || accessCode !== process.env.MEMBER_ACCESS_CODE) {
@@ -76,11 +84,9 @@ const memberRegister = async (req, res) => {
       role: user.role
     });
 
-    console.log(`Member registration successful: ${user.email}`);
-
     res.status(201).json({
       error: false,
-      message: 'Registration successful. Please check your email to confirm your account.',
+      message: 'Registration successful.',
       data: {
         user: {
           id: user._id,
@@ -113,9 +119,9 @@ const memberRegister = async (req, res) => {
 // Member login
 const memberLogin = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
 
-    // Validate required fields
     if (!email || !password) {
       return res.status(400).json({ 
         error: true, 
@@ -123,29 +129,19 @@ const memberLogin = async (req, res) => {
       });
     }
 
-    // Find user
     const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
+    const isValidPassword = user ? await user.validPassword(password) : await bcrypt.compare(password, DUMMY_HASH);
+    if (!user || !isValidPassword) {
       return res.status(401).json({ 
         error: true, 
         message: 'Invalid email or password.' 
       });
     }
 
-    // Check if user is active
     if (!user.isActive) {
       return res.status(403).json({ 
         error: true, 
         message: 'Account is deactivated. Please contact support.' 
-      });
-    }
-
-    // Verify password
-    const isValidPassword = await user.validPassword(password);
-    if (!isValidPassword) {
-      return res.status(401).json({ 
-        error: true, 
-        message: 'Invalid email or password.' 
       });
     }
 
@@ -156,7 +152,6 @@ const memberLogin = async (req, res) => {
       role: user.role
     });
 
-    console.log(`Member login successful: ${user.email}`);
 
     res.status(200).json({
       error: false,

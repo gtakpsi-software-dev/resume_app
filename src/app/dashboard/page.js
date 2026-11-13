@@ -263,7 +263,7 @@ function Dashboard() {
 
   const visible = experiences.filter((exp) => {
     if (tab === "all") return true;
-    if (tab === "saved") return exp.bookmarkedBy?.some((u) => String(u) === String(user?.id));
+    if (tab === "saved") return exp.bookmarked;
     if (tab === "mine") return ownerOf(exp) === String(user?.id);
     return exp.type === tab;
   });

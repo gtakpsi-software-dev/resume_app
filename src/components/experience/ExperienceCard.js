@@ -40,6 +40,18 @@ function Section({ title, children }) {
   );
 }
 
+const httpsUrl = (value, host) => {
+  try {
+    const url = new URL(value);
+    const hostOk = !host || url.hostname === host || url.hostname.endsWith(`.${host}`);
+    return url.protocol === "https:" && hostOk ? url.toString() : "";
+  } catch {
+    return "";
+  }
+};
+
+const plainEmail = (value) => (/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(value || "") ? value : "");
+
 export default function ExperienceCard({ experience, currentUserId, onEdit, onDelete, onToggleBookmark }) {
   const [showDetails, setShowDetails] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -64,15 +76,18 @@ export default function ExperienceCard({ experience, currentUserId, onEdit, onDe
     contactEmail,
     contactPhone,
     contactLinkedIn,
-    bookmarkedBy,
+    bookmarked,
   } = experience;
 
   const ownerId = user && typeof user === "object" ? user._id || user.id : user;
   const ownerName = user && typeof user === "object" ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : "";
   const isOwn = currentUserId && String(ownerId) === String(currentUserId);
-  const isBookmarked = currentUserId && bookmarkedBy?.some((u) => String(u) === String(currentUserId));
+  const isBookmarked = Boolean(bookmarked);
   const dates = `${formatDate(startDate)}${endDate ? ` – ${formatDate(endDate)}` : ""}`;
-  const hasContact = contactEmail || contactPhone || contactLinkedIn;
+  const logoUrl = httpsUrl(companyLogo);
+  const linkedinUrl = httpsUrl(contactLinkedIn, "linkedin.com");
+  const email = plainEmail(contactEmail);
+  const hasContact = email || contactPhone || linkedinUrl;
   const actionClass = "font-display text-xs uppercase tracking-[0.15em]";
 
   return (
@@ -80,8 +95,8 @@ export default function ExperienceCard({ experience, currentUserId, onEdit, onDe
       <article className="flex h-full flex-col rounded-[30px] border border-line bg-paper p-6 transition-shadow hover:shadow-lg">
         <div className="flex items-start gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-mist">
-            {companyLogo && !logoFailed ? (
-              <img src={companyLogo} alt={company} className="h-full w-full object-contain" onError={() => setLogoFailed(true)} />
+            {logoUrl && !logoFailed ? (
+              <img src={logoUrl} alt={company} referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={() => setLogoFailed(true)} />
             ) : (
               <BuildingOfficeIcon className="h-7 w-7 text-muted" />
             )}
@@ -151,14 +166,14 @@ export default function ExperienceCard({ experience, currentUserId, onEdit, onDe
           {hasContact && (
             <Section title="Preferred contact">
               <div className="space-y-1">
-                {contactEmail && (
-                  <a href={`mailto:${contactEmail}`} className="block underline-offset-4 hover:underline">
-                    {contactEmail}
+                {email && (
+                  <a href={`mailto:${email}`} className="block underline-offset-4 hover:underline">
+                    {email}
                   </a>
                 )}
                 {contactPhone && <p>{contactPhone}</p>}
-                {contactLinkedIn && (
-                  <a href={contactLinkedIn} target="_blank" rel="noopener noreferrer" className="block underline-offset-4 hover:underline">
+                {linkedinUrl && (
+                  <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="block underline-offset-4 hover:underline">
                     LinkedIn profile
                   </a>
                 )}
