@@ -20,12 +20,13 @@ export default function PdfViewer({ pdfUrl, fileName = "resume.pdf" }) {
       try {
         const { data } = await api.get(pdfUrl, { responseType: "blob" });
         if (cancelled) return;
-        objectUrl = URL.createObjectURL(data);
+        const pdf = new Blob([data], { type: "application/pdf" });
+        objectUrl = URL.createObjectURL(pdf);
         setBlobUrl(objectUrl);
 
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
-        task = pdfjs.getDocument({ data: await data.arrayBuffer() });
+        task = pdfjs.getDocument({ data: await pdf.arrayBuffer(), isEvalSupported: false });
         const doc = await task.promise;
 
         const container = pagesRef.current;
