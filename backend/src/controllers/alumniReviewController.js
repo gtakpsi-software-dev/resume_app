@@ -10,6 +10,8 @@ const PAGE_LIMIT = 200;
 const STATUSES = ['pending', 'approved', 'rejected'];
 const REQUIRED_FOR_NEW = ['firstName', 'lastName', 'email'];
 const ALREADY_REVIEWED = 'This update was already reviewed.';
+const ALREADY_REVIEWED_CODE = 'already_reviewed';
+const alreadyReviewed = (res) => res.status(409).json({ error: true, code: ALREADY_REVIEWED_CODE, message: ALREADY_REVIEWED });
 
 const linkStatus = (link) => {
   if (link.revokedAt) return 'revoked';
@@ -139,7 +141,7 @@ const approveSubmission = handle('Approving update', async (req, res) => {
       claimUpdate(who, 'approved'),
       { new: true, session }
     );
-    if (!submission) throw httpError(409, ALREADY_REVIEWED);
+    if (!submission) throw Object.assign(httpError(409, ALREADY_REVIEWED), { code: ALREADY_REVIEWED_CODE });
 
     const picked = Object.fromEntries(fields.map((key) => [key, submission.data[key]]));
     let alumId;
@@ -149,8 +151,8 @@ const approveSubmission = handle('Approving update', async (req, res) => {
       if (problems.length) throw httpError(400, problems.join(' '));
       alumId = (await saveNewAlum(values, who, { source: 'form', session }))._id;
     } else {
-      const alum = await Alumni.findById(target).session(session);
-      if (!alum) throw httpError(404, 'That alum no longer exists.');
+      const alum = await Alumni.findOne({ _id: target, archivedAt: null }).session(session);
+      if (!alum) throw httpError(404, 'That alum no longer exists or was archived.');
       const { values, problems } = cleanFields(picked, fields);
       if (problems.length) throw httpError(400, problems.join(' '));
       await saveAlumChanges(alum, values, who, { source: 'form', session });
@@ -159,8 +161,12 @@ const approveSubmission = handle('Approving update', async (req, res) => {
 
     await AlumniSubmission.updateOne({ _id: submission._id }, { $set: { alum: alumId } }, { session });
     return { id: submission._id, alum: alumId };
+  }).catch((error) => {
+    if (error.code === ALREADY_REVIEWED_CODE) return null;
+    throw error;
   });
 
+  if (!result) return alreadyReviewed(res);
   res.status(200).json({ error: false, data: result });
 });
 
@@ -172,7 +178,7 @@ const rejectSubmission = handle('Rejecting update', async (req, res) => {
     claimUpdate(who, 'rejected'),
     { new: true }
   );
-  if (!submission) return res.status(409).json({ error: true, message: ALREADY_REVIEWED });
+  if (!submission) return alreadyReviewed(res);
   res.status(200).json({ error: false, data: { id: submission._id } });
 });
 

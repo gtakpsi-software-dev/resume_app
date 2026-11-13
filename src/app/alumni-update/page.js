@@ -87,8 +87,7 @@ export default function AlumniUpdatePage() {
 
   return (
     <Shell>
-      <p className="text-xs uppercase tracking-[0.3em] text-muted">{link.label}</p>
-      <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.08em]">Alumni update</h1>
+      <h1 className="font-display text-2xl uppercase tracking-[0.08em]">Alumni update</h1>
       <p className="mt-3 text-muted">
         Keep your details current in the chapter&apos;s alumni directory. Fill in what you&apos;d like to share and leave the rest
         blank. The VP of Alumni Relations reviews every update, and only signed-in brothers and pledges can see the directory.
