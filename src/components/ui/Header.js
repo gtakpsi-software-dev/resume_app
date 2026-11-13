@@ -5,13 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "@/lib/AuthContext";
-import { useMemberAuth } from "@/lib/MemberAuthContext";
 
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isAuthenticated: isAdmin, isLoading: adminLoading, logout } = useAuth();
-  const { user: member, isAuthenticated: isMember, isLoading: memberLoading, signOut } = useMemberAuth();
+  const { user, isLoading: loading, isSignedIn: signedIn, isBrother, isAdmin, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -19,18 +17,14 @@ export default function Header() {
   const links = [
     { href: "/resumes", label: "Resumes" },
     { href: "/alumni", label: "Alumni" },
-    ...(isMember ? [{ href: "/dashboard", label: "Experiences" }] : []),
-    ...(isAdmin ? [{ href: "/admin/upload", label: "Upload" }] : []),
+    ...(isBrother ? [{ href: "/dashboard", label: "Experiences" }] : []),
+    ...(isAdmin ? [{ href: "/admin/people", label: "People" }, { href: "/admin/upload", label: "Upload" }] : []),
   ];
 
-  const handleSignOut = async () => {
-    logout();
-    await signOut();
+  const handleSignOut = () => {
+    signOut();
     router.push("/");
   };
-
-  const loading = adminLoading || memberLoading;
-  const signedIn = isAdmin || isMember;
 
   const navText = "font-display text-sm uppercase tracking-[0.18em] transition-colors";
   const linkClass = (href) =>
@@ -40,18 +34,18 @@ export default function Header() {
     <div className="h-4 w-20 animate-pulse rounded-full bg-paper/20" />
   ) : signedIn ? (
     <div className="flex items-center gap-5">
-      <span className="hidden text-sm text-paper/60 lg:inline">{isAdmin ? "Admin" : member?.email}</span>
+      <span className="hidden text-sm text-paper/60 lg:inline">{user?.firstName}</span>
       <button type="button" onClick={handleSignOut} className={`${navText} text-paper/60 hover:text-paper`}>
         Sign out
       </button>
     </div>
   ) : (
     <div className="flex items-center gap-5">
-      <Link href="/auth/member-login" className={linkClass("/auth/member-login")}>
+      <Link href="/auth/login" className={linkClass("/auth/login")}>
         Sign in
       </Link>
       <Link
-        href="/auth/member-register"
+        href="/auth/register"
         className={`${navText} rounded-full border border-paper/70 px-4 py-1.5 text-paper hover:bg-paper hover:text-ink`}
       >
         Join

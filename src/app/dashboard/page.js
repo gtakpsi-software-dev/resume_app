@@ -11,7 +11,7 @@ import Notice from "@/components/ui/Notice";
 import PageHeader from "@/components/ui/PageHeader";
 import Spinner from "@/components/ui/Spinner";
 import { experienceAPI } from "@/lib/api";
-import { useMemberAuth } from "@/lib/MemberAuthContext";
+import { useAuth } from "@/lib/AuthContext";
 
 const emptyForm = {
   type: "interview",
@@ -163,7 +163,7 @@ function ExperienceForm({ form, setField, onSubmit, onCancel, submitting, editin
 }
 
 function Dashboard() {
-  const { user } = useMemberAuth();
+  const { user } = useAuth();
   const [experiences, setExperiences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -185,7 +185,7 @@ function Dashboard() {
     } catch (err) {
       setLoadError(
         err.response?.status === 403
-          ? "Experiences are only available to member accounts."
+          ? "Experiences open up once you're initiated."
           : "Couldn't load experiences. Check your connection and try again."
       );
     } finally {
@@ -379,7 +379,7 @@ function Dashboard() {
 
 export default function DashboardPage() {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute role="brother">
       <Dashboard />
     </ProtectedRoute>
   );

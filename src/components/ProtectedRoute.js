@@ -2,27 +2,43 @@
 
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useMemberAuth } from '@/lib/MemberAuthContext';
-import { useAuth } from '@/lib/AuthContext';
+import { hasRole, useAuth } from '@/lib/AuthContext';
 import Spinner from '@/components/ui/Spinner';
+import EmptyState from '@/components/ui/EmptyState';
+import Button from '@/components/ui/Button';
 
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated: memberIsAuthenticated, isLoading: memberIsLoading } = useMemberAuth();
-  const { isAuthenticated: adminIsAuthenticated, isLoading: adminIsLoading } = useAuth();
+const LOCKED = {
+  brother: {
+    title: 'Brothers only',
+    description: "Internship experiences open up once you're initiated.",
+  },
+  admin: {
+    title: 'Admins only',
+    description: 'Ask an officer if you need access to this page.',
+  },
+};
+
+export default function ProtectedRoute({ children, role = 'pledge' }) {
+  const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
-  const isChecking = memberIsLoading || adminIsLoading;
-  const isAllowed = memberIsAuthenticated || adminIsAuthenticated;
-
   useEffect(() => {
-    if (!isChecking && !isAllowed) {
-      router.push(`/auth/member-login?from=${encodeURIComponent(pathname)}`);
+    if (!isLoading && !user) {
+      router.push(`/auth/login?from=${encodeURIComponent(pathname)}`);
     }
-  }, [isAllowed, isChecking, router, pathname]);
+  }, [user, isLoading, router, pathname]);
 
-  if (isChecking || !isAllowed) {
+  if (isLoading || !user) {
     return <Spinner className="flex-1 items-center" />;
+  }
+
+  if (!hasRole(user, role)) {
+    return (
+      <div className="mx-auto w-full max-w-2xl flex-1 px-5 py-16 sm:px-8">
+        <EmptyState {...LOCKED[role]} action={<Button href="/resumes" variant="outline">Browse resumes</Button>} />
+      </div>
+    );
   }
 
   return children;

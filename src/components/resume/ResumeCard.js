@@ -24,7 +24,7 @@ const initials = (name = "") =>
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
 export default function ResumeCard({ resume, onDelete }) {
-  const { isAuthenticated: isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);

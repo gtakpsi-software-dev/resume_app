@@ -25,6 +25,12 @@ const csp = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/auth/member-login", destination: "/auth/login", permanent: true },
+      { source: "/auth/member-register", destination: "/auth/register", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

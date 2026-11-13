@@ -1,92 +1,82 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authAPI } from './api';
 import { setAdminSession } from './adminSession';
 
-const AuthContext = createContext({
-  user: null,
-  isAuthenticated: false,
-  isLoading: true,
-  adminLogin: async () => {},
-  logout: () => {},
-});
+const RANK = { pledge: 1, brother: 2, admin: 3 };
+
+export const hasRole = (user, minimum) => (RANK[user?.role] || 0) >= RANK[minimum];
+
+const AuthContext = createContext(null);
 
 export const useAuth = () => useContext(AuthContext);
+
+const failure = (error, fallback) => new Error(error.response?.data?.message || fallback);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const token = localStorage.getItem('token');
-      
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-      
-      try {
-        const { data } = await authAPI.getCurrentUser();
-        if (data?.data?.role === 'admin') {
-          setUser(data.data);
-        }
-      } catch (error) {
-        localStorage.removeItem('token');
-        setAdminSession(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    checkAuth();
+  const startSession = useCallback((next, token) => {
+    if (token) localStorage.setItem('token', token);
+    if (!next) localStorage.removeItem('token');
+    setAdminSession(next?.role === 'admin');
+    setUser(next);
   }, []);
 
-  const adminLogin = async (password) => {
+  const refresh = useCallback(async () => {
+    if (!localStorage.getItem('token')) {
+      startSession(null);
+      return;
+    }
     try {
-      const response = await authAPI.adminLogin(password);
-      const responseData = response.data;
-      const userData = responseData.data;
-
-      if (responseData.error || !userData.token) {
-        throw new Error(responseData.message || 'Admin login failed: Invalid response from server');
-      }
-      
-      localStorage.setItem('token', userData.token);
-      setAdminSession(true);
-      
-      setUser(userData); 
-      
-      return userData; 
+      const { data } = await authAPI.getCurrentUser();
+      startSession(data.data);
     } catch (error) {
-      if (!error.response) {
-        console.error("Admin login function error:", error);
-      }
-      throw error;
+      if (error.response?.status === 401 || error.response?.status === 404) startSession(null);
+    }
+  }, [startSession]);
+
+  useEffect(() => {
+    refresh().finally(() => setIsLoading(false));
+    const onFocus = () => document.visibilityState === 'visible' && refresh();
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+  }, [refresh]);
+
+  const signIn = async (email, password) => {
+    try {
+      const { data } = await authAPI.login(email, password);
+      startSession(data.data.user, data.data.token);
+      return data.data.user;
+    } catch (error) {
+      throw failure(error, 'Sign in failed. Try again.');
     }
   };
 
-  const logout = () => {
-    setAdminSession(false);
-    localStorage.removeItem('token');
-
-    setUser(null);
+  const signUp = async (details) => {
+    try {
+      const { data } = await authAPI.register(details);
+      startSession(data.data.user, data.data.token);
+      return data.data.user;
+    } catch (error) {
+      throw failure(error, 'Registration failed. Try again.');
+    }
   };
+
+  const signOut = () => startSession(null);
 
   const value = {
     user,
-    isAuthenticated: user?.role === 'admin',
     isLoading,
-    adminLogin,
-    logout,
+    isSignedIn: Boolean(user),
+    isBrother: hasRole(user, 'brother'),
+    isAdmin: hasRole(user, 'admin'),
+    signIn,
+    signUp,
+    signOut,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export default AuthContext; 

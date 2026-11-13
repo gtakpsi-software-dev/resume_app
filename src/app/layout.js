@@ -3,7 +3,6 @@ import "./globals.css";
 import Header from "@/components/ui/Header";
 import Footer from "@/components/ui/Footer";
 import { AuthProvider } from "@/lib/AuthContext";
-import { MemberAuthProvider } from "@/lib/MemberAuthContext";
 
 const tenor = Tenor_Sans({
   variable: "--font-tenor",
@@ -26,11 +25,9 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className={`${tenor.variable} ${spartan.variable} antialiased min-h-screen flex flex-col`}>
         <AuthProvider>
-          <MemberAuthProvider>
-            <Header />
-            <main className="flex-1 flex flex-col">{children}</main>
-            <Footer />
-          </MemberAuthProvider>
+          <Header />
+          <main className="flex-1 flex flex-col">{children}</main>
+          <Footer />
         </AuthProvider>
       </body>
     </html>

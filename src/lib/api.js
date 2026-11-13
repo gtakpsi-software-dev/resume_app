@@ -42,7 +42,7 @@ api.interceptors.response.use(
         if (typeof window !== 'undefined') {
           localStorage.removeItem('token');
           setAdminSession(false);
-          window.location.href = '/auth/member-login';
+          window.location.href = '/auth/login';
         }
       }
     }
@@ -51,20 +51,16 @@ api.interceptors.response.use(
 );
 
 export const authAPI = {
-  adminLogin: (password) =>
-    api.post('/auth/admin/login', { password }),
+  getCurrentUser: () => api.get('/auth/me'),
+  login: (email, password) => api.post('/auth/login', { email, password }),
+  register: (details) => api.post('/auth/register', details),
+};
 
-  getCurrentUser: () =>
-    api.get('/auth/me'),
-
-  memberLogin: (email, password) =>
-    api.post('/auth/member/login', { email, password }),
-
-  login: (email, password) =>
-    api.post('/auth/login', { email, password }),
-
-  register: (userData) =>
-    api.post('/auth/register', userData),
+export const usersAPI = {
+  list: () => api.get('/users'),
+  add: (person) => api.post('/users', person),
+  importRoster: (text, role, dryRun) => api.post('/users/import', { text, role, dryRun }),
+  update: (ids, changes) => api.patch('/users', { ids, ...changes }),
 };
 
 export const resumeAPI = {

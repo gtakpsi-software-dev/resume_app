@@ -19,6 +19,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }) {
 
   const widths = {
     md: "max-w-md",
+    wide: "max-w-2xl",
     lg: "max-w-5xl",
     document: "max-w-5xl lg:max-w-[calc((92vh-11rem)*0.773+21rem)]",
   };

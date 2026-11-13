@@ -1,0 +1,224 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { usersAPI } from "@/lib/api";
+import { useAuth } from "@/lib/AuthContext";
+import AdminWrapper from "@/components/ui/AdminWrapper";
+import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+import Modal from "@/components/ui/Modal";
+import Notice from "@/components/ui/Notice";
+import Spinner from "@/components/ui/Spinner";
+import PeopleList from "@/components/people/PeopleList";
+import RosterImport from "@/components/people/RosterImport";
+import AddPerson from "@/components/people/AddPerson";
+
+const VIEWS = [
+  { key: "all", label: "Everyone", test: (p) => p.isActive },
+  { key: "brother", label: "Brothers", test: (p) => p.isActive && p.role === "brother" },
+  { key: "pledge", label: "Pledges", test: (p) => p.isActive && p.role === "pledge" },
+  { key: "admin", label: "Admins", test: (p) => p.isActive && p.role === "admin" },
+  { key: "invited", label: "Not signed up", test: (p) => p.isActive && !p.registered },
+  { key: "removed", label: "Removed", test: (p) => !p.isActive },
+];
+
+const ACCESS = [
+  ["Pledge", "Resumes and alumni"],
+  ["Brother", "Plus internship experiences"],
+  ["Admin", "Plus uploads and this page"],
+];
+
+const matches = (person, q) =>
+  !q || `${person.firstName} ${person.lastName} ${person.email}`.toLowerCase().includes(q.toLowerCase());
+
+function PeoplePage() {
+  const { user } = useAuth();
+  const [people, setPeople] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [notice, setNotice] = useState(null);
+  const [view, setView] = useState("all");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(new Set());
+  const [busy, setBusy] = useState(false);
+  const [modal, setModal] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const { data } = await usersAPI.list();
+      setPeople(data.data);
+      setLoadError("");
+    } catch (err) {
+      setLoadError(err.response?.data?.message || "Couldn't load people. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const counts = useMemo(
+    () => Object.fromEntries(VIEWS.map((v) => [v.key, people.filter(v.test).length])),
+    [people]
+  );
+  const shown = useMemo(() => {
+    const test = VIEWS.find((v) => v.key === view).test;
+    return people.filter((p) => test(p) && matches(p, query));
+  }, [people, view, query]);
+
+  const switchView = (key) => {
+    setView(key);
+    setSelected(new Set());
+  };
+
+  const toggle = (id) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const change = async (ids, changes) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { data } = await usersAPI.update(ids, changes);
+      await load();
+      setSelected(new Set());
+      setNotice({ tone: "success", text: `Updated ${data.data.updated} ${data.data.updated === 1 ? "person" : "people"}.` });
+    } catch (err) {
+      setNotice({ tone: "error", text: err.response?.data?.message || "Couldn't save that change." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finish = async (text) => {
+    setModal(null);
+    await load();
+    setNotice({ tone: "success", text });
+  };
+
+  const selectedIds = shown.filter((p) => selected.has(p.id)).map((p) => p.id);
+  const bulkActions =
+    view === "removed"
+      ? [{ label: "Restore access", changes: { isActive: true } }]
+      : [
+          { label: "Make brothers", changes: { role: "brother" } },
+          { label: "Make pledges", changes: { role: "pledge" } },
+          { label: "Remove access", changes: { isActive: false } },
+        ];
+
+  return (
+    <>
+      <section className="bg-ink text-paper">
+        <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Admin</p>
+              <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
+            </div>
+            <div className="flex gap-3">
+              <Button variant="light" size="sm" onClick={() => setModal("add")}>Add person</Button>
+              <Button variant="inverse" size="sm" onClick={() => setModal("import")}>Import roster</Button>
+            </div>
+          </div>
+          <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
+            {ACCESS.map(([role, access]) => (
+              <div key={role} className="rounded-2xl border border-paper/15 px-4 py-3">
+                <dt className="font-display uppercase tracking-[0.12em]">{role}</dt>
+                <dd className="text-paper/60">{access}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <div className="sticky top-16 z-30 border-b border-line bg-paper">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-3 sm:px-8">
+          {VIEWS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              onClick={() => switchView(v.key)}
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
+                view === v.key ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+              }`}
+            >
+              {v.label} <span className={view === v.key ? "text-paper/60" : "text-muted"}>{counts[v.key] ?? 0}</span>
+            </button>
+          ))}
+          <label className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-line px-4 py-2 focus-within:border-ink">
+            <MagnifyingGlassIcon className="h-4 w-4 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search"
+              aria-label="Search people"
+              className="w-28 bg-transparent text-sm focus:outline-none sm:w-44"
+            />
+          </label>
+        </div>
+      </div>
+
+      <section className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-8 sm:px-8">
+        {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-full bg-ink px-5 py-2.5 text-paper">
+            <span className="mr-auto text-sm">{selectedIds.length} selected</span>
+            {bulkActions.map((action) => (
+              <Button key={action.label} variant="light" size="sm" disabled={busy} onClick={() => change(selectedIds, action.changes)}>
+                {action.label}
+              </Button>
+            ))}
+            <button type="button" onClick={() => setSelected(new Set())} className="text-sm text-paper/60 hover:text-paper">
+              Clear
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <Spinner />
+        ) : loadError ? (
+          <Notice tone="error">{loadError}</Notice>
+        ) : shown.length === 0 ? (
+          <EmptyState
+            title={query ? "No matches" : "Nobody here yet"}
+            description={query ? "Try a different name or email." : "Import the chapter roster to give brothers and pledges access."}
+            action={!query && people.length === 0 && <Button onClick={() => setModal("import")}>Import roster</Button>}
+          />
+        ) : (
+          <PeopleList
+            people={shown}
+            selfId={user?.id ? String(user.id) : ""}
+            selected={selected}
+            onToggle={toggle}
+            onToggleAll={(ids) => setSelected(new Set(ids))}
+            onChange={change}
+            busy={busy}
+          />
+        )}
+      </section>
+
+      <Modal open={modal === "import"} onClose={() => setModal(null)} title="Import roster" size="wide">
+        <RosterImport onDone={finish} onCancel={() => setModal(null)} />
+      </Modal>
+      <Modal open={modal === "add"} onClose={() => setModal(null)} title="Add person">
+        <AddPerson onDone={finish} onCancel={() => setModal(null)} />
+      </Modal>
+    </>
+  );
+}
+
+export default function People() {
+  return (
+    <AdminWrapper>
+      <PeoplePage />
+    </AdminWrapper>
+  );
+}

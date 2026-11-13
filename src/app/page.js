@@ -71,10 +71,10 @@ export default function Home() {
             Resumes and contact details are only visible to signed-in brothers. Ask a chapter officer for the access code to create your account.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Button href="/auth/member-login" variant="inverse">
+            <Button href="/auth/login" variant="inverse">
               Sign in
             </Button>
-            <Button href="/auth/member-register" variant="light">
+            <Button href="/auth/register" variant="light">
               Create account
             </Button>
           </div>
