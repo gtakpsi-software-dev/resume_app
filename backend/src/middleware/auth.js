@@ -13,12 +13,17 @@ const authenticate = async (req, res, next) => {
 
   try {
     const user = await User.findOne({ _id: decoded.id, isActive: true, password: { $exists: true } })
-      .select('email role')
+      .select('email role alumniEditor')
       .lean();
     if (!user) {
       return res.status(401).json({ error: true, message: 'Please sign in again.' });
     }
-    req.user = { id: String(user._id), email: user.email, role: user.role };
+    req.user = {
+      id: String(user._id),
+      email: user.email,
+      role: user.role,
+      canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor),
+    };
     next();
   } catch (error) {
     console.error('Authentication error:', error);
@@ -39,9 +44,17 @@ const requireRole = (minimum) => {
 const isAdmin = requireRole('admin');
 const isBrother = requireRole('brother');
 
+const canEditAlumni = (req, res, next) => {
+  if (!req.user?.canEditAlumni) {
+    return res.status(403).json({ error: true, message: 'You do not have access to this.' });
+  }
+  next();
+};
+
 module.exports = {
   authenticate,
   requireRole,
   isAdmin,
-  isBrother
+  isBrother,
+  canEditAlumni
 };

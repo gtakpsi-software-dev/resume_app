@@ -31,6 +31,10 @@ const userSchema = new mongoose.Schema({
     enum: ROLES,
     default: 'pledge'
   },
+  alumniEditor: {
+    type: Boolean,
+    default: false
+  },
   isActive: {
     type: Boolean,
     default: true

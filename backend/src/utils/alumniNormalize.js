@@ -173,4 +173,19 @@ const normalizeRow = (row) => {
   return alum;
 };
 
-module.exports = { normalizeRow, industryBucket, normalizeMajor, parseTermYear, normalizeRegion, linkedinUrl, normalizePhone };
+const INDUSTRIES = [...INDUSTRY_RULES.map(([name]) => name).filter((name) => name !== 'Student'), 'Student', 'Other'];
+
+module.exports = {
+  normalizeRow,
+  industryBucket,
+  normalizeMajor,
+  parseTermYear,
+  normalizeRegion,
+  linkedinUrl,
+  normalizePhone,
+  normalizeEmail,
+  importKey,
+  text,
+  INDUSTRIES,
+  TERMS,
+};

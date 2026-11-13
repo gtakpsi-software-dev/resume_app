@@ -11,6 +11,7 @@ const present = (user) => ({
   lastName: user.lastName,
   email: user.email,
   role: user.role,
+  alumniEditor: Boolean(user.alumniEditor),
   isActive: user.isActive,
   registered: Boolean(user.password),
   createdAt: user.createdAt,
@@ -140,7 +141,7 @@ const importRoster = async (req, res) => {
 const updateUsers = async (req, res) => {
   try {
     const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
-    const { role, isActive } = req.body;
+    const { role, isActive, alumniEditor } = req.body;
 
     if (!ids.length || ids.length > MAX_BULK || !ids.every((id) => mongoose.isValidObjectId(id))) {
       return res.status(400).json({ error: true, message: 'Select who to update.' });
@@ -157,6 +158,10 @@ const updateUsers = async (req, res) => {
     if (isActive !== undefined) {
       if (typeof isActive !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
       set.isActive = isActive;
+    }
+    if (alumniEditor !== undefined) {
+      if (typeof alumniEditor !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
+      set.alumniEditor = alumniEditor;
     }
     if (!Object.keys(set).length) return res.status(400).json({ error: true, message: 'Nothing to change.' });
 

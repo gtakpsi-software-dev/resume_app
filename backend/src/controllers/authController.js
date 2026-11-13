@@ -11,7 +11,8 @@ const account = (user) => ({
   email: user.email,
   firstName: user.firstName,
   lastName: user.lastName,
-  role: user.role
+  role: user.role,
+  canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor)
 });
 
 const session = (user) => ({

@@ -1,4 +1,5 @@
 const { Alumni } = require('../models');
+const { INDUSTRIES } = require('../utils/alumniNormalize');
 
 const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'for', 'with', 'at', 'to', 'on', 'or']);
 
@@ -43,8 +44,9 @@ const score = (alum, tokens) => {
 
 const listAlumni = async (req, res) => {
   try {
-    const isAdmin = req.user.role === 'admin';
-    const canSeeContact = isAdmin || process.env.ALUMNI_CONTACT_ACCESS === 'members';
+    const canEdit = req.user.canEditAlumni;
+    const canSeeContact = canEdit || process.env.ALUMNI_CONTACT_ACCESS === 'members';
+    const archived = canEdit && req.query.view === 'archived';
     const q = String(req.query.q || '').trim().slice(0, 200);
     const tokens = tokenize(q);
     const filters = {
@@ -54,7 +56,10 @@ const listAlumni = async (req, res) => {
     };
     const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
 
-    const docs = await Alumni.find(isAdmin ? {} : { status: { $ne: 'deceased' } })
+    const docs = await Alumni.find({
+      archivedAt: archived ? { $ne: null } : null,
+      ...(!canEdit && { status: { $ne: 'deceased' } }),
+    })
       .select('-industryRaw -majorRaw -importKey -resume')
       .lean();
 
@@ -77,7 +82,7 @@ const listAlumni = async (req, res) => {
         chapterRoles: a.chapterRoles || null,
         hasContact: Boolean(a.email || a.phone),
         ...(canSeeContact && { email: a.email || null, phone: a.phone || null }),
-        ...(isAdmin && { status: a.status, possibleDuplicate: a.possibleDuplicate }),
+        ...(canEdit && { status: a.status, possibleDuplicate: a.possibleDuplicate }),
       };
       view.fields = [
         { weight: 5, words: words(a.name) },
@@ -122,7 +127,15 @@ const listAlumni = async (req, res) => {
       .sort(sorters[sort])
       .map(({ fields, score: _score, sortYear, ...rest }) => rest);
 
-    res.status(200).json({ error: false, count: data.length, canSeeContact, data, facets });
+    res.status(200).json({
+      error: false,
+      count: data.length,
+      canSeeContact,
+      canEdit,
+      ...(canEdit && { industryOptions: INDUSTRIES }),
+      data,
+      facets,
+    });
   } catch (error) {
     console.error('List alumni error:', error);
     res.status(500).json({ error: true, message: 'Error loading alumni.' });
