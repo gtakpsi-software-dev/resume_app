@@ -49,8 +49,10 @@ function AlumniPage() {
   const [notice, setNotice] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [pendingUpdates, setPendingUpdates] = useState(0);
 
   const update = (changes) => {
+    setNotice(null);
     const next = new URLSearchParams(params);
     Object.entries(changes).forEach(([key, value]) => {
       const str = Array.isArray(value) ? value.join(",") : value;
@@ -81,6 +83,7 @@ function AlumniPage() {
         setCanSeeContact(Boolean(data.canSeeContact));
         setCanEdit(Boolean(data.canEdit));
         setIndustryOptions(data.industryOptions || []);
+        setPendingUpdates(data.pendingUpdates || 0);
         setVisible(PAGE_SIZE);
         setLoading(false);
       })
@@ -106,8 +109,10 @@ function AlumniPage() {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(data);
       link.download = `alumni-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(link.href);
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     } catch {
       setNotice({ tone: "error", text: "Export failed. Try again." });
     } finally {
@@ -128,7 +133,10 @@ function AlumniPage() {
               <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
             </div>
             {canEdit && (
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
+                <Button href="/alumni/updates" variant="light" size="sm">
+                  Updates{pendingUpdates > 0 && ` · ${pendingUpdates}`}
+                </Button>
                 <Button variant="light" size="sm" onClick={exportCsv} disabled={exporting}>
                   {exporting ? "Exporting..." : "Export CSV"}
                 </Button>
@@ -194,7 +202,7 @@ function AlumniPage() {
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
-              {alumni.length.toLocaleString()} {archived && "archived "}{alumni.length === 1 ? "alum" : "alumni"}
+              {alumni.length.toLocaleString()} {canEdit && archived && "archived "}{alumni.length === 1 ? "alum" : "alumni"}
               {q && ` for “${q}”`}
             </span>
           )}

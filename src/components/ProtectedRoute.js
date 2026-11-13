@@ -16,7 +16,13 @@ const LOCKED = {
     title: 'Admins only',
     description: 'Ask an officer if you need access to this page.',
   },
+  alumniEditor: {
+    title: 'Alumni editors only',
+    description: 'Ask an admin to give you alumni editing on the People page.',
+  },
 };
+
+const allowed = (user, role) => (role === 'alumniEditor' ? Boolean(user.canEditAlumni) : hasRole(user, role));
 
 export default function ProtectedRoute({ children, role = 'pledge' }) {
   const { user, isLoading } = useAuth();
@@ -33,7 +39,7 @@ export default function ProtectedRoute({ children, role = 'pledge' }) {
     return <Spinner className="flex-1 items-center" />;
   }
 
-  if (!hasRole(user, role)) {
+  if (!allowed(user, role)) {
     return (
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 py-16 sm:px-8">
         <EmptyState {...LOCKED[role]} action={<Button href="/resumes" variant="outline">Browse resumes</Button>} />

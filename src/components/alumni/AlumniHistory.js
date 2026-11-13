@@ -25,7 +25,9 @@ export const FIELD_LABELS = {
 
 const ACTIONS = { created: "Added", updated: "Edited", archived: "Archived", restored: "Restored" };
 
-const show = (value) => {
+const actor = (entry) => `${entry.byName || "someone"}${entry.source === "form" ? " from an update form" : ""}`;
+
+export const formatValue = (value) => {
   if (value === null || value === undefined || value === "") return "empty";
   if (["active", "retired", "deceased"].includes(value)) return value[0].toUpperCase() + value.slice(1);
   if (typeof value === "object") return [value.term, value.year].filter(Boolean).join(" ") || "empty";
@@ -40,10 +42,14 @@ export default function AlumniHistory({ alumId }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     alumniAPI
       .history(alumId)
-      .then(({ data }) => setEntries(data.data))
-      .catch((err) => setError(err.response?.data?.message || "Couldn't load history."));
+      .then(({ data }) => active && setEntries(data.data))
+      .catch((err) => active && setError(err.response?.data?.message || "Couldn't load history."));
+    return () => {
+      active = false;
+    };
   }, [alumId]);
 
   if (error) return <Notice tone="error">{error}</Notice>;
@@ -57,7 +63,7 @@ export default function AlumniHistory({ alumId }) {
       {entries.map((entry) => (
         <li key={entry.id} className="border-l-2 border-line pl-4">
           <p className="text-sm text-ink">
-            {ACTIONS[entry.action]} by {entry.byName || "someone"}
+            {ACTIONS[entry.action]} by {actor(entry)}
             <span className="text-muted"> · {when(entry.createdAt)}</span>
           </p>
           {entry.changes?.length > 0 && (
@@ -65,8 +71,8 @@ export default function AlumniHistory({ alumId }) {
               {entry.changes.map((change) => (
                 <li key={change.field} className="break-words">
                   <span className="text-muted">{FIELD_LABELS[change.field] || change.field}:</span>{" "}
-                  {entry.action === "updated" && <><span className="line-through decoration-muted/60">{show(change.from)}</span> → </>}
-                  {show(change.to)}
+                  {entry.action === "updated" && <><span className="line-through decoration-muted/60">{formatValue(change.from)}</span> → </>}
+                  {formatValue(change.to)}
                 </li>
               ))}
             </ul>

@@ -21,6 +21,8 @@ export default function Header() {
     ...(isAdmin ? [{ href: "/admin/people", label: "People" }, { href: "/admin/upload", label: "Upload" }] : []),
   ];
 
+  const isPublicForm = pathname.startsWith("/alumni-update");
+
   const handleSignOut = () => {
     signOut();
     router.push("/");
@@ -52,6 +54,17 @@ export default function Header() {
       </Link>
     </div>
   );
+
+  if (isPublicForm) {
+    return (
+      <header className="bg-ink text-paper">
+        <div className="mx-auto flex h-16 max-w-6xl items-baseline gap-2 px-5 pt-5 sm:px-8">
+          <span className="font-display text-xl tracking-[0.1em]">ΑΚΨ</span>
+          <span className="hidden font-display text-xs uppercase tracking-[0.3em] text-paper/60 sm:inline">Georgia Tech</span>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-40 bg-ink text-paper">

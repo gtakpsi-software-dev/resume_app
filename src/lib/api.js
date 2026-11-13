@@ -109,6 +109,18 @@ export const alumniAPI = {
   restore: (id) => api.post(`/alumni/${id}/restore`),
   history: (id) => api.get(`/alumni/${id}/history`),
   exportCsv: () => api.get('/alumni/export', { responseType: 'blob' }),
+  links: () => api.get('/alumni/links'),
+  createLink: (label, days) => api.post('/alumni/links', { label, days }),
+  revokeLink: (id) => api.post(`/alumni/links/${id}/revoke`),
+  rejectLinkPending: (id) => api.post(`/alumni/links/${id}/reject-pending`),
+  submissions: (status) => api.get('/alumni/submissions', { params: { status } }),
+  approve: (id, alumId, fields) => api.post(`/alumni/submissions/${id}/approve`, { alumId, fields }),
+  reject: (id) => api.post(`/alumni/submissions/${id}/reject`),
+};
+
+export const publicAPI = {
+  checkLink: (token) => api.post('/public/alumni-update/check', { token }),
+  submitUpdate: (token, update) => api.post('/public/alumni-update', { ...update, token }),
 };
 
 export const experienceAPI = {
