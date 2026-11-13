@@ -32,7 +32,6 @@ See the **root [SETUP.md](../SETUP.md)** for full instructions. Summary:
 |-------------|--------------------------------|
 | `npm run dev`  | Start with nodemon             |
 | `npm start`    | Production start               |
-| `npm run seed` | Seed DB (optional test user)   |
 
 ## API (base path `/api`)
 

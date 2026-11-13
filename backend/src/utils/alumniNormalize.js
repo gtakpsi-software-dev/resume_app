@@ -143,7 +143,7 @@ const importKey = (row) => {
 
 const normalizeRow = (row) => {
   const industryRaw = text(row['Industry']);
-  const deceased = DECEASED.test(industryRaw);
+  const deceased = Object.values(row).some((value) => DECEASED.test(text(value)));
   const retired = RETIRED.test(industryRaw);
   const industryKnown = industryRaw && !deceased && !retired && !EMPTY_INDUSTRY.test(industryRaw);
   const firstName = titleCase(text(row['First Name']));
