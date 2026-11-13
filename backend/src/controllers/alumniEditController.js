@@ -73,13 +73,20 @@ const saveAlumChanges = async (alum, values, who, { source = 'editor', session }
     ...(changed.has('industry') && { industryRaw: values.industry }),
     ...(changed.has('major') && { majorRaw: values.major }),
   };
-  const saved = await withSession(session, async (s) => {
-    const updated = await Alumni.findOneAndUpdate({ _id: alum._id, updatedAt: alum.updatedAt }, { $set: set }, { new: true, session: s });
-    if (!updated) throw httpError(409, CONFLICT);
-    await AlumniChange.create([{ alum: alum._id, action: 'updated', changes, source, ...who }], { session: s });
-    return updated;
-  });
-  return { alum: saved, changes };
+  const key = importKey({ ...alum.toObject(), ...values });
+  if (key !== alum.importKey) set.importKey = key;
+  try {
+    const saved = await withSession(session, async (s) => {
+      const updated = await Alumni.findOneAndUpdate({ _id: alum._id, updatedAt: alum.updatedAt }, { $set: set }, { new: true, session: s });
+      if (!updated) throw httpError(409, CONFLICT);
+      await AlumniChange.create([{ alum: alum._id, action: 'updated', changes, source, ...who }], { session: s });
+      return updated;
+    });
+    return { alum: saved, changes };
+  } catch (error) {
+    if (error.code === 11000) throw await duplicateError(key);
+    throw error;
+  }
 };
 
 const findAlum = async (req, res) => {

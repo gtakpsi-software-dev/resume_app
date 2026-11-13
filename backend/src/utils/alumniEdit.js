@@ -24,7 +24,10 @@ const reader = (body, problems) => (key, label, max) => {
 
 const termYear = (value, label, problems) => {
   const year = Number(value?.year);
-  if (!value?.year) return null;
+  if (!value?.year) {
+    if (value?.term) problems.push(`${label} needs a year.`);
+    return null;
+  }
   if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() + 6) {
     problems.push(`${label} year must be a real year.`);
     return null;
@@ -79,7 +82,7 @@ const cleanFields = (body = {}, keys = EDITABLE) => {
 const cleanAlumInput = (body = {}) => cleanFields(body, EDITABLE);
 
 const loose = (value) => {
-  if (value && typeof value === 'object') return value.year ? `${Number(value.year)}|${value.term || ''}` : '';
+  if (value && typeof value === 'object') return value.year || value.term ? `${Number(value.year) || ''}|${value.term || ''}` : '';
   return String(value ?? '').trim();
 };
 
