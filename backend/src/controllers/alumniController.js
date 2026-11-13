@@ -1,4 +1,4 @@
-const { Alumni } = require('../models');
+const { Alumni, AlumniSubmission } = require('../models');
 const { INDUSTRIES } = require('../utils/alumniNormalize');
 
 const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'for', 'with', 'at', 'to', 'on', 'or']);
@@ -132,7 +132,10 @@ const listAlumni = async (req, res) => {
       count: data.length,
       canSeeContact,
       canEdit,
-      ...(canEdit && { industryOptions: INDUSTRIES }),
+      ...(canEdit && {
+        industryOptions: INDUSTRIES,
+        pendingUpdates: await AlumniSubmission.countDocuments({ status: 'pending' }),
+      }),
       data,
       facets,
     });

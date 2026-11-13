@@ -1,0 +1,16 @@
+const mongoose = require('mongoose');
+
+const alumniUpdateLinkSchema = new mongoose.Schema(
+  {
+    label: { type: String, required: true, trim: true },
+    tokenHash: { type: String, required: true, unique: true },
+    expiresAt: { type: Date, required: true },
+    revokedAt: { type: Date, default: null },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    createdByName: String,
+    submissions: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('AlumniUpdateLink', alumniUpdateLinkSchema);

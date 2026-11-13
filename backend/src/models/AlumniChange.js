@@ -14,6 +14,7 @@ const alumniChangeSchema = new mongoose.Schema(
     ],
     by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     byName: String,
+    source: { type: String, enum: ['editor', 'form'], default: 'editor' },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );

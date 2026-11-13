@@ -6,6 +6,8 @@ const Keyword = require('./Keyword');
 const Experience = require('./Experience');
 const Alumni = require('./Alumni');
 const AlumniChange = require('./AlumniChange');
+const AlumniUpdateLink = require('./AlumniUpdateLink');
+const AlumniSubmission = require('./AlumniSubmission');
 
 module.exports = {
   User,
@@ -14,5 +16,7 @@ module.exports = {
   Keyword,
   Experience,
   Alumni,
-  AlumniChange
+  AlumniChange,
+  AlumniUpdateLink,
+  AlumniSubmission
 };

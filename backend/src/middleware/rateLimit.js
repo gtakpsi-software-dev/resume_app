@@ -17,4 +17,25 @@ const searchLimiter = rateLimit({
   message: { error: true, message: 'Too many searches. Wait a moment and try again.' },
 });
 
-module.exports = { authLimiter, searchLimiter };
+const perUser = (limit, message) =>
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => req.user.id,
+    message: { error: true, message },
+  });
+
+const editLimiter = perUser(60, 'Too many changes at once. Wait a moment and try again.');
+const exportLimiter = perUser(5, 'Too many exports. Wait a minute and try again.');
+
+const publicFormLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: true, message: 'Too many tries from this network. Try again in an hour.' },
+});
+
+module.exports = { authLimiter, searchLimiter, editLimiter, exportLimiter, publicFormLimiter };

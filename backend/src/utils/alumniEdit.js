@@ -14,7 +14,13 @@ const EDITABLE = [
   'graduation', 'major', 'pledgeClass', 'chapterRoles', 'city', 'region',
 ];
 
-const field = (value, max = 120) => text(typeof value === 'string' ? value : '').slice(0, max) || null;
+const LIMITS = { name: 100, short: 60, text: 300, url: 500, long: 2000 };
+
+const reader = (body, problems) => (key, label, max) => {
+  const value = text(typeof body[key] === 'string' ? body[key] : '');
+  if (value.length > max) problems.push(`${label} is too long (${max} characters max).`);
+  return value.slice(0, max) || null;
+};
 
 const termYear = (value, label, problems) => {
   const year = Number(value?.year);
@@ -26,47 +32,66 @@ const termYear = (value, label, problems) => {
   return { year, term: TERMS.includes(value.term) ? value.term : null };
 };
 
-const cleanAlumInput = (body = {}) => {
+const checked = (normalize, message) => (read, key, label, max, problems) => {
+  const raw = read(key, label, max);
+  const value = raw && normalize(raw);
+  if (raw && !value) problems.push(message);
+  return value || null;
+};
+
+const plain = (read, key, label, max) => read(key, label, max);
+
+const CLEANERS = {
+  firstName: [plain, 'First name', LIMITS.name],
+  lastName: [plain, 'Last name', LIMITS.name],
+  company: [plain, 'Company', LIMITS.text],
+  position: [plain, 'Position', LIMITS.text],
+  major: [plain, 'Major', LIMITS.text],
+  chapterRoles: [plain, 'Chapter history', LIMITS.long],
+  city: [plain, 'City', LIMITS.text],
+  region: [(read, ...args) => normalizeRegion(read(...args)), 'State', LIMITS.short],
+  email: [checked(normalizeEmail, "Email doesn't look right."), 'Email', LIMITS.text],
+  phone: [checked(normalizePhone, 'Phone must be a 10-digit US number.'), 'Phone', LIMITS.short],
+  linkedin: [checked(linkedinUrl, 'LinkedIn must be a linkedin.com/in/ link.'), 'LinkedIn', LIMITS.url],
+};
+
+const cleanField = (key, body, read, problems) => {
+  if (key === 'status') {
+    if (body.status !== undefined && body.status !== null && !STATUSES.includes(body.status)) problems.push('Unknown status.');
+    return STATUSES.includes(body.status) ? body.status : 'active';
+  }
+  if (key === 'industry') return INDUSTRIES.includes(body.industry) ? body.industry : null;
+  if (key === 'graduation') return termYear(body.graduation, 'Graduation', problems);
+  if (key === 'pledgeClass') return termYear(body.pledgeClass, 'Pledge class', problems);
+  const [clean, label, max] = CLEANERS[key];
+  return clean(read, key, label, max, problems);
+};
+
+const cleanFields = (body = {}, keys = EDITABLE) => {
   const problems = [];
-  const values = {
-    firstName: field(body.firstName, 80),
-    lastName: field(body.lastName, 80),
-    status: STATUSES.includes(body.status) ? body.status : 'active',
-    industry: INDUSTRIES.includes(body.industry) ? body.industry : null,
-    company: field(body.company),
-    position: field(body.position),
-    email: null,
-    phone: null,
-    linkedin: null,
-    graduation: termYear(body.graduation, 'Graduation', problems),
-    major: field(body.major),
-    pledgeClass: termYear(body.pledgeClass, 'Pledge class', problems),
-    chapterRoles: field(body.chapterRoles, 500),
-    city: field(body.city),
-    region: normalizeRegion(field(body.region, 60)),
-  };
-
-  if (!values.firstName || !values.lastName) problems.push('First and last name are required.');
-
-  const email = field(body.email, 254);
-  values.email = email && normalizeEmail(email);
-  if (email && !values.email) problems.push("Email doesn't look right.");
-
-  const phone = field(body.phone, 30);
-  values.phone = phone && normalizePhone(phone);
-  if (phone && !values.phone) problems.push('Phone must be a 10-digit US number.');
-
-  const linkedin = field(body.linkedin, 300);
-  values.linkedin = linkedin && linkedinUrl(linkedin);
-  if (linkedin && !values.linkedin) problems.push('LinkedIn must be a linkedin.com/in/ link.');
-
+  const read = reader(body, problems);
+  const values = Object.fromEntries(keys.filter((key) => EDITABLE.includes(key)).map((key) => [key, cleanField(key, body, read, problems)]));
+  const names = ['firstName', 'lastName'].filter((key) => key in values);
+  if (names.some((key) => !values[key])) problems.push('First and last name are required.');
   return { values, problems };
 };
 
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const cleanAlumInput = (body = {}) => cleanFields(body, EDITABLE);
+
+const loose = (value) => {
+  if (value && typeof value === 'object') return value.year ? `${Number(value.year)}|${value.term || ''}` : '';
+  return String(value ?? '').trim();
+};
+
+const changedKeys = (current, body) => EDITABLE.filter((key) => key in body && loose(current[key]) !== loose(body[key]));
+
+const comparable = (value) =>
+  value && typeof value === 'object' ? { year: value.year ?? null, term: value.term ?? null } : value ?? null;
+
+const same = (a, b) => JSON.stringify(comparable(a)) === JSON.stringify(comparable(b));
 
 const diff = (before, after) =>
-  EDITABLE.filter((key) => !same(before[key], after[key])).map((key) => ({
+  EDITABLE.filter((key) => key in after && !same(before[key], after[key])).map((key) => ({
     field: key,
     from: before[key] ?? null,
     to: after[key] ?? null,
@@ -105,4 +130,6 @@ const toCsv = (alumni) =>
     .map((row) => row.map(csvCell).join(','))
     .join('\r\n');
 
-module.exports = { cleanAlumInput, diff, toCsv, EDITABLE, INDUSTRIES };
+const PUBLIC_FIELDS = EDITABLE.filter((key) => key !== 'status');
+
+module.exports = { cleanAlumInput, cleanFields, changedKeys, diff, toCsv, EDITABLE, PUBLIC_FIELDS, INDUSTRIES, TERMS };
