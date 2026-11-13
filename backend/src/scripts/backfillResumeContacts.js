@@ -3,31 +3,8 @@ const mongoose = require('mongoose');
 const pdfParse = require('pdf-parse');
 const { Resume } = require('../models');
 const { getBucket } = require('../utils/gridfs');
+const { extractContactInfo } = require('../utils/resumeParser');
 const connectDB = require('../config/database');
-
-const extractContactInfo = (text) => {
-  if (!text || typeof text !== 'string') {
-    return { email: '', phone: '', linkedin: '' };
-  }
-
-  const normalizedText = text.replace(/\s+/g, ' ');
-
-  const emailMatch = normalizedText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-  const email = emailMatch ? emailMatch[0].trim() : '';
-
-  const phoneMatch = normalizedText.match(/(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/);
-  const phone = phoneMatch ? phoneMatch[0].trim() : '';
-
-  const linkedinMatch = normalizedText.match(
-    /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9-_%]+\/?/i
-  );
-  let linkedin = linkedinMatch ? linkedinMatch[0].trim() : '';
-  if (linkedin && !/^https?:\/\//i.test(linkedin)) {
-    linkedin = `https://${linkedin}`;
-  }
-
-  return { email, phone, linkedin };
-};
 
 const readGridFSFileAsBuffer = async (fileId) =>
   new Promise((resolve, reject) => {

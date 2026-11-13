@@ -5,7 +5,7 @@ const {
   streamFileToResponse,
   readFileToBuffer,
 } = require('../utils/gridfs');
-const { parseResume } = require('../utils/resumeParser');
+const { parseResume, extractContactInfo } = require('../utils/resumeParser');
 const { generateEmbeddings } = require('../utils/voyageService');
 const { clean, parseYear, classStatus, keywordMatch, fuse, cosineSimilarity, countBy, byCountThenName } = require('../utils/resumeSearch');
 const mongoose = require('mongoose');
@@ -30,30 +30,6 @@ const findOrCreateByName = async (Model, names) => {
 
 const findOrCreateCompanies = (names) => findOrCreateByName(Company, names);
 const findOrCreateKeywords = (names) => findOrCreateByName(Keyword, names);
-
-const extractContactInfo = (text) => {
-  if (!text || typeof text !== 'string') {
-    return { email: '', phone: '', linkedin: '' };
-  }
-
-  const normalizedText = text.replace(/\s+/g, ' ');
-
-  const emailMatch = normalizedText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-  const email = emailMatch ? emailMatch[0].trim() : '';
-
-  const phoneMatch = normalizedText.match(/(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/);
-  const phone = phoneMatch ? phoneMatch[0].trim() : '';
-
-  const linkedinMatch = normalizedText.match(
-    /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9-_%]+\/?/i
-  );
-  let linkedin = linkedinMatch ? linkedinMatch[0].trim() : '';
-  if (linkedin && !/^https?:\/\//i.test(linkedin)) {
-    linkedin = `https://${linkedin}`;
-  }
-
-  return { email, phone, linkedin };
-};
 
 // Upload a new resume
 const uploadResume = async (req, res) => {
@@ -375,7 +351,7 @@ const uploadResume = async (req, res) => {
       userMessage = `An unexpected error occurred while processing "${originalFilename}": ${error.message}`;
     }
 
-    res.status(500).json({ error: true, message: userMessage, details: error.message });
+    res.status(500).json({ error: true, message: userMessage });
   }
 };
 
@@ -424,7 +400,7 @@ const listParam = (value) => new Set(String(value || '').split(',').map((v) => v
 
 const searchResumes = async (req, res) => {
   try {
-    const q = String(req.query.q || '').trim();
+    const q = String(req.query.q || '').trim().slice(0, 200);
     const filters = {
       major: listParam(req.query.major),
       company: listParam(req.query.company),

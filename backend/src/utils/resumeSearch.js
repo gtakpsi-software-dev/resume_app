@@ -18,11 +18,21 @@ const classStatus = (year, now = new Date()) => {
   return year < current || (year === current && now.getMonth() >= 5) ? 'alumni' : 'student';
 };
 
+const isWordChar = (c) => /[a-z0-9+#]/.test(c);
+
+const trimToken = (token) => {
+  let start = 0;
+  let end = token.length;
+  while (start < end && !isWordChar(token[start])) start += 1;
+  while (end > start && !isWordChar(token[end - 1])) end -= 1;
+  return token.slice(start, end);
+};
+
 const tokenize = (q) =>
   q
     .toLowerCase()
     .split(/\s+/)
-    .map((t) => t.replace(/^[^a-z0-9+#]+|[^a-z0-9+#]+$/g, ''))
+    .map(trimToken)
     .filter((t) => t && !STOPWORDS.has(t));
 
 const acronym = (text) => {

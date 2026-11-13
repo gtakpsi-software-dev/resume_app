@@ -2,11 +2,21 @@ const { Alumni } = require('../models');
 
 const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'for', 'with', 'at', 'to', 'on', 'or']);
 
+const isWordChar = (c) => /[a-z0-9+#]/.test(c);
+
+const trimToken = (token) => {
+  let start = 0;
+  let end = token.length;
+  while (start < end && !isWordChar(token[start])) start += 1;
+  while (end > start && !isWordChar(token[end - 1])) end -= 1;
+  return token.slice(start, end);
+};
+
 const tokenize = (q) =>
   q
     .toLowerCase()
     .split(/\s+/)
-    .map((t) => t.replace(/^[^a-z0-9+#]+|[^a-z0-9+#]+$/g, ''))
+    .map(trimToken)
     .filter((t) => t && !STOPWORDS.has(t));
 
 const words = (value) => String(value || '').toLowerCase().split(/[\s,/&()-]+/).filter(Boolean);
@@ -35,7 +45,7 @@ const listAlumni = async (req, res) => {
   try {
     const isAdmin = req.user.role === 'admin';
     const canSeeContact = isAdmin || process.env.ALUMNI_CONTACT_ACCESS === 'members';
-    const q = String(req.query.q || '').trim();
+    const q = String(req.query.q || '').trim().slice(0, 200);
     const tokens = tokenize(q);
     const filters = {
       industry: listParam(req.query.industry),
