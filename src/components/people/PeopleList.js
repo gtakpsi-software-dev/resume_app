@@ -15,7 +15,7 @@ const status = (person) => {
 function Row({ person, isSelf, checked, onToggle, onChange, busy }) {
   const badge = status(person);
   return (
-    <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_9rem_8rem_7rem]">
+    <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_9rem_7rem_8rem_6rem]">
       <input
         type="checkbox"
         checked={checked}
@@ -43,6 +43,16 @@ function Row({ person, isSelf, checked, onToggle, onChange, busy }) {
             <option key={r.value} value={r.value} disabled={r.value === "admin" && !person.registered}>{r.label}</option>
           ))}
         </select>
+        <label className="flex items-center gap-2 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            checked={person.role === "admin" || person.alumniEditor}
+            disabled={isSelf || busy || !person.isActive || person.role === "admin"}
+            onChange={(e) => onChange({ alumniEditor: e.target.checked })}
+            className="h-4 w-4 accent-ink disabled:opacity-50"
+          />
+          <span className="sm:sr-only">Edits alumni</span>
+        </label>
         <span className={`w-fit rounded-full px-3 py-1 text-xs ${badge.className}`}>{badge.label}</span>
         {!isSelf && (
           <button
@@ -65,7 +75,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
 
   return (
     <div className="overflow-hidden rounded-[30px] border border-line bg-paper">
-      <div className="flex items-center gap-4 border-b border-line bg-mist px-5 py-3 text-xs uppercase tracking-[0.15em] text-muted sm:grid sm:grid-cols-[auto_minmax(0,1fr)_9rem_8rem_7rem]">
+      <div className="flex items-center gap-4 border-b border-line bg-mist px-5 py-3 text-xs uppercase tracking-[0.15em] text-muted sm:grid sm:grid-cols-[auto_minmax(0,1fr)_9rem_7rem_8rem_6rem]">
         <input
           type="checkbox"
           checked={allChecked}
@@ -75,6 +85,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
         />
         <span>Name</span>
         <span className="hidden sm:block">Role</span>
+        <span className="hidden sm:block">Edits alumni</span>
         <span className="hidden sm:block">Status</span>
         <span className="hidden sm:block" />
       </div>

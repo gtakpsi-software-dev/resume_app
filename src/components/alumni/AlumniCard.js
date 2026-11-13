@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, PhoneIcon } from "@heroicons/react/24/outline";
-import { buttonClass } from "@/components/ui/Button";
+import Button, { buttonClass } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Tag from "@/components/ui/Tag";
@@ -17,9 +17,9 @@ const initials = (name = "") =>
 
 const role = ({ position, company }) => [position, company].filter(Boolean).join(" at ");
 
-export default function AlumniCard({ alum, canSeeContact }) {
+export default function AlumniCard({ alum, canSeeContact, onEdit }) {
   const [open, setOpen] = useState(false);
-  const { name, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact } = alum;
+  const { name, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact, status } = alum;
   const work = role(alum);
   const meta = [classLabel, location].filter(Boolean);
 
@@ -63,8 +63,9 @@ export default function AlumniCard({ alum, canSeeContact }) {
             {meta.length > 0 && <p className="text-sm">{meta.join(" · ")}</p>}
           </div>
 
-          {(industry || major) && (
+          {(industry || major || status === "deceased") && (
             <div className="flex flex-wrap gap-2">
+              {status === "deceased" && <Tag tone="dark">Deceased</Tag>}
               {industry && <Tag>{industry}</Tag>}
               {major && <Tag>{major}</Tag>}
             </div>
@@ -104,6 +105,21 @@ export default function AlumniCard({ alum, canSeeContact }) {
 
           {!work && !linkedin && !hasContact && !chapterRoles && (
             <p className="text-sm text-muted">This is all the chapter has on file for {name.split(" ")[0]}.</p>
+          )}
+
+          {onEdit && (
+            <div className="border-t border-line pt-5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setOpen(false);
+                  onEdit(alum.id);
+                }}
+              >
+                Edit details
+              </Button>
+            </div>
           )}
         </div>
       </Modal>

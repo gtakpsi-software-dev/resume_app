@@ -4,6 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { alumniAPI } from "@/lib/api";
+import AlumniEditor from "@/components/alumni/AlumniEditor";
+import Modal from "@/components/ui/Modal";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlumniCard from "@/components/alumni/AlumniCard";
 import FilterMenu from "@/components/search/FilterMenu";
@@ -28,6 +30,7 @@ function AlumniPage() {
 
   const q = params.get("q") || "";
   const sort = params.get("sort") || "";
+  const archived = params.get("view") === "archived";
   const selected = useMemo(
     () => Object.fromEntries(FILTERS.map(({ key }) => [key, params.get(key)?.split(",").filter(Boolean) || []])),
     [params]
@@ -40,6 +43,12 @@ function AlumniPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [canEdit, setCanEdit] = useState(false);
+  const [industryOptions, setIndustryOptions] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -70,6 +79,8 @@ function AlumniPage() {
         setAlumni(data.data || []);
         setFacets({ ...emptyFacets, ...data.facets });
         setCanSeeContact(Boolean(data.canSeeContact));
+        setCanEdit(Boolean(data.canEdit));
+        setIndustryOptions(data.industryOptions || []);
         setVisible(PAGE_SIZE);
         setLoading(false);
       })
@@ -80,7 +91,29 @@ function AlumniPage() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [params]);
+  }, [params, reloadKey]);
+
+  const finishEdit = (message) => {
+    setEditing(null);
+    setNotice({ tone: "success", text: message });
+    setReloadKey((key) => key + 1);
+  };
+
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const { data } = await alumniAPI.exportCsv();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(data);
+      link.download = `alumni-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      setNotice({ tone: "error", text: "Export failed. Try again." });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const active = FILTERS.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
   const clearAll = () => update({ industry: "", location: "", decade: "" });
@@ -89,8 +122,20 @@ function AlumniPage() {
     <>
       <section className="bg-ink text-paper">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
-          <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Epsilon Sigma</p>
-          <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Epsilon Sigma</p>
+              <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
+            </div>
+            {canEdit && (
+              <div className="flex gap-3">
+                <Button variant="light" size="sm" onClick={exportCsv} disabled={exporting}>
+                  {exporting ? "Exporting..." : "Export CSV"}
+                </Button>
+                <Button variant="inverse" size="sm" onClick={() => setEditing("new")}>Add alum</Button>
+              </div>
+            )}
+          </div>
           <div className="mt-6 flex items-center gap-3 rounded-full bg-paper px-5 text-ink">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input
@@ -120,6 +165,17 @@ function AlumniPage() {
               onChange={(values) => update({ [key]: values })}
             />
           ))}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => update({ view: archived ? "" : "archived" })}
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
+                archived ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+              }`}
+            >
+              Archived
+            </button>
+          )}
           <select
             value={sort || (q ? "relevance" : "name")}
             onChange={(e) => update({ sort: e.target.value })}
@@ -134,10 +190,11 @@ function AlumniPage() {
       </div>
 
       <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
+        {notice && <Notice tone={notice.tone} className="mb-5">{notice.text}</Notice>}
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
-              {alumni.length.toLocaleString()} {alumni.length === 1 ? "alum" : "alumni"}
+              {alumni.length.toLocaleString()} {archived && "archived "}{alumni.length === 1 ? "alum" : "alumni"}
               {q && ` for “${q}”`}
             </span>
           )}
@@ -173,7 +230,7 @@ function AlumniPage() {
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {alumni.slice(0, visible).map((alum) => (
-                <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} />
+                <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} onEdit={canEdit ? setEditing : undefined} />
               ))}
             </div>
             {visible < alumni.length && (
@@ -186,6 +243,23 @@ function AlumniPage() {
           </>
         )}
       </section>
+
+      <Modal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={editing === "new" ? "Add alum" : "Edit alum"}
+        size="wide"
+      >
+        {editing && (
+          <AlumniEditor
+            key={editing}
+            alumId={editing === "new" ? null : editing}
+            industries={industryOptions}
+            onSaved={finishEdit}
+            onCancel={() => setEditing(null)}
+          />
+        )}
+      </Modal>
     </>
   );
 }

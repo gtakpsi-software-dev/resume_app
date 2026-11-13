@@ -27,6 +27,7 @@ const ACCESS = [
   ["Pledge", "Resumes and alumni"],
   ["Brother", "Plus internship experiences"],
   ["Admin", "Plus uploads and this page"],
+  ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
 ];
 
 const matches = (person, q) =>
@@ -127,7 +128,7 @@ function PeoplePage() {
               <Button variant="inverse" size="sm" onClick={() => setModal("import")}>Import roster</Button>
             </div>
           </div>
-          <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
+          <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             {ACCESS.map(([role, access]) => (
               <div key={role} className="rounded-2xl border border-paper/15 px-4 py-3">
                 <dt className="font-display uppercase tracking-[0.12em]">{role}</dt>

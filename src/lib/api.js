@@ -102,6 +102,13 @@ export const resumeAPI = {
 
 export const alumniAPI = {
   list: (params, config) => api.get('/alumni', { params, ...config }),
+  get: (id) => api.get(`/alumni/${id}`),
+  create: (alum) => api.post('/alumni', alum),
+  update: (id, alum) => api.put(`/alumni/${id}`, alum),
+  archive: (id) => api.post(`/alumni/${id}/archive`),
+  restore: (id) => api.post(`/alumni/${id}/restore`),
+  history: (id) => api.get(`/alumni/${id}/history`),
+  exportCsv: () => api.get('/alumni/export', { responseType: 'blob' }),
 };
 
 export const experienceAPI = {
