@@ -24,40 +24,45 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 
 | File | Purpose |
 |------|--------|
-| `layout.js` | Root layout: fonts, `AuthProvider`, `MemberAuthProvider`, `Header`, main content |
+| `layout.js` | Root layout: fonts, `AuthProvider`, `Header`, main content |
 | `page.js` | Home page |
 | `globals.css` | Global styles |
 | `admin/upload/page.js` | Admin resume upload (protected) |
-| `auth/login/page.js` | Admin login |
-| `auth/member-login/page.js` | Member login (email/password → backend JWT) |
-| `auth/member-register/page.js` | Member registration (email, name, password, access code) |
+| `admin/people/page.js` | Admin roster: roles, access, roster import |
+| `alumni/updates/page.js` | Alumni editors: update links and the review queue |
+| `alumni-update/page.js` | Public alumni update form, reached only through a link code |
+| `auth/login/page.js` | Sign in for everyone (email/password → backend JWT) |
+| `auth/register/page.js` | Sign-up for roster emails (email, password, access code) |
 | `search/page.js` | Resume search/filter (member-only via `ProtectedRoute`) |
 
 ### Components (`src/components/`)
 
 | File | Purpose |
 |------|--------|
-| `ProtectedRoute.js` | Wraps member-only pages; redirects to member login if not authenticated (uses `useMemberAuth`) |
+| `ProtectedRoute.js` | Wraps signed-in pages; `role` sets the minimum role and shows a locked message below it |
 | `resume/PdfViewer.js` | Renders PDF from signed URL |
 | `resume/ResumeCard.js` | Single resume card in search results |
 | `ui/Header.js` | Nav: logo, Resume Search, Upload (admin), member sign in/out, admin login link |
 | `ui/LogoutButton.js` | Admin logout |
-| `ui/AdminWrapper.js` | Wraps admin-only UI |
+| `ui/AdminWrapper.js` | `ProtectedRoute` with `role="admin"` |
+| `people/*` | People page list, roster import, and add-person form |
+| `alumni/AlumniFields.js` | Alumni form fields shared by the editor and the public update form |
+| `alumni/AlumniEditor.js`, `alumni/AlumniHistory.js` | Alumni edit form and change log for editors |
+| `alumni/UpdateLinks.js`, `alumni/SubmissionCard.js` | Update link manager and review card on Alumni → Updates |
 
 ### Lib (`src/lib/`)
 
 | File | Purpose |
 |------|--------|
 | `api.js` | Axios instance + interceptors; `authAPI`, `resumeAPI`, `companyAPI`, `keywordAPI` |
-| `AuthContext.js` | Admin auth context (login state, token, logout) |
-| `MemberAuthContext.js` | Member auth: sign in/up/out via backend, JWT in localStorage, `useMemberAuth` |
+| `AuthContext.js` | Auth for every role: sign in/up/out, JWT in localStorage, `useAuth`, `hasRole` |
 | `utils.js` | Shared frontend helpers |
 
 ### Middleware
 
 | File | Purpose |
 |------|--------|
-| `middleware.js` | Protects `/admin/upload`, `/profile` with admin cookie; redirects to admin login; no Supabase |
+| `middleware.js` | Sends `/admin/*` visitors without the admin session cookie to sign in. The backend still checks every request. |
 
 ---
 
@@ -78,14 +83,22 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | File | Purpose |
 |------|--------|
 | `index.js` | Mounts `/auth` and `/resumes` under `/api` |
-| `authRoutes.js` | `POST /admin/login`, `POST /register`, `POST /member/login`, `POST /login` (unified), `GET /me`, `GET /admin/profile` |
+| `authRoutes.js` | `POST /register`, `POST /login`, `GET /me` |
+| `userRoutes.js` | Admin-only roster: `GET /`, `POST /`, `POST /import`, `PATCH /` |
+| `alumniRoutes.js` | Directory for everyone signed in; add, edit, archive, history, export, links and review queue for alumni editors |
+| `publicRoutes.js` | Rate-limited, no sign-in: the alumni update form |
 | `resumeRoutes.js` | `GET /search`, `GET /filters`, `GET /:id/file` (stream PDF), `GET /:id`, `POST /` (upload), `PUT /:id`, `DELETE /:id`, `DELETE /all/delete` (admin) |
 
 ### Controllers (`backend/src/controllers/`)
 
 | File | Purpose |
 |------|--------|
-| `authController.js` | Admin login; member register/login; `getCurrentUser` (admin or member from JWT) |
+| `authController.js` | Roster sign-up, login, `getCurrentUser` |
+| `userController.js` | List, add, import, and update people |
+| `alumniController.js` | Directory search, filters and facets |
+| `alumniEditController.js` | Add, edit, archive, restore, change history, CSV export |
+| `alumniReviewController.js` | Update links and the review queue for form responses |
+| `alumniFormController.js` | Public update form: check a link, send a response |
 | `resumeController.js` | Upload (parse PDF, GridFS, MongoDB), search, getById, getResumeFile (stream PDF), update, delete, deleteAll, getFilters (Mongoose + GridFS) |
 
 ### Models (`backend/src/models/`) – Mongoose
@@ -93,7 +106,11 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | File | Purpose |
 |------|--------|
 | `index.js` | Exports `User`, `Resume`, `Company`, `Keyword` |
-| `User.js` | Schema: email, password (hashed), firstName, lastName, role, isActive |
+| `User.js` | Schema: email, password (hashed, empty until they sign up), firstName, lastName, role (pledge, brother, admin), alumniEditor, isActive |
+| `Alumni.js` | Alumni directory records; `archivedAt` hides a record without deleting it |
+| `AlumniChange.js` | Change log: who changed which alumni fields, from what, to what, and whether it came from the update form |
+| `AlumniUpdateLink.js` | Update form links: name, hashed code, expiry, closed date |
+| `AlumniSubmission.js` | Update form responses and their review status |
 | `Resume.js` | Schema: name, major, graduationYear, fileId (GridFS), uploadedBy, companies[], keywords[], isActive |
 | `Company.js` | Schema: name (unique) |
 | `Keyword.js` | Schema: name (unique) |
@@ -102,7 +119,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 
 | File | Purpose |
 |------|--------|
-| `auth.js` | `authenticate` (any JWT), `authenticateAdmin`, `isAdmin` (admin-only) |
+| `auth.js` | `authenticate` (valid JWT for an active, signed-up account, role read from the database), `requireRole`, `isBrother`, `isAdmin` |
 | `upload.js` | Multer config for in-memory PDF uploads |
 
 ### Utils (`backend/src/utils/`)
@@ -141,5 +158,5 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 
 ## Summary
 
-- **Frontend**: Next.js 15 app; member auth via `MemberAuthContext` + backend JWT; admin auth via `AuthContext`; resume search protected by `ProtectedRoute`.
+- **Frontend**: Next.js 15 app; one `AuthContext` for every role + backend JWT; pages gated by `ProtectedRoute` with a minimum role.
 - **Backend**: Express API under `/api`; MongoDB via Mongoose + GridFS; auth (admin + member) and resume CRUD with PDFs stored in GridFS.

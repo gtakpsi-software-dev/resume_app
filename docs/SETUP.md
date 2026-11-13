@@ -57,9 +57,8 @@ MONGODB_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@gtakpsi-db.fuousxc.mongodb.net
 # JWT: at least 32 random characters (e.g. `openssl rand -hex 32`). Production must use its own secret, never a shared dev value.
 JWT_SECRET=your_jwt_secret_here_at_least_32_chars
 
-# Admin password and member sign-up access code. Ask a lead for the real values.
-ADMIN_PASSWORD=ask_lead
-MEMBER_ACCESS_CODE=ask_lead
+# Sign-up access code. Only emails on the chapter roster can register, and they also need this code. Ask a lead for the real value.
+MEMBER_ACCESS_CODE=change_me_to_a_long_random_code
 
 # Optional: max PDF upload size in MB (default 10)
 UPLOAD_LIMIT=10
@@ -154,20 +153,39 @@ See [alumni-data-mapping.md](./alumni-data-mapping.md) for how each column is cl
 
 ## 7. Logins (don’t commit these; share via secure channel)
 
-- **Admin:** Use the admin login page with the `ADMIN_PASSWORD` from `backend/.env`. Admin login is disabled if it is unset.
-- **Member sign-up:** New members need the `MEMBER_ACCESS_CODE` from `backend/.env`. Registration is disabled if it is unset.
+Everyone signs in on the same page. What they can see depends on their role:
+
+| Role | Access |
+|---|---|
+| Pledge | Resumes and alumni |
+| Brother | Plus internship experiences |
+| Admin | Plus resume uploads and the People page |
+
+Separately, admins can tick "Edits alumni" for anyone on the People page. That person can add, edit, archive and export alumni without being a full admin. Give it to the VP of Alumni Relations.
+
+- **Sign-up:** Only emails on the roster can register, and they also need the `MEMBER_ACCESS_CODE` from `backend/.env`. Registration is disabled if it is unset.
+- **Roster:** Admins add people one at a time or import a spreadsheet on the People page (`/admin/people`). Removing someone there signs them out right away.
+- **Admins:** only people who have already signed up can be made admins, so nobody can claim an admin account by registering first. For the first admin, run this from `backend` to add yourself to the roster, register on the site, then run it again to become an admin:
+
+  ```
+  npm run users -- admin you@gatech.edu First Last
+  ```
+
+  After that, admins promote others from the People page.
+
+- **Upgrading an existing database:** accounts made before roles existed have the old `member` role. Run `npm run users -- migrate` once to make them brothers, then check the People page and remove anyone who shouldn't have access.
 
 ---
 
 ## 8. Quick checklist
 
 - [ ] Repo cloned, `npm install` run in root and in `backend`
-- [ ] **backend/.env** created with `MONGODB_URI`, `JWT_SECRET`, `ADMIN_PASSWORD`, `MEMBER_ACCESS_CODE`, and optional `GEMINI_API_KEY`
+- [ ] **backend/.env** created with `MONGODB_URI`, `JWT_SECRET`, `MEMBER_ACCESS_CODE`, and optional `GEMINI_API_KEY`
 - [ ] **.env.local** created in project root with `NEXT_PUBLIC_BACKEND_URL=http://localhost:5000/api`
 - [ ] MongoDB reachable (Atlas user + IP, or local MongoDB running)
 - [ ] Backend runs without errors (`npm run dev` in `backend`)
 - [ ] Frontend runs without errors (`npm run dev` in root)
-- [ ] You can open http://localhost:3000 and (if applicable) log in as admin or member
+- [ ] You can open http://localhost:3000 and (if applicable) sign in
 
 ---
 

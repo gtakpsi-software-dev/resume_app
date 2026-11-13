@@ -43,8 +43,9 @@ Fields added by the import:
 ## Privacy rules
 
 - **Members** see every member-visible field above. Restricted fields are not sent to their browser at all.
-- **Email and phone** go to admins only by default. Setting `ALUMNI_CONTACT_ACCESS=members` on the backend sends them to all signed-in members. When contacts are hidden and the alum has one on file, members see "Ask an officer to connect you".
-- **Deceased alumni** are hidden from members and still visible to admins so the data can be corrected.
+- **Email and phone** go to admins and alumni editors only by default. Setting `ALUMNI_CONTACT_ACCESS=members` on the backend sends them to all signed-in members. When contacts are hidden and the alum has one on file, members see "Ask an officer to connect you".
+- **Deceased alumni** are hidden from members and still visible to admins and alumni editors so the data can be corrected.
+- **Archived alumni** are hidden from everyone's directory. Editors find them under the Archived filter and can restore them.
 - **The spreadsheet** must never be committed. The import reads it from a path you pass in.
 
 ## Identity and duplicates
@@ -89,6 +90,35 @@ Sparse, name and pledge class only:
 }
 ```
 
+## Editing in the app
+
+Admins, and anyone an admin marks as an alumni editor on the People page, can add, edit, archive and restore alumni from the Alumni page. This is meant to replace editing the spreadsheet.
+
+- **Change log:** every add, edit, archive and restore is recorded with who did it, when, and each field's old and new value. Open an alum, choose Edit details, then History.
+- **Validation:** email, phone and LinkedIn go through the same cleanup as the import, so bad values are rejected instead of saved.
+- **Two editors at once:** if someone else saved the same alum after you opened it, your save is refused and you're asked to reopen it, so nobody silently overwrites anyone.
+- **Export:** Export CSV downloads every non-archived alum in the spreadsheet's column layout, plus a Status column. The file can be opened in Sheets or fed back into the importer. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so the spreadsheet doesn't run them as formulas.
+- **Re-importing after editing in the app:** the import updates records by `importKey` and overwrites fields with the sheet's values. Once the chapter edits in the app, treat the app as the source of truth and stop re-importing the old sheet.
+
+## Update form for alumni
+
+Alumni don't have accounts. Editors send them a private link instead, and every response waits in a review queue until an editor approves it. Responses never change the directory directly.
+
+- **Links:** an editor creates a link on Alumni → Updates, gives it a name ("Spring 2027 grads") and picks how long it stays open (7, 14, 30 or 90 days). The full link is shown once, and only a hash is stored. Closing a link stops it immediately.
+- **Link format:** `https://<site>/alumni-update#<code>`. The code is after `#`, so browsers never send it to the server and it can't leak through server logs or referrers. The bare page, a wrong code, and an expired or closed link all show the same "link not valid" message.
+- **The form:** the same fields as the editor except status. Email is required so responses can be matched. It is not indexed by search engines, and the header shows only the logo.
+- **Abuse limits:**
+  - 60 requests an hour per network;
+  - a hidden field that bots fill and people don't (those responses are silently dropped);
+  - the same length limits as the editor;
+  - at most 1,000 unreviewed responses per link.
+- **Review:** Alumni → Updates is an inbox, with the response list on the left and the selected response on the right. Approving or rejecting moves to the next response.
+  - **Matching:** each response is matched to an existing alum by email, or flagged "Check match" when only the name matches. Archived alumni are never matched automatically. The editor can pick a different alum or add the person as new.
+  - **Approving:** only the ticked changes are applied, and nothing else on the record is touched. Claiming the response and saving the record happen in one database transaction, so a failure leaves the response waiting.
+  - **History:** applied changes appear in the alum's history as "from an update form".
+- **Contact info:** emails aren't secret, so anyone with a link could send a real alum's email with their own phone or LinkedIn. Changes that would replace contact info already on file therefore start unticked and carry a warning.
+- **Spam:** the Links tab can reject everything still waiting from one link at once. Rejected responses are deleted automatically after 90 days.
+
 ## Importing
 
 ```bash
@@ -109,6 +139,6 @@ Without `--write` the script prints counts only and writes nothing. With `--writ
 
 1. **Contact access:** should all members see alumni email and phone, or only officers? The current default is officers only.
 2. **Deceased alumni:** hide them entirely, as now, or show them on an "In memoriam" list?
-3. **Source of truth:** once the app has the data, is the spreadsheet still edited and re-imported, or do officers edit alumni in the app?
+3. **Source of truth:** decided. Officers edit alumni in the app, and the spreadsheet becomes an export.
 4. **Opt-out:** how does an alum ask to be removed or to hide their details?
 5. **Duplicate names:** who confirms whether the four repeated names are the same person?

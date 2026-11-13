@@ -37,11 +37,37 @@ See the **root [SETUP.md](../SETUP.md)** for full instructions. Summary:
 
 ### Auth
 
-- `POST /auth/admin/login` – admin login (password)
-- `POST /auth/register` – member sign-up (email, password, firstName, lastName, accessCode)
-- `POST /auth/member/login` – member login
-- `POST /auth/login` – unified (admin or member by body shape)
-- `GET /auth/me` – current user (admin or member)
+- `POST /auth/register` – sign-up for an email already on the roster (email, password, accessCode)
+- `POST /auth/login` – sign in (email, password)
+- `GET /auth/me` – current user and role
+
+### Alumni
+
+- `GET /alumni` – directory with search, filters and facets. Editors can pass `view=archived`.
+- `GET /alumni/export` – CSV of every non-archived alum (editors)
+- `POST /alumni` – add an alum (editors)
+- `GET /alumni/:id` – full record for editing (editors)
+- `PUT /alumni/:id` – save an alum; send the `updatedAt` you loaded to catch conflicting edits (editors)
+- `POST /alumni/:id/archive`, `POST /alumni/:id/restore` (editors)
+- `GET /alumni/:id/history` – change log (editors)
+
+- `GET /alumni/links`, `POST /alumni/links` (label, days), `POST /alumni/links/:id/revoke` – update links for alumni (editors). Creating a link returns its code once.
+- `GET /alumni/submissions?status=pending|approved|rejected` – update form responses with suggested matches (editors)
+- `POST /alumni/submissions/:id/approve` (alumId or "new", fields) and `POST /alumni/submissions/:id/reject` (editors)
+
+Editors are admins plus anyone with the alumni editor permission.
+
+### Public (no sign-in, rate limited)
+
+- `POST /public/alumni-update/check` – is this link code valid (token)
+- `POST /public/alumni-update` – send an update (token plus the alum fields, message). Goes to the review queue.
+
+### People (admins only)
+
+- `GET /users` – everyone on the roster
+- `POST /users` – add one person (firstName, lastName, email, role)
+- `POST /users/import` – read a pasted or uploaded roster (text, role, dryRun). With `dryRun: true` nothing is saved.
+- `PATCH /users` – change role, access or alumni editing for several people (ids, and role, isActive or alumniEditor)
 
 ### Resumes
 
