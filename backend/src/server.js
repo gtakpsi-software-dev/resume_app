@@ -3,6 +3,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const morgan = require('morgan');
 const connectDB = require('./config/database');
 const { startCleanupJob } = require('./jobs/cleanup');
@@ -12,9 +13,9 @@ const routes = require('./routes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.set('trust proxy', 1);
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
-// Middleware
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({
   origin: ['https://gtakpsi-resume-app.vercel.app', 'http://localhost:3000'],
     credentials: true

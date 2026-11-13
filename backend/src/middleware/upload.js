@@ -20,8 +20,12 @@ const fileFilter = (req, file, cb) => {
 // Configure upload middleware (memory storage for GridFS - buffer is uploaded to MongoDB)
 const upload = multer({ 
   storage: storage,
-  limits: { 
-    fileSize: (parseInt(process.env.UPLOAD_LIMIT, 10) || 10) * 1024 * 1024 // Default 10MB
+  limits: {
+    fileSize: (parseInt(process.env.UPLOAD_LIMIT, 10) || 10) * 1024 * 1024,
+    files: 1,
+    fields: 10,
+    fieldSize: 10000,
+    parts: 12,
   },
   fileFilter: fileFilter
 });
