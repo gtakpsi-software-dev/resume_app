@@ -20,6 +20,10 @@ const LOCKED = {
     title: 'Alumni editors only',
     description: 'Ask an admin to give you alumni editing on the People page.',
   },
+  default: {
+    title: 'No access yet',
+    description: "Your account doesn't have a role yet. Ask an admin to set one on the People page.",
+  },
 };
 
 const allowed = (user, role) => (role === 'alumniEditor' ? Boolean(user.canEditAlumni) : hasRole(user, role));
@@ -42,7 +46,7 @@ export default function ProtectedRoute({ children, role = 'pledge' }) {
   if (!allowed(user, role)) {
     return (
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 py-16 sm:px-8">
-        <EmptyState {...LOCKED[role]} action={<Button href="/resumes" variant="outline">Browse resumes</Button>} />
+        <EmptyState {...(LOCKED[role] || LOCKED.default)} action={<Button href="/resumes" variant="outline">Browse resumes</Button>} />
       </div>
     );
   }

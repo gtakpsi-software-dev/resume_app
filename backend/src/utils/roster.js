@@ -5,7 +5,7 @@ const ROLE_WORDS = [
   ['pledge', /\b(pledge|associate|new member|candidate)s?\b/i],
   ['brother', /\b(brother|active|initiated|member)s?\b/i],
 ];
-const NEGATED = /\b(not|non|former|inactive|ex|uninitiated)\b/i;
+const NEGATED = /\b(not|non|former|inactive|ex|uninitiated|alum|alumn[aiu]s?)\b/i;
 const HEADERS = {
   email: /e-?mail/i,
   firstName: /first/i,
@@ -42,7 +42,7 @@ const fromHeader = (row, columns) => {
 const fromCells = (row) => {
   const cells = row.map(clean).filter(Boolean);
   const email = cells.find((cell) => cell.includes('@')) || '';
-  const roleText = cells.find((cell) => cell !== email && roleFrom(cell)) || '';
+  const roleText = cells.find((cell) => cell !== email && (roleFrom(cell) || NEGATED.test(cell))) || '';
   const names = cells.filter((cell) => cell !== email && cell !== roleText);
   const [first, last] = names.length > 1 ? names : splitName(names[0]);
   return { email, firstName: first, lastName: last, roleText };
@@ -72,6 +72,7 @@ const parseRoster = (text, defaultRole) => {
     if (!EMAIL.test(normalized)) return skipped.push({ line, reason: 'No valid email' });
     if (!firstName || !lastName) return skipped.push({ line, email: normalized, reason: 'Missing first or last name' });
     if (seen.has(normalized)) return skipped.push({ line, email: normalized, reason: 'Listed twice' });
+    if (NEGATED.test(roleText)) return skipped.push({ line, email: normalized, reason: 'Not an active member' });
 
     seen.add(normalized);
     people.push({ email: normalized, firstName, lastName, role: roleFrom(roleText) || defaultRole });

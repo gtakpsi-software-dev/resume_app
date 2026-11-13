@@ -63,10 +63,11 @@ const planImport = (people, existing, actorId) => {
   people.forEach((person) => {
     const user = byEmail.get(person.email);
     if (!user) return added.push(person);
+    if (user.role === 'admin') return unchanged++;
 
     const set = {};
     const changes = [];
-    if (user.role !== 'admin' && user.role !== person.role) {
+    if (user.role !== person.role) {
       set.role = person.role;
       changes.push(`${user.role} → ${person.role}`);
     }
@@ -140,13 +141,14 @@ const importRoster = async (req, res) => {
 
 const updateUsers = async (req, res) => {
   try {
-    const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
+    const raw = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
     const { role, isActive, alumniEditor } = req.body;
 
-    if (!ids.length || ids.length > MAX_BULK || !ids.every((id) => mongoose.isValidObjectId(id))) {
+    if (!raw.length || raw.length > MAX_BULK || !raw.every((id) => mongoose.isValidObjectId(id))) {
       return res.status(400).json({ error: true, message: 'Select who to update.' });
     }
-    if (ids.includes(req.user.id)) {
+    const ids = [...new Set(raw.map((id) => String(new mongoose.Types.ObjectId(id))))];
+    if (ids.includes(String(req.user.id))) {
       return res.status(400).json({ error: true, message: "You can't change your own access." });
     }
 
@@ -169,7 +171,21 @@ const updateUsers = async (req, res) => {
       return res.status(400).json({ error: true, message: 'Only people who have signed up can be made admins.' });
     }
 
+    const removesAdmin = (set.role !== undefined && set.role !== 'admin') || set.isActive === false;
+    const admins = removesAdmin
+      ? await User.find({ _id: { $in: ids }, role: 'admin', isActive: true }).select('_id').lean()
+      : [];
+    if (admins.length && !(await User.exists({ _id: { $nin: ids }, role: 'admin', isActive: true }))) {
+      return res.status(400).json({ error: true, message: 'The chapter needs at least one active admin.' });
+    }
+
     const result = await User.updateMany({ _id: { $in: ids } }, { $set: set });
+
+    if (admins.length && !(await User.exists({ role: 'admin', isActive: true }))) {
+      await User.updateMany({ _id: { $in: admins.map((a) => a._id) } }, { $set: { role: 'admin', isActive: true } });
+      return res.status(409).json({ error: true, message: 'The chapter needs at least one active admin. Nothing was changed.' });
+    }
+
     res.status(200).json({ error: false, data: { updated: result.modifiedCount } });
   } catch (error) {
     console.error('Update users error:', error);
