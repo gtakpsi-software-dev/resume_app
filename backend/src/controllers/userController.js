@@ -4,6 +4,10 @@ const { ROLES } = require('../models/User');
 const { parseRoster, clean, EMAIL } = require('../utils/roster');
 
 const MAX_BULK = 500;
+const DUPLICATE_KEY = 11000;
+
+const onlyDuplicates = (error) =>
+  error.code === DUPLICATE_KEY || (error.writeErrors?.length > 0 && error.writeErrors.every((e) => e.code === DUPLICATE_KEY));
 
 const present = (user) => ({
   id: user._id,
@@ -119,7 +123,9 @@ const importRoster = async (req, res) => {
           ...updated.map(({ filter, set }) => ({ updateOne: { filter, update: { $set: set } } })),
         ],
         { ordered: false }
-      );
+      ).catch((error) => {
+        if (!onlyDuplicates(error)) throw error;
+      });
     }
 
     res.status(200).json({
