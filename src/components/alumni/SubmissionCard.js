@@ -32,8 +32,8 @@ function AlumSearch({ onPick }) {
     let active = true;
     const timer = setTimeout(() => {
       alumniAPI
-        .list({ q: q.trim() })
-        .then(({ data }) => active && setResults(data.data.slice(0, 5)))
+        .list({ q: q.trim(), limit: 5 })
+        .then(({ data }) => active && setResults(data.data))
         .catch(() => active && setResults([]));
     }, SEARCH_DELAY_MS);
     return () => {

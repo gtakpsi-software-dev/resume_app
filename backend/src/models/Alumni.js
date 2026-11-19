@@ -37,5 +37,6 @@ const alumniSchema = new mongoose.Schema(
 );
 
 alumniSchema.index({ status: 1, name: 1 });
+alumniSchema.index({ updatedAt: -1 });
 
 module.exports = mongoose.model('Alumni', alumniSchema);

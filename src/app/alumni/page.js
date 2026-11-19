@@ -42,7 +42,8 @@ function AlumniPage() {
   const [canSeeContact, setCanSeeContact] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [industryOptions, setIndustryOptions] = useState([]);
   const [editing, setEditing] = useState(null);
@@ -76,25 +77,39 @@ function AlumniPage() {
     setLoading(true);
     setError("");
     alumniAPI
-      .list(Object.fromEntries(params), { signal: controller.signal })
+      .list({ ...Object.fromEntries(params), limit: PAGE_SIZE }, { signal: controller.signal })
       .then(({ data }) => {
         setAlumni(data.data || []);
+        setTotal(data.count || 0);
         setFacets({ ...emptyFacets, ...data.facets });
         setCanSeeContact(Boolean(data.canSeeContact));
         setCanEdit(Boolean(data.canEdit));
         setIndustryOptions(data.industryOptions || []);
         setPendingUpdates(data.pendingUpdates || 0);
-        setVisible(PAGE_SIZE);
         setLoading(false);
       })
       .catch((err) => {
         if (err.code === "ERR_CANCELED") return;
         setError(err.response?.data?.message || "Could not load alumni. Try again.");
         setAlumni([]);
+        setTotal(0);
         setLoading(false);
       });
     return () => controller.abort();
   }, [params, reloadKey]);
+
+  const showMore = async () => {
+    setLoadingMore(true);
+    try {
+      const { data } = await alumniAPI.list({ ...Object.fromEntries(params), limit: PAGE_SIZE, offset: alumni.length });
+      setAlumni((current) => [...current, ...(data.data || [])]);
+      setTotal(data.count || 0);
+    } catch (err) {
+      setNotice({ tone: "error", text: err.response?.data?.message || "Could not load more alumni. Try again." });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const finishEdit = (message) => {
     setEditing(null);
@@ -202,7 +217,7 @@ function AlumniPage() {
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
-              {alumni.length.toLocaleString()} {canEdit && archived && "archived "}{alumni.length === 1 ? "alum" : "alumni"}
+              {total.toLocaleString()} {canEdit && archived && "archived "}{total === 1 ? "alum" : "alumni"}
               {q && ` for “${q}”`}
             </span>
           )}
@@ -237,14 +252,14 @@ function AlumniPage() {
         ) : (
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {alumni.slice(0, visible).map((alum) => (
+              {alumni.map((alum) => (
                 <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} onEdit={canEdit ? setEditing : undefined} />
               ))}
             </div>
-            {visible < alumni.length && (
+            {alumni.length < total && (
               <div className="mt-10 text-center">
-                <Button variant="outline" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-                  Show more
+                <Button variant="outline" onClick={showMore} disabled={loadingMore}>
+                  {loadingMore ? "Loading..." : "Show more"}
                 </Button>
               </div>
             )}
