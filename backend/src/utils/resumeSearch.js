@@ -18,7 +18,7 @@ const classStatus = (year, now = new Date()) => {
   return year < current || (year === current && now.getMonth() >= 5) ? 'alumni' : 'student';
 };
 
-const isWordChar = (c) => /[a-z0-9+#]/.test(c);
+const isWordChar = (c) => /[\p{L}\p{N}+#]/u.test(c);
 
 const trimToken = (token) => {
   let start = 0;
