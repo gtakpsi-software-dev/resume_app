@@ -3,6 +3,7 @@ const { User } = require('../models');
 const { generateToken } = require('../utils/jwt');
 
 const DUMMY_HASH = bcrypt.hashSync('timing-equalizer', 10);
+const MAX_PASSWORD_BYTES = 72;
 
 const field = (body, key) => (typeof body[key] === 'string' ? body[key].trim() : '');
 
@@ -31,6 +32,9 @@ const register = async (req, res) => {
     }
     if (password.length < 8) {
       return res.status(400).json({ error: true, message: 'Password must be at least 8 characters.' });
+    }
+    if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
+      return res.status(400).json({ error: true, message: 'Password must be 72 characters or fewer.' });
     }
     if (!process.env.MEMBER_ACCESS_CODE || accessCode !== process.env.MEMBER_ACCESS_CODE) {
       return res.status(403).json({ error: true, message: 'Invalid access code.' });
