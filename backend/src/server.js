@@ -12,14 +12,16 @@ const routes = require('./routes');
 // Initialize express app
 const app = express();
 const PORT = process.env.PORT || 5000;
+const ORIGINS = [
+  'https://gtakpsi-resume-app.vercel.app',
+  'http://localhost:3000',
+  ...(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
+];
 
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({
-  origin: ['https://gtakpsi-resume-app.vercel.app', 'http://localhost:3000'],
-    credentials: true
-}));
+app.use(cors({ origin: ORIGINS, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));

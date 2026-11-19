@@ -72,6 +72,9 @@ UPLOAD_LIMIT=10
 
 # Optional: set to "members" to show alumni email and phone to all signed-in members. Defaults to admins only.
 # ALUMNI_CONTACT_ACCESS=admins
+
+# Optional: extra frontend origins allowed to call the API, comma-separated. Use this for a Vercel preview URL.
+# CORS_ORIGINS=https://your-preview.vercel.app
 ```
 
 **Important:**
