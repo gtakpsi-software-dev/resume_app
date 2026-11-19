@@ -12,6 +12,10 @@ const REQUIRED_FOR_NEW = ['firstName', 'lastName', 'email'];
 const ALREADY_REVIEWED = 'This update was already reviewed.';
 const ALREADY_REVIEWED_CODE = 'already_reviewed';
 const alreadyReviewed = (res) => res.status(409).json({ error: true, code: ALREADY_REVIEWED_CODE, message: ALREADY_REVIEWED });
+const notReviewable = async (res, id) =>
+  (await AlumniSubmission.exists({ _id: id }))
+    ? alreadyReviewed(res)
+    : res.status(404).json({ error: true, message: 'Update not found.' });
 
 const linkStatus = (link) => {
   if (link.revokedAt) return 'revoked';
@@ -166,7 +170,7 @@ const approveSubmission = handle('Approving update', async (req, res) => {
     throw error;
   });
 
-  if (!result) return alreadyReviewed(res);
+  if (!result) return notReviewable(res, req.params.id);
   res.status(200).json({ error: false, data: result });
 });
 
@@ -178,7 +182,7 @@ const rejectSubmission = handle('Rejecting update', async (req, res) => {
     claimUpdate(who, 'rejected'),
     { new: true }
   );
-  if (!submission) return alreadyReviewed(res);
+  if (!submission) return notReviewable(res, req.params.id);
   res.status(200).json({ error: false, data: { id: submission._id } });
 });
 

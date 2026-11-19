@@ -16,6 +16,7 @@ const alumniSubmissionSchema = new mongoose.Schema(
 
 alumniSubmissionSchema.index({ status: 1, createdAt: -1 });
 alumniSubmissionSchema.index({ link: 1, status: 1 });
+alumniSubmissionSchema.index({ link: 1, 'data.email': 1 }, { unique: true, partialFilterExpression: { status: 'pending' } });
 alumniSubmissionSchema.index(
   { reviewedAt: 1 },
   { expireAfterSeconds: 90 * 24 * 60 * 60, partialFilterExpression: { status: 'rejected' } }

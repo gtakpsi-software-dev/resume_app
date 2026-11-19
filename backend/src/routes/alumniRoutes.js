@@ -23,11 +23,13 @@ const { searchLimiter, editLimiter, exportLimiter } = require('../middleware/rat
 
 const router = express.Router();
 
+const limitChanges = (req, res, next) => (req.method === 'GET' ? next() : editLimiter(req, res, next));
+
 router.use(authenticate);
 
 router.get('/', searchLimiter, listAlumni);
 
-router.use(canEditAlumni, editLimiter);
+router.use(canEditAlumni, limitChanges);
 
 router.get('/export', exportLimiter, exportAlumni);
 router.get('/links', listLinks);

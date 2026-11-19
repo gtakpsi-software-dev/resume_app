@@ -6,6 +6,12 @@ const MAX_PENDING_PER_LINK = 1000;
 const MESSAGE_MAX = 1000;
 const INVALID = { error: true, message: "This link has expired or isn't valid. Ask the VP of Alumni Relations for a new one." };
 
+const replacePending = (linkId, email, submission) =>
+  AlumniSubmission.findOneAndUpdate(
+    { link: linkId, status: 'pending', 'data.email': email },
+    submission.message ? { $set: submission } : { $set: { data: submission.data }, $unset: { message: 1 } }
+  );
+
 const findLink = (token) =>
   isTokenShaped(token)
     ? AlumniUpdateLink.findOne({ tokenHash: hashToken(token), revokedAt: null, expiresAt: { $gt: new Date() } })
@@ -39,18 +45,20 @@ const submitUpdate = async (req, res) => {
       data: Object.fromEntries(PUBLIC_FIELDS.map((key) => [key, values[key]])),
       message: message || undefined,
     };
-    const replaced = await AlumniSubmission.findOneAndUpdate(
-      { link: link._id, status: 'pending', 'data.email': values.email },
-      message ? { $set: submission } : { $set: { data: submission.data }, $unset: { message: 1 } }
-    );
-    if (replaced) return res.status(201).json({ error: false });
+    if (await replacePending(link._id, values.email, submission)) return res.status(201).json({ error: false });
 
     const pending = await AlumniSubmission.countDocuments({ link: link._id, status: 'pending' });
     if (pending >= MAX_PENDING_PER_LINK) {
       return res.status(429).json({ error: true, message: 'This link is not taking more responses right now.' });
     }
 
-    await AlumniSubmission.create({ link: link._id, ...submission });
+    try {
+      await AlumniSubmission.create({ link: link._id, ...submission });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      await replacePending(link._id, values.email, submission);
+      return res.status(201).json({ error: false });
+    }
     await AlumniUpdateLink.updateOne({ _id: link._id }, { $inc: { submissions: 1 } });
     res.status(201).json({ error: false });
   } catch (error) {
