@@ -20,7 +20,7 @@ app.use(cors({
   origin: ['https://gtakpsi-resume-app.vercel.app', 'http://localhost:3000'],
     credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 
