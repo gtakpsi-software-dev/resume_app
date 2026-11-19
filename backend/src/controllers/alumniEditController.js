@@ -127,6 +127,7 @@ const updateAlum = handle('Saving alum', async (req, res) => {
 
   const alum = await findAlum(req, res);
   if (!alum) return;
+  if (alum.archivedAt) return res.status(409).json({ error: true, message: 'Restore this alum before editing.' });
   if (expected !== alum.updatedAt.getTime()) return res.status(409).json({ error: true, message: CONFLICT });
 
   const { values, problems } = cleanFields(req.body, changedKeys(alum.toObject(), req.body));

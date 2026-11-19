@@ -1,6 +1,11 @@
 const crypto = require('crypto');
 
-const text = (value) => String(value || '').replace(/[​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim();
+const text = (value) =>
+  String(value || '')
+    .replace(/[​-‏‪-‮]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^'(?=[=+\-@])/, '');
 
 const titleCase = (value) =>
   value === value.toLowerCase() || value === value.toUpperCase()

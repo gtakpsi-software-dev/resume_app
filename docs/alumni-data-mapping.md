@@ -98,7 +98,7 @@ Admins, and anyone an admin marks as an alumni editor on the People page, can ad
 - **Validation:** email, phone and LinkedIn go through the same cleanup as the import, so bad values are rejected instead of saved.
 - **Two editors at once:** if someone else saved the same alum after you opened it, your save is refused and you're asked to reopen it, so nobody silently overwrites anyone.
 - **Export:** Export CSV downloads every non-archived alum in the spreadsheet's column layout, plus a Status column. The file can be opened in Sheets or fed back into the importer. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so the spreadsheet doesn't run them as formulas.
-- **Re-importing after editing in the app:** the import updates records by `importKey` and overwrites fields with the sheet's values. Once the chapter edits in the app, treat the app as the source of truth and stop re-importing the old sheet.
+- **Re-importing after editing in the app:** the import skips any alum with edit history in the app, and any row whose email was changed in the app, so it can't undo those edits. Other rows are refreshed from the sheet. The app is the source of truth now, so re-import only to pick up alumni who aren't in the directory yet.
 
 ## Update form for alumni
 
@@ -127,7 +127,7 @@ npm run alumni:import -- /path/to/alumni.csv
 npm run alumni:import -- /path/to/alumni.csv --write
 ```
 
-Without `--write` the script prints counts only and writes nothing. With `--write` it prints which database it is writing to. The import is safe to run again: it updates existing alumni and adds new ones.
+Without `--write` the script prints counts only and writes nothing. With `--write` it prints which database it is writing to. The import is safe to run again: it adds new alumni, refreshes ones nobody has edited in the app, and reports how many it skipped. Cells that start with the `'` the app's CSV export adds in front of `=`, `+`, `-` or `@` have it removed.
 
 ## Known data gaps
 
