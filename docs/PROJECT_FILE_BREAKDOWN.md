@@ -42,8 +42,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `ProtectedRoute.js` | Wraps signed-in pages; `role` sets the minimum role and shows a locked message below it |
 | `resume/PdfViewer.js` | Renders PDF from signed URL |
 | `resume/ResumeCard.js` | Single resume card in search results |
-| `ui/Header.js` | Nav: logo, Resume Search, Upload (admin), member sign in/out, admin login link |
-| `ui/LogoutButton.js` | Admin logout |
+| `ui/Header.js` | Nav: logo, links by role, sign in/out |
 | `ui/AdminWrapper.js` | `ProtectedRoute` with `role="admin"` |
 | `people/*` | People page list, roster import, and add-person form |
 | `alumni/AlumniFields.js` | Alumni form fields shared by the editor and the public update form |
@@ -159,4 +158,4 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 ## Summary
 
 - **Frontend**: Next.js 15 app; one `AuthContext` for every role + backend JWT; pages gated by `ProtectedRoute` with a minimum role.
-- **Backend**: Express API under `/api`; MongoDB via Mongoose + GridFS; auth (admin + member) and resume CRUD with PDFs stored in GridFS.
+- **Backend**: Express API under `/api`; MongoDB via Mongoose + GridFS; role-based auth (pledge, brother, admin) and resume CRUD with PDFs stored in GridFS.

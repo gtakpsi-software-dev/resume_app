@@ -1,6 +1,6 @@
 # Resume Database Backend
 
-Express API for the Resume Database: auth (admin + member), resume CRUD, and PDF storage in MongoDB GridFS.
+Express API for the Resume Database: auth with pledge, brother and admin roles, resume CRUD, and PDF storage in MongoDB GridFS.
 
 ## Tech stack
 

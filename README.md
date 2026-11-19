@@ -15,7 +15,7 @@ A web application for managing and searching through a collection of member resu
 - **Frontend**: Next.js with JavaScript and Tailwind CSS
 - **Backend**: Node.js with Express
 - **Database**: MongoDB (Mongoose + GridFS for PDFs)
-- **Auth**: JWT (admin + member)
+- **Auth**: JWT, with pledge, brother and admin roles
 - **Deployment**: Vercel (frontend), backend TBD
 
 ## Getting Started
@@ -39,6 +39,5 @@ A web application for managing and searching through a collection of member resu
 
 ### Admin Access
 
-- Use the "•••" (Admin login) link in the header to open the admin login page.
-- The admin password is configured in the backend; ask a project lead for it (it is not stored in the repo).
-- Once logged in, you can access the upload page to add new resumes.
+- Admins sign in on the same page as everyone else. An existing admin can make you one on the People page; see [SETUP.md](./docs/SETUP.md) for the first admin.
+- Once signed in as an admin, you can upload resumes and manage the roster.
