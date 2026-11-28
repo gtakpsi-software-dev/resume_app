@@ -127,10 +127,16 @@ export default function SubmissionCard({ submission, onDone }) {
 
   const isNew = target === "new";
   const record = target && !isNew ? records[target] : null;
-  const rows = FIELDS.filter((key) => filled(data[key])).map((key) => ({
+  const ownLink = submission.match?.by === "link" && String(submission.match.alum.id) === target;
+  const base = ownLink ? submission.basedOn : null;
+  const clears = (key) => Boolean(base) && !NAME.includes(key) && !filled(data[key]) && filled(base[key]);
+  const touched = (key) => !base || !(key in base) || formatValue(base[key]) !== formatValue(data[key]);
+  const rows = FIELDS.filter((key) => filled(data[key]) || clears(key)).map((key) => ({
     key,
     current: record?.[key],
     submitted: data[key],
+    removes: !filled(data[key]),
+    stale: !touched(key),
     differs: isNew || formatValue(record?.[key]) !== formatValue(data[key]),
   }));
   const changes = rows.filter((row) => row.differs);
@@ -156,9 +162,8 @@ export default function SubmissionCard({ submission, onDone }) {
   const isLocked = (row) => isNew && REQUIRED_FOR_NEW.includes(row.key);
   const replacesContact = (row) => !isNew && CONTACT.includes(row.key) && filled(row.current);
   const renames = (row) => !isNew && NAME.includes(row.key);
-  const ownLink = submission.match?.by === "link" && String(submission.match.alum.id) === target;
   const isChecked = (row) =>
-    isLocked(row) || (overrides[`${target}:${row.key}`] ?? (ownLink || !(replacesContact(row) || renames(row))));
+    isLocked(row) || (overrides[`${target}:${row.key}`] ?? (ownLink ? !row.stale : !(replacesContact(row) || renames(row))));
   const fields = changes.filter(isChecked).map((row) => row.key);
 
   const act = async (action, message) => {
@@ -229,8 +234,13 @@ export default function SubmissionCard({ submission, onDone }) {
                       {!isNew && filled(row.current) && (
                         <><span className="text-muted line-through decoration-muted/60">{formatValue(row.current)}</span><span className="text-muted"> → </span></>
                       )}
-                      <span className={isChecked(row) ? "text-ink" : "text-muted"}>{formatValue(row.submitted)}</span>
-                      {replacesContact(row) && (
+                      <span className={isChecked(row) ? "text-ink" : "text-muted"}>
+                        {row.removes ? "Remove" : formatValue(row.submitted)}
+                      </span>
+                      {row.stale && (
+                        <span className="mt-0.5 block text-xs text-muted">They left this as it was. The record changed after they opened the link.</span>
+                      )}
+                      {!ownLink && replacesContact(row) && (
                         <span className="mt-0.5 block text-xs text-muted">Replaces contact info on file. Tick only if you know this came from them.</span>
                       )}
                     </span>

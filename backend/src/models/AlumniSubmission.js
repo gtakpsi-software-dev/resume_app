@@ -5,6 +5,7 @@ const alumniSubmissionSchema = new mongoose.Schema(
     link: { type: mongoose.Schema.Types.ObjectId, ref: 'AlumniUpdateLink', required: true },
     round: { type: mongoose.Schema.Types.ObjectId, ref: 'UpdateRound' },
     data: { type: mongoose.Schema.Types.Mixed, required: true },
+    basedOn: { type: mongoose.Schema.Types.Mixed, default: null },
     message: String,
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
     alum: { type: mongoose.Schema.Types.ObjectId, ref: 'Alumni', default: null },

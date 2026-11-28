@@ -21,6 +21,7 @@ function Shell({ children }) {
 export default function AlumniUpdatePage() {
   const [token, setToken] = useState("");
   const [link, setLink] = useState(null);
+  const [basedOn, setBasedOn] = useState(null);
   const [state, setState] = useState("checking");
   const [form, setForm] = useState({ ...BLANK_ALUM, message: "", hp_7c2: "" });
   const [error, setError] = useState("");
@@ -34,7 +35,10 @@ export default function AlumniUpdatePage() {
       .checkLink(code)
       .then(({ data }) => {
         setLink(data.data);
-        if (data.data.prefill) setForm((prev) => ({ ...prev, ...toForm(data.data.prefill) }));
+        if (data.data.prefill) {
+          setForm((prev) => ({ ...prev, ...toForm(data.data.prefill) }));
+          setBasedOn(data.data.prefill);
+        }
         setState("form");
       })
       .catch((err) => {
@@ -52,7 +56,7 @@ export default function AlumniUpdatePage() {
     setError("");
     const { message, hp_7c2, status: _status, ...fields } = form;
     try {
-      await publicAPI.submitUpdate(token, { ...toPayload(fields), message, hp_7c2 });
+      await publicAPI.submitUpdate(token, { ...toPayload(fields), message, hp_7c2, ...(basedOn && { basedOn }) });
       setState("done");
       window.scrollTo({ top: 0 });
     } catch (err) {

@@ -1,5 +1,5 @@
 const { Alumni, AlumniUpdateLink, AlumniSubmission } = require('../models');
-const { cleanAlumInput, PUBLIC_FIELDS, INDUSTRIES, TERMS } = require('../utils/alumniEdit');
+const { cleanAlumInput, cleanFields, PUBLIC_FIELDS, INDUSTRIES, TERMS } = require('../utils/alumniEdit');
 const { hashToken, isTokenShaped } = require('../utils/updateLinks');
 
 const MAX_PENDING_PER_LINK = 1000;
@@ -16,6 +16,16 @@ const findLink = (token) =>
   isTokenShaped(token)
     ? AlumniUpdateLink.findOne({ tokenHash: hashToken(token), revokedAt: null, expiresAt: { $gt: new Date() } })
     : null;
+
+const cleanBasedOn = (raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return Object.fromEntries(
+    PUBLIC_FIELDS.filter((key) => key in raw).flatMap((key) => {
+      const { values, problems } = cleanFields({ [key]: raw[key] }, [key]);
+      return problems.length ? [] : [[key, values[key]]];
+    })
+  );
+};
 
 const personalAlum = (link) => Alumni.findOne({ _id: link.alum, archivedAt: null, status: { $ne: 'deceased' } }).lean();
 
@@ -56,7 +66,7 @@ const submitUpdate = async (req, res) => {
     const submission = {
       data: Object.fromEntries(PUBLIC_FIELDS.map((key) => [key, values[key]])),
       message: message || undefined,
-      ...(personal && { round: link.round }),
+      ...(personal && { round: link.round, basedOn: cleanBasedOn(req.body.basedOn) }),
     };
     const filter = pendingFilter(link, values.email);
     if (await replacePending(filter, submission)) return res.status(201).json({ error: false });

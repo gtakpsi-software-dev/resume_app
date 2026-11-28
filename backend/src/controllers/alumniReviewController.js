@@ -103,6 +103,7 @@ const presentSubmission = (submission, matches, links, reviewed) => {
     id: submission._id,
     status: submission.status,
     data: submission.data,
+    basedOn: submission.basedOn || null,
     message: submission.message || null,
     linkLabel: link?.label || null,
     personal: Boolean(link?.alum),
