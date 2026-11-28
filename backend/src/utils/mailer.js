@@ -8,7 +8,7 @@ const PURPOSES = {
 let transport = null;
 
 const isConfigured = () => Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
-const canSend = () => isConfigured() || process.env.NODE_ENV !== 'production';
+const canSend = () => isConfigured() || process.env.NODE_ENV === 'development';
 
 const getTransport = () => {
   if (!transport) {

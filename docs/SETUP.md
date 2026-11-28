@@ -58,7 +58,7 @@ MONGODB_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@gtakpsi-db.fuousxc.mongodb.net
 JWT_SECRET=your_jwt_secret_here_at_least_32_chars
 
 # Chapter Gmail that sends sign-up and password reset codes (see "Email codes" below). Optional in development:
-# without them the codes are printed to the backend console.
+# without them the codes are printed to the backend console, but only when NODE_ENV=development.
 GMAIL_USER=chapter-account@gmail.com
 GMAIL_APP_PASSWORD=ask_lead
 # MAIL_FROM=AKPsi Georgia Tech
@@ -167,7 +167,7 @@ Everyone signs in on the same page. What they can see depends on their role:
 | Brother | Plus internship experiences |
 | Admin | Plus resume uploads and the People page |
 
-Every pledge and brother has a profile page (`/profile`) where they upload, replace or remove their own resume PDF and fix the details pulled from it. A resume an admin uploaded earlier is linked to a member automatically the first time they open their profile, if its email matches their account. Otherwise an admin links it from the resume's detail view under "Linked member".
+Every pledge and brother has a profile page (`/profile`) where they upload, replace or remove their own resume PDF and fix the details pulled from it. The name on the resume always comes from their account, and removing a resume deletes it and its file right away. A resume an admin uploaded earlier is linked to a member automatically the first time they open their profile, if its email matches their account. Otherwise an admin links it from the resume's detail view under "Linked member".
 
 Separately, admins can tick "Edits alumni" for anyone on the People page. That person can add, edit, archive and export alumni without being a full admin. Give it to the VP of Alumni Relations.
 

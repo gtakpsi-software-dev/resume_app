@@ -69,7 +69,7 @@ const issueCode = async (email, purpose) => {
     if (error.code === DUPLICATE_KEY) return;
     throw error;
   }
-  await sendCode(email, purpose, code, CODE_MINUTES);
+  sendCode(email, purpose, code, CODE_MINUTES).catch((error) => console.error(`Send ${purpose} email error:`, error.message));
 };
 
 const consumeCode = async (email, purpose, code) => {
@@ -94,7 +94,7 @@ const startCode = (purpose, message) => async (req, res) => {
     res.status(200).json({ error: false, message, data: { resendAfter: RESEND_SECONDS } });
   } catch (error) {
     console.error(`Send ${purpose} code error:`, error);
-    res.status(502).json({ error: true, message: "We couldn't send the email. Try again in a minute." });
+    res.status(500).json({ error: true, message: 'Something went wrong. Try again in a minute.' });
   }
 };
 
