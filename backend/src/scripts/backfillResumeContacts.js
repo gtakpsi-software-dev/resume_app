@@ -22,7 +22,7 @@ const run = async () => {
 
   await connectDB();
 
-  const resumes = await Resume.find({ isActive: true }).select('name fileId email phone linkedin').lean();
+  const resumes = await Resume.find({ isActive: true, owner: null }).select('name fileId email phone linkedin').lean();
   let updatedCount = 0;
 
   for (const resume of resumes) {

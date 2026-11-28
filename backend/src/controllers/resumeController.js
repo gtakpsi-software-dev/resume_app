@@ -725,7 +725,7 @@ const backfillResumeContacts = async (req, res) => {
       return res.status(403).json({ error: true, message: 'Permission denied. Admin access required.' });
     }
 
-    const resumes = await Resume.find({ isActive: true })
+    const resumes = await Resume.find({ isActive: true, owner: null })
       .select('name fileId email phone linkedin')
       .lean();
 
