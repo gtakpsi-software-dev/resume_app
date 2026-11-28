@@ -133,6 +133,16 @@ A round gives every alum their own link, so the VP of Alumni Relations can email
 - **Closing a round** stops all of its links at once. A link also stops working if its alum is archived or marked deceased.
 - **Forwarding:** a personal link shows that alum's details to whoever has it, so the email asks them not to forward it, and links expire with the round.
 
+## LinkedIn check
+
+The alumni committee keeps the directory current by looking alumni up on LinkedIn. Alumni → LinkedIn check (`/alumni/verify`) turns that into a queue, so nobody hunts through the spreadsheet for who is out of date. Committee members need the "Edits alumni" box ticked on the People page.
+
+- **Claiming:** each member claims a batch (10, 15 or 25) of the alumni who have gone longest without a check, never-checked first. A claim lasts 48 hours, so two people never get the same alum. Members can skip one or release the whole batch for someone else.
+- **Checking:** the page opens the alum's LinkedIn profile, or a LinkedIn people search for "name Georgia Tech" when no profile is on file, plus a Google search as a fallback. The member fixes company, position, industry, city, state or the profile URL, then saves. If nothing changed, "No change" marks them checked. Enter saves and moves to the next alum.
+- **What counts as up to date:** anyone checked in the last 6 months. Those alumni aren't handed out again until that runs out. Archived and deceased alumni are never in the queue.
+- **History:** edits appear in the alum's history as "while checking LinkedIn", and a check with no changes appears as "Checked on LinkedIn". Saves use the same conflict check as the editor.
+- **Why there's no scraper or browser extension:** LinkedIn's User Agreement bans software, scripts and browser plugins that scrape or copy profile data, including on a profile you are already viewing. Using one risks restrictions on the committee members' own LinkedIn accounts. A person still reads each profile; the app only removes the busywork around it.
+
 ## Importing
 
 ```bash
