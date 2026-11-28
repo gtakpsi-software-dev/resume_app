@@ -18,6 +18,7 @@ const {
   rejectSubmission,
   rejectLinkPending,
 } = require('../controllers/alumniReviewController');
+const { listRounds, createRound, closeRound } = require('../controllers/alumniRoundController');
 const { authenticate, canEditAlumni } = require('../middleware/auth');
 const { searchLimiter, editLimiter, exportLimiter } = require('../middleware/rateLimit');
 
@@ -36,6 +37,9 @@ router.get('/links', listLinks);
 router.post('/links', createLink);
 router.post('/links/:id/revoke', revokeLink);
 router.post('/links/:id/reject-pending', rejectLinkPending);
+router.get('/rounds', listRounds);
+router.post('/rounds', createRound);
+router.post('/rounds/:id/close', closeRound);
 router.get('/submissions', listSubmissions);
 router.post('/submissions/:id/approve', approveSubmission);
 router.post('/submissions/:id/reject', rejectSubmission);

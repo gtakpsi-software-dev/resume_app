@@ -9,8 +9,13 @@ const alumniUpdateLinkSchema = new mongoose.Schema(
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     createdByName: String,
     submissions: { type: Number, default: 0 },
+    alum: { type: mongoose.Schema.Types.ObjectId, ref: 'Alumni', default: null },
+    round: { type: mongoose.Schema.Types.ObjectId, ref: 'UpdateRound', default: null },
+    openedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
+
+alumniUpdateLinkSchema.index({ round: 1 });
 
 module.exports = mongoose.model('AlumniUpdateLink', alumniUpdateLinkSchema);

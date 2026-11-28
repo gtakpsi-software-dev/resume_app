@@ -35,9 +35,9 @@ const presentLink = (link, pending = 0) => ({
 });
 
 const listLinks = handle('Loading links', async (req, res) => {
-  const links = await AlumniUpdateLink.find().sort({ createdAt: -1 }).limit(PAGE_LIMIT).lean();
+  const links = await AlumniUpdateLink.find({ round: null }).sort({ createdAt: -1 }).limit(PAGE_LIMIT).lean();
   const counts = await AlumniSubmission.aggregate([
-    { $match: { status: 'pending' } },
+    { $match: { status: 'pending', link: { $in: links.map((l) => l._id) } } },
     { $group: { _id: '$link', count: { $sum: 1 } } },
   ]);
   const pending = new Map(counts.map((c) => [String(c._id), c.count]));
@@ -73,30 +73,43 @@ const revokeLink = handle('Closing link', async (req, res) => {
   res.status(200).json({ error: false, data: presentLink(link) });
 });
 
-const matchesFor = async (submissions) => {
+const matchesFor = async (submissions, links) => {
   const emails = submissions.map((s) => s.data.email).filter(Boolean);
   const names = submissions.map((s) => `${s.data.firstName} ${s.data.lastName}`);
-  const [byEmail, byName] = await Promise.all([
+  const personalIds = [...links.values()].map((l) => l.alum).filter(Boolean);
+  const [byEmail, byName, personal] = await Promise.all([
     Alumni.find({ email: { $in: emails }, archivedAt: null }).lean(),
     Alumni.find({ name: { $in: names }, archivedAt: null }).collation({ locale: 'en', strength: 2 }).lean(),
+    Alumni.find({ _id: { $in: personalIds }, archivedAt: null }).lean(),
   ]);
-  return { byEmail, byName };
+  return { byEmail, byName, personal: new Map(personal.map((a) => [String(a._id), a])) };
 };
 
-const presentSubmission = (submission, { byEmail, byName }, linkLabels, reviewed) => {
+const findMatch = (submission, link, { byEmail, personal }) => {
+  const owner = link?.alum && personal.get(String(link.alum));
+  if (owner) return { by: 'link', alum: owner };
   const emailMatch = byEmail.find((a) => submission.data.email && a.email === submission.data.email);
+  return emailMatch ? { by: 'email', alum: emailMatch } : null;
+};
+
+const presentSubmission = (submission, matches, links, reviewed) => {
+  const link = links.get(String(submission.link));
+  const match = findMatch(submission, link, matches);
   const name = `${submission.data.firstName} ${submission.data.lastName}`.toLowerCase();
-  const nameMatches = byName.filter((a) => a.name.toLowerCase() === name && String(a._id) !== String(emailMatch?._id));
+  const nameMatches = match?.by === 'link'
+    ? []
+    : matches.byName.filter((a) => a.name.toLowerCase() === name && String(a._id) !== String(match?.alum._id));
   return {
     id: submission._id,
     status: submission.status,
     data: submission.data,
     message: submission.message || null,
-    linkLabel: linkLabels.get(String(submission.link)) || null,
+    linkLabel: link?.label || null,
+    personal: Boolean(link?.alum),
     createdAt: submission.createdAt,
     reviewedByName: submission.reviewedByName || null,
     reviewedAt: submission.reviewedAt || null,
-    match: emailMatch ? { by: 'email', alum: editable(emailMatch) } : null,
+    match: match ? { by: match.by, alum: editable(match.alum) } : null,
     candidates: nameMatches.map(editable),
     alum: reviewed.get(String(submission.alum)) || null,
   };
@@ -108,19 +121,19 @@ const listSubmissions = handle('Loading submissions', async (req, res) => {
     .sort({ createdAt: status === 'pending' ? 1 : -1 })
     .limit(PAGE_LIMIT)
     .lean();
-  const links = await AlumniUpdateLink.find({ _id: { $in: submissions.map((s) => s.link) } }).select('label').lean();
-  const linkLabels = new Map(links.map((l) => [String(l._id), l.label]));
+  const linkDocs = await AlumniUpdateLink.find({ _id: { $in: submissions.map((s) => s.link) } }).select('label alum').lean();
+  const links = new Map(linkDocs.map((l) => [String(l._id), l]));
   const reviewedIds = submissions.map((s) => s.alum).filter(Boolean);
   const reviewedAlumni = await Alumni.find({ _id: { $in: reviewedIds } }).select('name').lean();
   const reviewed = new Map(reviewedAlumni.map((a) => [String(a._id), { id: a._id, name: a.name }]));
-  const matches = status === 'pending' ? await matchesFor(submissions) : { byEmail: [], byName: [] };
+  const matches = status === 'pending' ? await matchesFor(submissions, links) : { byEmail: [], byName: [], personal: new Map() };
   const counts = Object.fromEntries(
     await Promise.all(STATUSES.map(async (s) => [s, await AlumniSubmission.countDocuments({ status: s })]))
   );
   res.status(200).json({
     error: false,
     counts,
-    data: submissions.map((s) => presentSubmission(s, matches, linkLabels, reviewed)),
+    data: submissions.map((s) => presentSubmission(s, matches, links, reviewed)),
   });
 });
 
