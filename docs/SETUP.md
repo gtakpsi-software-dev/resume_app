@@ -57,8 +57,11 @@ MONGODB_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@gtakpsi-db.fuousxc.mongodb.net
 # JWT: at least 32 random characters (e.g. `openssl rand -hex 32`). Production must use its own secret, never a shared dev value.
 JWT_SECRET=your_jwt_secret_here_at_least_32_chars
 
-# Sign-up access code. Only emails on the chapter roster can register, and they also need this code. Ask a lead for the real value.
-MEMBER_ACCESS_CODE=change_me_to_a_long_random_code
+# Chapter Gmail that sends sign-up and password reset codes (see "Email codes" below). Optional in development:
+# without them the codes are printed to the backend console.
+GMAIL_USER=chapter-account@gmail.com
+GMAIL_APP_PASSWORD=ask_lead
+# MAIL_FROM=AKPsi Georgia Tech
 
 # Optional: max PDF upload size in MB (default 10)
 UPLOAD_LIMIT=10
@@ -166,7 +169,9 @@ Everyone signs in on the same page. What they can see depends on their role:
 
 Separately, admins can tick "Edits alumni" for anyone on the People page. That person can add, edit, archive and export alumni without being a full admin. Give it to the VP of Alumni Relations.
 
-- **Sign-up:** Only emails on the roster can register, and they also need the `MEMBER_ACCESS_CODE` from `backend/.env`. Registration is disabled if it is unset.
+- **Sign-up:** Only emails on the roster can register. The site emails a 6-digit code to that address, and the person enters it with their new password, which proves they own the email. Codes expire after 15 minutes, die after 5 wrong tries, and can be resent once a minute. The response is the same whether or not an email is on the roster, so the form can't be used to look up members.
+- **Forgot password:** `/auth/forgot-password` works the same way for people who have already signed up. Setting a new password signs that person out everywhere else.
+- **Email codes:** they're sent from the chapter Gmail. Turn on 2-Step Verification for that account, then create an app password at https://myaccount.google.com/apppasswords and put it in `GMAIL_APP_PASSWORD` with the address in `GMAIL_USER`. A personal Gmail account can send about 500 emails a day, which is plenty for sign-ups. Without these settings, development prints each code to the backend console and production refuses to send codes.
 - **Roster:** Admins add people one at a time or import a spreadsheet on the People page (`/admin/people`). Removing someone there signs them out right away.
 - **Admins:** only people who have already signed up can be made admins, so nobody can claim an admin account by registering first. For the first admin, run this from `backend` to add yourself to the roster, register on the site, then run it again to become an admin:
 
@@ -183,7 +188,7 @@ Separately, admins can tick "Edits alumni" for anyone on the People page. That p
 ## 8. Quick checklist
 
 - [ ] Repo cloned, `npm install` run in root and in `backend`
-- [ ] **backend/.env** created with `MONGODB_URI`, `JWT_SECRET`, `MEMBER_ACCESS_CODE`, and optional `GEMINI_API_KEY`
+- [ ] **backend/.env** created with `MONGODB_URI`, `JWT_SECRET`, `GMAIL_USER` + `GMAIL_APP_PASSWORD` (production), and optional `GEMINI_API_KEY`
 - [ ] **.env.local** created in project root with `NEXT_PUBLIC_BACKEND_URL=http://localhost:5000/api`
 - [ ] MongoDB reachable (Atlas user + IP, or local MongoDB running)
 - [ ] Backend runs without errors (`npm run dev` in `backend`)

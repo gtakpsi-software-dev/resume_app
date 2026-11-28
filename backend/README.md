@@ -37,7 +37,10 @@ See the **root [SETUP.md](../SETUP.md)** for full instructions. Summary:
 
 ### Auth
 
-- `POST /auth/register` – sign-up for an email already on the roster (email, password, accessCode)
+- `POST /auth/register/start` – email a sign-up code to an email on the roster (email). Same response whether or not it's on the roster.
+- `POST /auth/register/finish` – create the account (email, code, password)
+- `POST /auth/password/start` – email a password reset code (email)
+- `POST /auth/password/finish` – set a new password and sign out other sessions (email, code, password)
 - `POST /auth/login` – sign in (email, password)
 - `GET /auth/me` – current user and role
 
@@ -80,4 +83,4 @@ Editors are admins plus anyone with the alumni editor permission.
 - `DELETE /resumes/:id` – soft delete (auth required)
 - `DELETE /resumes/all/delete` – admin only
 
-Admin password and member access code are in the codebase; ask a lead — they are not committed in plain text in docs.
+The chapter Gmail app password (`GMAIL_APP_PASSWORD`) is never committed; ask a lead.

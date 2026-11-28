@@ -32,7 +32,8 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `alumni/updates/page.js` | Alumni editors: update links and the review queue |
 | `alumni-update/page.js` | Public alumni update form, reached only through a link code |
 | `auth/login/page.js` | Sign in for everyone (email/password → backend JWT) |
-| `auth/register/page.js` | Sign-up for roster emails (email, password, access code) |
+| `auth/register/page.js` | Sign-up for roster emails: email, then emailed code + password |
+| `auth/forgot-password/page.js` | Password reset with an emailed code |
 | `search/page.js` | Resume search/filter (member-only via `ProtectedRoute`) |
 
 ### Components (`src/components/`)
@@ -82,7 +83,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | File | Purpose |
 |------|--------|
 | `index.js` | Mounts `/auth` and `/resumes` under `/api` |
-| `authRoutes.js` | `POST /register`, `POST /login`, `GET /me` |
+| `authRoutes.js` | `POST /register/start`, `/register/finish`, `/password/start`, `/password/finish`, `/login`, `GET /me` |
 | `userRoutes.js` | Admin-only roster: `GET /`, `POST /`, `POST /import`, `PATCH /` |
 | `alumniRoutes.js` | Directory for everyone signed in; add, edit, archive, history, export, links and review queue for alumni editors |
 | `publicRoutes.js` | Rate-limited, no sign-in: the alumni update form |
