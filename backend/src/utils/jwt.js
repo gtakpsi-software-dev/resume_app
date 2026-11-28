@@ -13,7 +13,8 @@ const generateToken = (user) => {
   const payload = {
     id: user.id,
     email: user.email,
-    role: user.role
+    role: user.role,
+    v: user.tokenVersion || 0
   };
 
   // Token expires in 24 hours

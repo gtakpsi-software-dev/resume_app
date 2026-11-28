@@ -1,9 +1,26 @@
+const crypto = require('crypto');
 const bcrypt = require('bcrypt');
-const { User } = require('../models');
+const { User, EmailCode } = require('../models');
 const { generateToken } = require('../utils/jwt');
+const { EMAIL } = require('../utils/roster');
+const { canSend, sendCode } = require('../utils/mailer');
 
 const DUMMY_HASH = bcrypt.hashSync('timing-equalizer', 10);
 const MAX_PASSWORD_BYTES = 72;
+const CODE_MINUTES = 15;
+const RESEND_SECONDS = 60;
+const MAX_ATTEMPTS = 5;
+const DUPLICATE_KEY = 11000;
+
+const SENT = 'If that email is on the roster, we sent it a code. It can take a minute to arrive.';
+const SENT_RESET = 'If that email has an account, we sent it a code. It can take a minute to arrive.';
+const BAD_CODE = 'That code is wrong or has expired. Request a new one.';
+const NO_EMAIL = "Email isn't set up on the server yet. Ask a chapter officer.";
+
+const ELIGIBLE = {
+  signup: (email) => ({ email, isActive: true, role: { $ne: 'admin' }, password: { $exists: false } }),
+  reset: (email) => ({ email, isActive: true, password: { $exists: true } }),
+};
 
 const field = (body, key) => (typeof body[key] === 'string' ? body[key].trim() : '');
 
@@ -18,46 +35,120 @@ const account = (user) => ({
 
 const session = (user) => ({
   user: account(user),
-  token: generateToken({ id: user._id.toString(), email: user.email, role: user.role })
+  token: generateToken({ id: user._id.toString(), email: user.email, role: user.role, tokenVersion: user.tokenVersion })
 });
 
-const register = async (req, res) => {
+const hashCode = (email, purpose, code) =>
+  crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${purpose}:${email}:${code}`).digest('hex');
+
+const sameHash = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+const passwordProblem = (password) => {
+  if (password.length < 8) return 'Password must be at least 8 characters.';
+  if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) return 'Password must be 72 characters or fewer.';
+  return null;
+};
+
+const issueCode = async (email, purpose) => {
+  const now = Date.now();
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  try {
+    await EmailCode.findOneAndUpdate(
+      { email, purpose, lastSentAt: { $lte: new Date(now - RESEND_SECONDS * 1000) } },
+      {
+        $set: {
+          codeHash: hashCode(email, purpose, code),
+          expiresAt: new Date(now + CODE_MINUTES * 60 * 1000),
+          attempts: 0,
+          lastSentAt: new Date(now),
+        },
+      },
+      { upsert: true }
+    );
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) return;
+    throw error;
+  }
+  await sendCode(email, purpose, code, CODE_MINUTES);
+};
+
+const consumeCode = async (email, purpose, code) => {
+  if (!/^\d{6}$/.test(code)) return false;
+  const record = await EmailCode.findOneAndUpdate(
+    { email, purpose, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
+  if (!record || !sameHash(record.codeHash, hashCode(email, purpose, code))) return false;
+  const { deletedCount } = await EmailCode.deleteOne({ _id: record._id, codeHash: record.codeHash });
+  return deletedCount === 1;
+};
+
+const startCode = (purpose, message) => async (req, res) => {
   try {
     const email = field(req.body, 'email').toLowerCase();
-    const accessCode = field(req.body, 'accessCode');
-    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!EMAIL.test(email)) return res.status(400).json({ error: true, message: 'Enter a valid email.' });
+    if (!canSend()) return res.status(503).json({ error: true, message: NO_EMAIL });
 
-    if (!email || !password) {
-      return res.status(400).json({ error: true, message: 'Please provide your email and a password.' });
-    }
-    if (password.length < 8) {
-      return res.status(400).json({ error: true, message: 'Password must be at least 8 characters.' });
-    }
-    if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
-      return res.status(400).json({ error: true, message: 'Password must be 72 characters or fewer.' });
-    }
-    if (!process.env.MEMBER_ACCESS_CODE || accessCode !== process.env.MEMBER_ACCESS_CODE) {
-      return res.status(403).json({ error: true, message: 'Invalid access code.' });
-    }
+    if (await User.exists(ELIGIBLE[purpose](email))) await issueCode(email, purpose);
+    res.status(200).json({ error: false, message, data: { resendAfter: RESEND_SECONDS } });
+  } catch (error) {
+    console.error(`Send ${purpose} code error:`, error);
+    res.status(502).json({ error: true, message: "We couldn't send the email. Try again in a minute." });
+  }
+};
 
-    const hash = await bcrypt.hash(password, 10);
+const readFinish = (body) => ({
+  email: field(body, 'email').toLowerCase(),
+  code: field(body, 'code'),
+  password: typeof body.password === 'string' ? body.password : '',
+});
+
+const finishSignup = async (req, res) => {
+  try {
+    const { email, code, password } = readFinish(req.body);
+    if (!email || !code || !password) {
+      return res.status(400).json({ error: true, message: 'Enter your email, the code, and a password.' });
+    }
+    const problem = passwordProblem(password);
+    if (problem) return res.status(400).json({ error: true, message: problem });
+    if (!(await consumeCode(email, 'signup', code))) return res.status(400).json({ error: true, message: BAD_CODE });
+
     const user = await User.findOneAndUpdate(
-      { email, isActive: true, role: { $ne: 'admin' }, password: { $exists: false } },
-      { $set: { password: hash } },
+      ELIGIBLE.signup(email),
+      { $set: { password: await bcrypt.hash(password, 10) } },
       { new: true }
     );
-
-    if (!user) {
-      const existing = await User.exists({ email, isActive: true });
-      return existing
-        ? res.status(409).json({ error: true, message: 'You already have an account. Sign in instead.' })
-        : res.status(403).json({ error: true, message: "This email isn't on the chapter roster. Ask an officer to add you." });
-    }
+    if (!user) return res.status(409).json({ error: true, message: 'You already have an account. Sign in instead.' });
 
     res.status(201).json({ error: false, message: 'Registration successful.', data: session(user) });
   } catch (error) {
     console.error('Registration error:', error);
     res.status(500).json({ error: true, message: 'Error during registration.' });
+  }
+};
+
+const finishReset = async (req, res) => {
+  try {
+    const { email, code, password } = readFinish(req.body);
+    if (!email || !code || !password) {
+      return res.status(400).json({ error: true, message: 'Enter your email, the code, and a new password.' });
+    }
+    const problem = passwordProblem(password);
+    if (problem) return res.status(400).json({ error: true, message: problem });
+    if (!(await consumeCode(email, 'reset', code))) return res.status(400).json({ error: true, message: BAD_CODE });
+
+    const user = await User.findOneAndUpdate(
+      ELIGIBLE.reset(email),
+      { $set: { password: await bcrypt.hash(password, 10) }, $inc: { tokenVersion: 1 } },
+      { new: true }
+    );
+    if (!user) return res.status(400).json({ error: true, message: BAD_CODE });
+
+    res.status(200).json({ error: false, message: 'Password updated.', data: session(user) });
+  } catch (error) {
+    console.error('Password reset error:', error);
+    res.status(500).json({ error: true, message: 'Error resetting password.' });
   }
 };
 
@@ -101,7 +192,10 @@ const getCurrentUser = async (req, res) => {
 };
 
 module.exports = {
-  register,
+  startSignup: startCode('signup', SENT),
+  finishSignup,
+  startReset: startCode('reset', SENT_RESET),
+  finishReset,
   login,
   getCurrentUser
 };

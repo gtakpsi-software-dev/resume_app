@@ -13,9 +13,9 @@ const authenticate = async (req, res, next) => {
 
   try {
     const user = await User.findOne({ _id: decoded.id, isActive: true, password: { $exists: true } })
-      .select('email role alumniEditor')
+      .select('email role alumniEditor tokenVersion')
       .lean();
-    if (!user) {
+    if (!user || (decoded.v || 0) !== (user.tokenVersion || 0)) {
       return res.status(401).json({ error: true, message: 'Please sign in again.' });
     }
     req.user = {
