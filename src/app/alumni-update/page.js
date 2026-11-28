@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { publicAPI } from "@/lib/api";
-import AlumniFields, { BLANK_ALUM, toPayload } from "@/components/alumni/AlumniFields";
+import AlumniFields, { BLANK_ALUM, toForm, toPayload } from "@/components/alumni/AlumniFields";
 import Button from "@/components/ui/Button";
 import { Label, Textarea } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
@@ -34,6 +34,7 @@ export default function AlumniUpdatePage() {
       .checkLink(code)
       .then(({ data }) => {
         setLink(data.data);
+        if (data.data.prefill) setForm((prev) => ({ ...prev, ...toForm(data.data.prefill) }));
         setState("form");
       })
       .catch((err) => {
@@ -89,13 +90,15 @@ export default function AlumniUpdatePage() {
     <Shell>
       <h1 className="font-display text-2xl uppercase tracking-[0.08em]">Alumni update</h1>
       <p className="mt-3 text-muted">
-        Keep your details current in the chapter&apos;s alumni directory. Fill in what you&apos;d like to share and leave the rest
-        blank. The VP of Alumni Relations reviews every update, and only signed-in brothers and pledges can see the directory.
+        {link.prefill
+          ? "Here's what the chapter has on file for you. Change anything that's out of date, fill in what's missing, and send it."
+          : "Keep your details current in the chapter's alumni directory. Fill in what you'd like to share and leave the rest blank."}{" "}
+        The VP of Alumni Relations reviews every update, and only signed-in brothers and pledges can see the directory.
       </p>
 
       <form onSubmit={submit} className="mt-8 space-y-8">
         <Notice tone="error">{error}</Notice>
-        <AlumniFields form={form} update={update} industries={link.industries} requireEmail />
+        <AlumniFields form={form} update={update} industries={link.industries} requireEmail={!link.prefill} />
 
         <div>
           <Label htmlFor="message" hint="Optional">Anything else the chapter should know?</Label>

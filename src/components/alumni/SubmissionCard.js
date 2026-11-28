@@ -12,7 +12,7 @@ const SEARCH_DELAY_MS = 300;
 const REQUIRED_FOR_NEW = ["firstName", "lastName", "email"];
 const CONTACT = ["email", "phone", "linkedin"];
 const NAME = ["firstName", "lastName"];
-const EMAIL_MATCH = " (email they entered matches)";
+const MATCH_LABELS = { email: " (email they entered matches)", link: " (from their personal link)" };
 
 const when = (date) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const filled = (value) => formatValue(value) !== "empty";
@@ -77,7 +77,9 @@ function MatchLine({ submission, target, record, picked, onTarget, onPick }) {
     ) : record ? (
       <>
         Updates <strong className="font-normal text-ink">{fullName(record)}</strong>
-        {submission.match && String(submission.match.alum.id) === target ? EMAIL_MATCH : nameOnly ? " (same name, different email)" : ""}
+        {submission.match && String(submission.match.alum.id) === target
+          ? MATCH_LABELS[submission.match.by]
+          : nameOnly ? " (same name, different email)" : ""}
       </>
     ) : (
       "Choose who this update is for"
@@ -97,7 +99,7 @@ function MatchLine({ submission, target, record, picked, onTarget, onPick }) {
         <div className="grid gap-2 sm:grid-cols-2">
           <Select value={target} onChange={(e) => onTarget(e.target.value)} aria-label="Who is this update for?">
             {!target && <option value="">Choose who this is</option>}
-            {submission.match && <option value={String(submission.match.alum.id)}>{fullName(submission.match.alum)}{EMAIL_MATCH}</option>}
+            {submission.match && <option value={String(submission.match.alum.id)}>{fullName(submission.match.alum)}{MATCH_LABELS[submission.match.by]}</option>}
             {submission.candidates.map((a) => <option key={a.id} value={String(a.id)}>{fullName(a)} (same name)</option>)}
             {picked.map((p) => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
             <option value="new">New alum</option>
@@ -154,7 +156,9 @@ export default function SubmissionCard({ submission, onDone }) {
   const isLocked = (row) => isNew && REQUIRED_FOR_NEW.includes(row.key);
   const replacesContact = (row) => !isNew && CONTACT.includes(row.key) && filled(row.current);
   const renames = (row) => !isNew && NAME.includes(row.key);
-  const isChecked = (row) => isLocked(row) || (overrides[`${target}:${row.key}`] ?? !(replacesContact(row) || renames(row)));
+  const ownLink = submission.match?.by === "link" && String(submission.match.alum.id) === target;
+  const isChecked = (row) =>
+    isLocked(row) || (overrides[`${target}:${row.key}`] ?? (ownLink || !(replacesContact(row) || renames(row))));
   const fields = changes.filter(isChecked).map((row) => row.key);
 
   const act = async (action, message) => {
@@ -191,8 +195,7 @@ export default function SubmissionCard({ submission, onDone }) {
           </span>
         </div>
         <p className="text-sm text-muted">
-          {data.email} · {when(submission.createdAt)}
-          {submission.linkLabel && ` · ${submission.linkLabel}`}
+          {[data.email, when(submission.createdAt), submission.personal ? "Personal link" : null, submission.linkLabel].filter(Boolean).join(" · ")}
         </p>
       </header>
 

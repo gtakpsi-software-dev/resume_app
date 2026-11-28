@@ -7,10 +7,7 @@ import { Input, Label } from "@/components/ui/Field";
 import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
-
-const DURATIONS = [7, 14, 30, 90];
-
-const day = (date) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+import UpdateRounds, { DURATIONS, day } from "./UpdateRounds";
 
 const responses = (link) => {
   const total = `${link.submissions} ${link.submissions === 1 ? "response" : "responses"}`;
@@ -196,20 +193,34 @@ export default function UpdateLinks({ onChanged }) {
   const close = (id) => run(id, () => alumniAPI.revokeLink(id), "Couldn't close the link.");
   const rejectPending = (id) => run(id, () => alumniAPI.rejectLinkPending(id), "Couldn't reject those responses.");
 
-  if (!links) return error ? <Notice tone="error">{error}</Notice> : <Spinner />;
-  if (!links.length) {
-    return <p className="rounded-[30px] border border-dashed border-line bg-paper px-6 py-12 text-center text-muted">No links yet. Use New link to make one.</p>;
+  let shared;
+  if (!links) shared = error ? <Notice tone="error">{error}</Notice> : <Spinner />;
+  else if (!links.length) {
+    shared = <p className="rounded-[30px] border border-dashed border-line bg-paper px-6 py-8 text-center text-sm text-muted">No shared links yet. Use New link to make one.</p>;
+  } else {
+    shared = (
+      <>
+        <Notice tone="error">{error}</Notice>
+        <ul className="divide-y divide-line overflow-hidden rounded-[30px] border border-line bg-paper">
+          {links.map((link) => (
+            <LinkRow key={link.id} link={link} busy={busy === link.id} onClose={close} onRejectPending={rejectPending} />
+          ))}
+        </ul>
+      </>
+    );
   }
 
   return (
-    <div className="space-y-4">
-      <Notice tone="error">{error}</Notice>
-      <ul className="divide-y divide-line overflow-hidden rounded-[30px] border border-line bg-paper">
-        {links.map((link) => (
-          <LinkRow key={link.id} link={link} busy={busy === link.id} onClose={close} onRejectPending={rejectPending} />
-        ))}
-      </ul>
-      <p className="text-xs text-muted">Closing a link stops it working right away. Rejected responses are deleted after 90 days.</p>
+    <div className="space-y-10">
+      <UpdateRounds onChanged={onChanged} />
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-sm uppercase tracking-[0.2em] text-ink">Shared links</h2>
+          <p className="mt-1 text-sm text-muted">One link anyone can use, for a group chat or newsletter. Updates are matched by email.</p>
+        </div>
+        {shared}
+      </section>
+      <p className="text-xs text-muted">Closing a link or round stops its links working right away. Rejected responses are deleted after 90 days.</p>
     </div>
   );
 }
