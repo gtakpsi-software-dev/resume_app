@@ -68,7 +68,7 @@ export default function Home() {
         <div className="mx-auto max-w-4xl px-5 py-16 text-center sm:px-8">
           <h2 className="font-display text-2xl uppercase tracking-[0.08em]">Members only</h2>
           <p className="mx-auto mt-4 max-w-2xl text-paper/75">
-            Resumes and contact details are only visible to signed-in brothers. Ask a chapter officer for the access code to create your account.
+            Resumes and contact details are only visible to signed-in brothers and pledges. Create your account with the email the chapter has on its roster.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Button href="/auth/login" variant="inverse">

@@ -55,15 +55,18 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const signUp = async (details) => {
+  const finishWithCode = (request, fallback) => async (details) => {
     try {
-      const { data } = await authAPI.register(details);
+      const { data } = await request(details);
       startSession(data.data.user, data.data.token);
       return data.data.user;
     } catch (error) {
-      throw failure(error, 'Registration failed. Try again.');
+      throw failure(error, fallback);
     }
   };
+
+  const signUp = finishWithCode(authAPI.finishSignup, 'Registration failed. Try again.');
+  const resetPassword = finishWithCode(authAPI.finishReset, "Couldn't reset your password. Try again.");
 
   const signOut = () => startSession(null);
 
@@ -76,6 +79,7 @@ export function AuthProvider({ children }) {
     canEditAlumni: Boolean(user?.canEditAlumni),
     signIn,
     signUp,
+    resetPassword,
     signOut,
   };
 

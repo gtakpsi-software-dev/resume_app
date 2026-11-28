@@ -53,7 +53,10 @@ api.interceptors.response.use(
 export const authAPI = {
   getCurrentUser: () => api.get('/auth/me'),
   login: (email, password) => api.post('/auth/login', { email, password }),
-  register: (details) => api.post('/auth/register', details),
+  startSignup: (email) => api.post('/auth/register/start', { email }),
+  finishSignup: (details) => api.post('/auth/register/finish', details),
+  startReset: (email) => api.post('/auth/password/start', { email }),
+  finishReset: (details) => api.post('/auth/password/finish', details),
 };
 
 export const usersAPI = {

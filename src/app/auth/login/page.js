@@ -78,6 +78,9 @@ function LoginForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <Link href="/auth/forgot-password" className="mt-2 inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
+          Forgot password?
+        </Link>
       </div>
       <Button type="submit" disabled={isLoading} className="w-full">
         {isLoading ? "Signing in..." : "Sign in"}
