@@ -119,6 +119,20 @@ Alumni don't have accounts. Editors send them a private link instead, and every 
 - **Contact info:** emails aren't secret, so anyone with a link could send a real alum's email with their own phone or LinkedIn. Changes that would replace contact info already on file therefore start unticked and carry a warning.
 - **Spam:** the Links tab can reject everything still waiting from one link at once. Rejected responses are deleted automatically after 90 days.
 
+### Update rounds (a personal link for every alum)
+
+A round gives every alum their own link, so the VP of Alumni Relations can email the whole directory in one mail merge. The app never emails alumni itself; the VP sends from the chapter Gmail.
+
+- **Starting a round:** Alumni → Updates → Links → Start a round. Pick a name and how long the links stay open. The site makes one link for every alum who has an email and isn't archived or deceased, and immediately downloads a CSV with First Name, Last Name, Email and Link.
+- **The CSV is the only copy.** Only hashes are stored, so the links can't be shown again. If the file is lost, close the round and start a new one.
+- **Sending:** open the CSV in Google Sheets from the chapter Gmail and run a mail merge (YAMM, GMass, or Gmail's built-in mail merge on Google Workspace). The Start a round dialog has a template that uses `{{First Name}}` and `{{Link}}`.
+- **What alumni see:** the form opens filled in with what the chapter has on file for them, including their email and phone, so they only change what's out of date. Email isn't required on a personal link.
+- **Review:** responses from a personal link are tied to that alum, so the review card picks them automatically and labels it "from their personal link". Every change starts ticked, contact info included. The editor can still choose a different alum.
+- **One response per link:** sending the form again replaces the waiting response instead of adding a second one.
+- **Tracking:** the round list shows how many links were opened at least once, how many responses came in, and how many are waiting.
+- **Closing a round** stops all of its links at once. A link also stops working if its alum is archived or marked deceased.
+- **Forwarding:** a personal link shows that alum's details to whoever has it, so the email asks them not to forward it, and links expire with the round.
+
 ## Importing
 
 ```bash
