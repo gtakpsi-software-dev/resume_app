@@ -47,6 +47,10 @@ const resumeSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
+    ownerSetByAdmin: {
+      type: Boolean,
+      default: false,
+    },
     companies: [
       {
         type: mongoose.Schema.Types.ObjectId,

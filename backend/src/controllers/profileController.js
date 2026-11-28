@@ -47,7 +47,7 @@ const findOwnResume = async (user) => {
   if (own) return own;
   try {
     return await Resume.findOneAndUpdate(
-      { owner: null, isActive: true, email: user.email },
+      { owner: null, ownerSetByAdmin: { $ne: true }, isActive: true, email: user.email },
       { $set: { owner: user._id } },
       { new: true, collation: caseInsensitive, sort: { updatedAt: -1 } }
     );
@@ -204,7 +204,7 @@ const setResumeOwner = handle('Linking resume', async (req, res) => {
   if (!mongoose.isObjectIdOrHexString(id)) return res.status(404).json({ error: true, message: 'Resume not found.' });
 
   if (userId === null || userId === '') {
-    const result = await Resume.updateOne({ _id: id, isActive: true }, { $unset: { owner: 1 } });
+    const result = await Resume.updateOne({ _id: id, isActive: true }, { $unset: { owner: 1 }, $set: { ownerSetByAdmin: true } });
     if (!result.matchedCount) return res.status(404).json({ error: true, message: 'Resume not found.' });
     return res.status(200).json({ error: false, data: { owner: null } });
   }
@@ -214,7 +214,7 @@ const setResumeOwner = handle('Linking resume', async (req, res) => {
   if (!owner) return res.status(404).json({ error: true, message: 'That member was not found.' });
 
   try {
-    const result = await Resume.updateOne({ _id: id, isActive: true }, { $set: { owner: owner._id } });
+    const result = await Resume.updateOne({ _id: id, isActive: true }, { $set: { owner: owner._id, ownerSetByAdmin: true } });
     if (!result.matchedCount) return res.status(404).json({ error: true, message: 'Resume not found.' });
   } catch (error) {
     if (error.code !== DUPLICATE_KEY) throw error;
