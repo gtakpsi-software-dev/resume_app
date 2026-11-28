@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/AuthContext";
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading: loading, isSignedIn: signedIn, isBrother, isAdmin, signOut } = useAuth();
+  const { isLoading: loading, isSignedIn: signedIn, isBrother, isAdmin, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -36,7 +36,9 @@ export default function Header() {
     <div className="h-4 w-20 animate-pulse rounded-full bg-paper/20" />
   ) : signedIn ? (
     <div className="flex items-center gap-5">
-      <span className="hidden text-sm text-paper/60 lg:inline">{user?.firstName}</span>
+      <Link href="/profile" className={linkClass("/profile")}>
+        Profile
+      </Link>
       <button type="button" onClick={handleSignOut} className={`${navText} text-paper/60 hover:text-paper`}>
         Sign out
       </button>

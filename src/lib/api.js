@@ -101,6 +101,18 @@ export const resumeAPI = {
     api.delete('/resumes/all/delete'),
   backfillContacts: () =>
     api.post('/resumes/backfill/contacts'),
+  setOwner: (id, userId) => api.put(`/resumes/${id}/owner`, { userId }),
+};
+
+export const profileAPI = {
+  get: () => api.get('/profile'),
+  update: (details) => api.put('/profile', details),
+  uploadResume: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/profile/resume', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  deleteResume: () => api.delete('/profile/resume'),
 };
 
 export const alumniAPI = {

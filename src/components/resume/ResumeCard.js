@@ -10,6 +10,7 @@ import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 import Tag from "@/components/ui/Tag";
+import ResumeOwner from "./ResumeOwner";
 
 const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: () => <Spinner /> });
 
@@ -142,9 +143,12 @@ export default function ResumeCard({ resume, onDelete }) {
             )}
 
             {isAdmin && (
-              <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/5" onClick={() => setConfirming(true)}>
-                Delete resume
-              </Button>
+              <div className="space-y-4 border-t border-line pt-5">
+                {open && <ResumeOwner resumeId={id} />}
+                <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/5" onClick={() => setConfirming(true)}>
+                  Delete resume
+                </Button>
+              </div>
             )}
           </div>
 
