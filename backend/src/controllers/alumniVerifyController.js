@@ -10,7 +10,6 @@ const FRESH_DAYS = 180;
 const MIN_CLAIM = 5;
 const MAX_CLAIM = 50;
 const MAX_HELD = 50;
-const CLAIM_ROUNDS = 5;
 const ALL_LIMIT = 500;
 const VERIFY_FIELDS = ['company', 'position', 'industry', 'city', 'region', 'linkedin'];
 const CONFLICT = 'Someone changed this alum since you opened them. Reload to see their changes.';
@@ -87,18 +86,14 @@ const claimAlumni = handle('Claiming alumni', async (req, res) => {
   const who = await actor(req);
   const checkout = { by: req.user.id, byName: who.byName, at: new Date() };
   let claimed = 0;
-  for (let round = 0; round < CLAIM_ROUNDS && claimed < wanted; round += 1) {
-    const candidates = await Alumni.find({ ...IN_QUEUE, $and: [due(), unclaimed()] })
-      .sort(STALEST_FIRST)
-      .limit((wanted - claimed) * 2)
-      .select('_id')
-      .lean();
-    if (!candidates.length) break;
-    for (const { _id } of candidates) {
-      if (claimed >= wanted) break;
-      const won = await Alumni.updateOne({ _id, ...unclaimed() }, { $set: { checkout } }, { timestamps: false });
-      claimed += won.modifiedCount;
-    }
+  while (claimed < wanted) {
+    const won = await Alumni.findOneAndUpdate(
+      { ...IN_QUEUE, $and: [due(), unclaimed()] },
+      { $set: { checkout } },
+      { sort: STALEST_FIRST, timestamps: false, projection: { _id: 1 } }
+    );
+    if (!won) break;
+    claimed += 1;
   }
 
   res.status(200).json({ error: false, data: { claimed } });
