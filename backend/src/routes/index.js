@@ -5,6 +5,7 @@ const experienceRoutes = require('./experienceRoutes');
 const alumniRoutes = require('./alumniRoutes');
 const userRoutes = require('./userRoutes');
 const publicRoutes = require('./publicRoutes');
+const profileRoutes = require('./profileRoutes');
 
 const router = express.Router();
 
@@ -14,5 +15,6 @@ router.use('/experiences', experienceRoutes);
 router.use('/alumni', alumniRoutes);
 router.use('/users', userRoutes);
 router.use('/public', publicRoutes);
+router.use('/profile', profileRoutes);
 
 module.exports = router; 

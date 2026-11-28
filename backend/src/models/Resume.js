@@ -43,6 +43,10 @@ const resumeSchema = new mongoose.Schema(
       required: true,
       default: 'admin',
     },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
     companies: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -81,6 +85,10 @@ resumeSchema.index({ major: 1, graduationYear: 1 });
 resumeSchema.index({ companies: 1 });
 resumeSchema.index({ keywords: 1 });
 resumeSchema.index({ isActive: 1, deletedAt: 1 });
+resumeSchema.index(
+  { owner: 1 },
+  { unique: true, partialFilterExpression: { owner: { $type: 'objectId' }, isActive: true } }
+);
 
 const Resume = mongoose.model('Resume', resumeSchema);
 

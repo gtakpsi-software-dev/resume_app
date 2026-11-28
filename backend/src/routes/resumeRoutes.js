@@ -9,6 +9,7 @@ const {
   deleteAllResumes,
   backfillResumeContacts,
 } = require('../controllers/resumeController');
+const { setResumeOwner } = require('../controllers/profileController');
 const { authenticate, isAdmin } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { searchLimiter } = require('../middleware/rateLimit');
@@ -21,6 +22,7 @@ router.get('/:id', authenticate, getResumeById);
 
 router.post('/', authenticate, isAdmin, upload.single('file'), uploadResume);
 router.put('/:id', authenticate, isAdmin, updateResume);
+router.put('/:id/owner', authenticate, isAdmin, setResumeOwner);
 router.delete('/:id', authenticate, isAdmin, deleteResume);
 router.delete('/all/delete', authenticate, isAdmin, deleteAllResumes);
 router.post('/backfill/contacts', authenticate, isAdmin, backfillResumeContacts);

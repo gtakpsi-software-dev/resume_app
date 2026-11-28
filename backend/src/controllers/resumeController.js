@@ -1,4 +1,5 @@
-const { Resume, Company, Keyword, User } = require('../models');
+const { Resume } = require('../models');
+const { findOrCreateCompanies, findOrCreateKeywords } = require('../utils/resumeIngest');
 const {
   uploadFile: uploadToGridFS,
   deleteFile: deleteFromGridFS,
@@ -10,26 +11,6 @@ const { generateEmbeddings } = require('../utils/voyageService');
 const { clean, parseYear, classStatus, keywordMatch, fuse, cosineSimilarity, countBy, byCountThenName } = require('../utils/resumeSearch');
 const mongoose = require('mongoose');
 const pdfParse = require('pdf-parse');
-
-const caseInsensitive = { locale: 'en', strength: 2 };
-
-const findOrCreateByName = async (Model, names) => {
-  const docs = [];
-  for (const raw of names || []) {
-    const name = String(raw).trim();
-    if (!name) continue;
-    try {
-      docs.push(await Model.findOneAndUpdate({ name }, { $setOnInsert: { name } }, { upsert: true, new: true, collation: caseInsensitive }));
-    } catch (error) {
-      if (error.code !== 11000) throw error;
-      docs.push(await Model.findOne({ name }).collation(caseInsensitive));
-    }
-  }
-  return docs;
-};
-
-const findOrCreateCompanies = (names) => findOrCreateByName(Company, names);
-const findOrCreateKeywords = (names) => findOrCreateByName(Keyword, names);
 
 // Upload a new resume
 const uploadResume = async (req, res) => {
@@ -531,7 +512,8 @@ const getResumeById = async (req, res) => {
 
     const resume = await Resume.findOne({ _id: id, isActive: true })
       .populate('companies', 'name')
-      .populate('keywords', 'name');
+      .populate('keywords', 'name')
+      .populate('owner', 'firstName lastName email');
 
     if (!resume) {
       return res.status(404).json({ error: true, message: 'Resume not found.' });
@@ -551,6 +533,11 @@ const getResumeById = async (req, res) => {
       companies: resume.companies ? resume.companies.map(c => c.name) : [],
       keywords: resume.keywords ? resume.keywords.map(k => k.name) : [],
       uploader: resume.uploadedBy ? { id: resume.uploadedBy } : null,
+      ...(req.user.role === 'admin' && {
+        owner: resume.owner
+          ? { id: resume.owner._id, name: `${resume.owner.firstName} ${resume.owner.lastName}`, email: resume.owner.email }
+          : null,
+      }),
       createdAt: resume.createdAt,
       updatedAt: resume.updatedAt
     };
