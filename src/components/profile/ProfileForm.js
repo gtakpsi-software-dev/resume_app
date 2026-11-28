@@ -6,7 +6,6 @@ import { Input, Label } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
 
 const FIELDS = [
-  { key: "name", label: "Name", autoComplete: "name" },
   { key: "major", label: "Major" },
   { key: "graduationYear", label: "Graduation year", placeholder: "2027", inputMode: "numeric" },
   { key: "email", label: "Contact email", hint: "Shown on your resume card", type: "email", autoComplete: "email" },
@@ -50,7 +49,6 @@ export default function ProfileForm({ resume, onSave }) {
             id={`profile-${key}`}
             value={form[key]}
             onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))}
-            required={key === "name"}
             maxLength={120}
             {...input}
           />

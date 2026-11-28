@@ -36,6 +36,8 @@ const account = (user) => ({
   role: user.role,
 });
 
+const fullName = (user) => `${user.firstName} ${user.lastName}`;
+
 const loadUser = (req) => User.findById(req.user.id).select('firstName lastName email role');
 
 const withTags = (query) => query.populate('companies', 'name').populate('keywords', 'name');
@@ -67,7 +69,6 @@ const linkedinUrl = (value) => {
 };
 
 const CHECKS = {
-  name: (v) => (v ? { value: v } : { problem: 'Name is required.' }),
   major: (v) => ({ value: v || UNSPECIFIED }),
   graduationYear: (v) => {
     if (!v) return { value: UNSPECIFIED };
@@ -127,7 +128,11 @@ const updateProfile = handle('Saving profile', async (req, res) => {
   if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
 
   const saved = await withTags(
-    Resume.findOneAndUpdate({ _id: resume._id, owner: user._id, isActive: true }, { $set: values }, { new: true })
+    Resume.findOneAndUpdate(
+      { _id: resume._id, owner: user._id, isActive: true },
+      { $set: { ...values, name: fullName(user) } },
+      { new: true }
+    )
   );
   if (!saved) return res.status(409).json({ error: true, message: RACE });
   res.status(200).json({ error: false, data: { user: account(user), resume: present(saved) } });
@@ -144,7 +149,7 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
   const { fileId, parsed, companies, keywords, rawText, embedding } = await ingestPdf(req.file);
   const discardUpload = () =>
     deleteFile(fileId).catch((error) => console.error('Could not remove unused resume file:', error));
-  const content = { fileId, companies, keywords, rawText, embedding, uploadedBy: String(user._id) };
+  const content = { fileId, companies, keywords, rawText, embedding, name: fullName(user), uploadedBy: String(user._id) };
 
   let saved;
   try {
@@ -169,7 +174,6 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
         {
           ...content,
           owner: user._id,
-          name: `${user.firstName} ${user.lastName}`,
           major: parsed.major || UNSPECIFIED,
           graduationYear: parsed.graduationYear || UNSPECIFIED,
           email: parsed.email || '',
@@ -188,11 +192,9 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
 });
 
 const deleteOwnResume = handle('Removing resume', async (req, res) => {
-  const result = await Resume.updateOne(
-    { owner: req.user.id, isActive: true },
-    { $set: { isActive: false, deletedAt: new Date() } }
-  );
-  if (!result.modifiedCount) return res.status(404).json({ error: true, message: "You don't have a resume on file." });
+  const resume = await Resume.findOneAndDelete({ owner: req.user.id, isActive: true });
+  if (!resume) return res.status(404).json({ error: true, message: "You don't have a resume on file." });
+  await deleteFile(resume.fileId).catch((error) => console.error('Could not remove deleted resume file:', error));
   res.status(200).json({ error: false });
 });
 
