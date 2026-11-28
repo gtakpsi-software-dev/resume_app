@@ -62,6 +62,7 @@ export default function CodeFlow({ eyebrow, title, intro, sendCode, finish, subm
 
   const restart = () => {
     setStep("email");
+    setCooldown(0);
     setCode("");
     setError("");
     setSent("");

@@ -104,7 +104,7 @@ export default function VerifyPanel({ alum, industries, busy, error, onCheck, on
         </div>
         <div>
           <Label htmlFor="verifyLinkedin" hint={hint("linkedin")}>LinkedIn URL</Label>
-          <Input id="verifyLinkedin" type="url" placeholder="linkedin.com/in/..." value={form.linkedin} onChange={update("linkedin")} />
+          <Input id="verifyLinkedin" type="text" inputMode="url" placeholder="linkedin.com/in/..." value={form.linkedin} onChange={update("linkedin")} />
         </div>
         <div>
           <Label htmlFor="verifyCity" hint={hint("city")}>City</Label>
