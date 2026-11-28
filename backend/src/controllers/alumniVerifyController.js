@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { Alumni, AlumniChange } = require('../models');
 const { actor, handle, httpError, inTransaction, saveAlumChanges } = require('./alumniEditController');
-const { cleanFields, changedKeys } = require('../utils/alumniEdit');
+const { cleanFields, changedKeys, INDUSTRIES } = require('../utils/alumniEdit');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -70,7 +70,7 @@ const getQueue = handle('Loading the queue', async (req, res) => {
     Alumni.find(filter).sort(STALEST_FIRST).limit(all ? ALL_LIMIT : MAX_HELD).lean(),
     stats(req.user.id),
   ]);
-  res.status(200).json({ error: false, data: batch.map(present), stats: summary });
+  res.status(200).json({ error: false, data: batch.map(present), stats: summary, industries: INDUSTRIES });
 });
 
 const claimAlumni = handle('Claiming alumni', async (req, res) => {

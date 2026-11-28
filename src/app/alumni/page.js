@@ -152,6 +152,7 @@ function AlumniPage() {
                 <Button href="/alumni/updates" variant="light" size="sm">
                   Updates{pendingUpdates > 0 && ` · ${pendingUpdates}`}
                 </Button>
+                <Button href="/alumni/verify" variant="light" size="sm">LinkedIn check</Button>
                 <Button variant="light" size="sm" onClick={exportCsv} disabled={exporting}>
                   {exporting ? "Exporting..." : "Export CSV"}
                 </Button>

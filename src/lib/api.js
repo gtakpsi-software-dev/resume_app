@@ -122,6 +122,10 @@ export const alumniAPI = {
   submissions: (status) => api.get('/alumni/submissions', { params: { status } }),
   approve: (id, alumId, fields) => api.post(`/alumni/submissions/${id}/approve`, { alumId, fields }),
   reject: (id) => api.post(`/alumni/submissions/${id}/reject`),
+  verifyQueue: (scope) => api.get('/alumni/verify', { params: { scope } }),
+  claimToVerify: (count) => api.post('/alumni/verify/claim', { count }),
+  releaseVerify: (ids) => api.post('/alumni/verify/release', ids ? { ids } : {}),
+  verify: (id, updatedAt, changes) => api.post(`/alumni/${id}/verify`, { updatedAt, changes }),
 };
 
 export const publicAPI = {
