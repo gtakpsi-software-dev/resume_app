@@ -28,6 +28,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `page.js` | Home page |
 | `globals.css` | Global styles |
 | `admin/upload/page.js` | Admin resume upload (protected) |
+| `profile/page.js` | Member profile: upload, replace or remove your own resume and edit its details |
 | `admin/people/page.js` | Admin roster: roles, access, roster import |
 | `alumni/updates/page.js` | Alumni editors: update links and the review queue |
 | `alumni-update/page.js` | Public alumni update form, reached only through a link code |
@@ -43,6 +44,8 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `ProtectedRoute.js` | Wraps signed-in pages; `role` sets the minimum role and shows a locked message below it |
 | `resume/PdfViewer.js` | Renders PDF from signed URL |
 | `resume/ResumeCard.js` | Single resume card in search results |
+| `resume/ResumeOwner.js` | Admin control on a resume for linking it to a member |
+| `profile/ProfileForm.js`, `profile/ResumeDropzone.js` | Profile details form and single-PDF upload |
 | `ui/Header.js` | Nav: logo, links by role, sign in/out |
 | `ui/AdminWrapper.js` | `ProtectedRoute` with `role="admin"` |
 | `people/*` | People page list, roster import, and add-person form |
@@ -87,7 +90,8 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `userRoutes.js` | Admin-only roster: `GET /`, `POST /`, `POST /import`, `PATCH /` |
 | `alumniRoutes.js` | Directory for everyone signed in; add, edit, archive, history, export, links and review queue for alumni editors |
 | `publicRoutes.js` | Rate-limited, no sign-in: the alumni update form |
-| `resumeRoutes.js` | `GET /search`, `GET /filters`, `GET /:id/file` (stream PDF), `GET /:id`, `POST /` (upload), `PUT /:id`, `DELETE /:id`, `DELETE /all/delete` (admin) |
+| `profileRoutes.js` | Pledges and up: `GET /`, `PUT /` (details), `POST /resume` (upload or replace own PDF), `DELETE /resume` |
+| `resumeRoutes.js` | `GET /search`, `GET /filters`, `GET /:id/file` (stream PDF), `GET /:id`, `POST /` (upload), `PUT /:id`, `DELETE /:id`, `DELETE /all/delete`, `PUT /:id/owner` (admin) |
 
 ### Controllers (`backend/src/controllers/`)
 
@@ -99,6 +103,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `alumniEditController.js` | Add, edit, archive, restore, change history, CSV export |
 | `alumniReviewController.js` | Update links and the review queue for form responses |
 | `alumniFormController.js` | Public update form: check a link, send a response |
+| `profileController.js` | Member profile, own resume upload/replace/remove, claiming a resume by email, admin linking |
 | `resumeController.js` | Upload (parse PDF, GridFS, MongoDB), search, getById, getResumeFile (stream PDF), update, delete, deleteAll, getFilters (Mongoose + GridFS) |
 
 ### Models (`backend/src/models/`) – Mongoose
@@ -111,7 +116,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `AlumniChange.js` | Change log: who changed which alumni fields, from what, to what, and whether it came from the update form |
 | `AlumniUpdateLink.js` | Update form links: name, hashed code, expiry, closed date |
 | `AlumniSubmission.js` | Update form responses and their review status |
-| `Resume.js` | Schema: name, major, graduationYear, fileId (GridFS), uploadedBy, companies[], keywords[], isActive |
+| `Resume.js` | Schema: name, major, graduationYear, fileId (GridFS), uploadedBy, owner (the member it belongs to, one active resume each), companies[], keywords[], isActive |
 | `Company.js` | Schema: name (unique) |
 | `Keyword.js` | Schema: name (unique) |
 
@@ -129,6 +134,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `jwt.js` | `generateToken`, `verifyToken` (using `JWT_SECRET`) |
 | `gridfs.js` | Upload/delete/stream PDFs in MongoDB GridFS (bucket `resumes`) |
 | `resumeParser.js` | Parse PDF (pdf-parse) and optionally extract text with Gemini |
+| `resumeIngest.js` | Shared upload steps: parse a PDF, store it in GridFS, link companies and skills, embed the text |
 
 ### Scripts (`backend/src/scripts/`)
 

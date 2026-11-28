@@ -167,6 +167,8 @@ Everyone signs in on the same page. What they can see depends on their role:
 | Brother | Plus internship experiences |
 | Admin | Plus resume uploads and the People page |
 
+Every pledge and brother has a profile page (`/profile`) where they upload, replace or remove their own resume PDF and fix the details pulled from it. A resume an admin uploaded earlier is linked to a member automatically the first time they open their profile, if its email matches their account. Otherwise an admin links it from the resume's detail view under "Linked member".
+
 Separately, admins can tick "Edits alumni" for anyone on the People page. That person can add, edit, archive and export alumni without being a full admin. Give it to the VP of Alumni Relations.
 
 - **Sign-up:** Only emails on the roster can register. The site emails a 6-digit code to that address, and the person enters it with their new password, which proves they own the email. Codes expire after 15 minutes, die after 5 wrong tries, and can be resent once a minute. The response is the same whether or not an email is on the roster, so the form can't be used to look up members.
