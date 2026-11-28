@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const alumniChangeSchema = new mongoose.Schema(
   {
     alum: { type: mongoose.Schema.Types.ObjectId, ref: 'Alumni', required: true },
-    action: { type: String, enum: ['created', 'updated', 'archived', 'restored'], required: true },
+    action: { type: String, enum: ['created', 'updated', 'archived', 'restored', 'verified'], required: true },
     changes: [
       {
         _id: false,
@@ -14,7 +14,7 @@ const alumniChangeSchema = new mongoose.Schema(
     ],
     by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     byName: String,
-    source: { type: String, enum: ['editor', 'form'], default: 'editor' },
+    source: { type: String, enum: ['editor', 'form', 'verify'], default: 'editor' },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );

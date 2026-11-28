@@ -19,6 +19,7 @@ const {
   rejectLinkPending,
 } = require('../controllers/alumniReviewController');
 const { listRounds, createRound, closeRound } = require('../controllers/alumniRoundController');
+const { getQueue, claimAlumni, releaseAlumni, verifyAlum } = require('../controllers/alumniVerifyController');
 const { authenticate, canEditAlumni } = require('../middleware/auth');
 const { searchLimiter, editLimiter, exportLimiter } = require('../middleware/rateLimit');
 
@@ -33,6 +34,9 @@ router.get('/', searchLimiter, listAlumni);
 router.use(canEditAlumni, limitChanges);
 
 router.get('/export', exportLimiter, exportAlumni);
+router.get('/verify', getQueue);
+router.post('/verify/claim', claimAlumni);
+router.post('/verify/release', releaseAlumni);
 router.get('/links', listLinks);
 router.post('/links', createLink);
 router.post('/links/:id/revoke', revokeLink);
@@ -49,5 +53,6 @@ router.put('/:id', updateAlum);
 router.post('/:id/archive', archiveAlum);
 router.post('/:id/restore', restoreAlum);
 router.get('/:id/history', alumHistory);
+router.post('/:id/verify', verifyAlum);
 
 module.exports = router;

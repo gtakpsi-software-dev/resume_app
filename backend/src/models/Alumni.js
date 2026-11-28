@@ -8,6 +8,15 @@ const termYear = new mongoose.Schema(
   { _id: false }
 );
 
+const checkout = new mongoose.Schema(
+  {
+    by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    byName: String,
+    at: Date,
+  },
+  { _id: false }
+);
+
 const alumniSchema = new mongoose.Schema(
   {
     importKey: { type: String, required: true, unique: true },
@@ -32,11 +41,17 @@ const alumniSchema = new mongoose.Schema(
     possibleDuplicate: { type: Boolean, default: false },
     resume: { type: mongoose.Schema.Types.ObjectId, ref: 'Resume', default: null },
     archivedAt: { type: Date, default: null },
+    lastVerifiedAt: { type: Date, default: null },
+    lastVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    lastVerifiedByName: String,
+    checkout: { type: checkout, default: null },
   },
   { timestamps: true }
 );
 
 alumniSchema.index({ status: 1, name: 1 });
 alumniSchema.index({ updatedAt: -1 });
+alumniSchema.index({ lastVerifiedAt: 1, name: 1 });
+alumniSchema.index({ 'checkout.by': 1 });
 
 module.exports = mongoose.model('Alumni', alumniSchema);
