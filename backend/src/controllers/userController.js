@@ -185,7 +185,10 @@ const updateUsers = async (req, res) => {
       return res.status(400).json({ error: true, message: 'The chapter needs at least one active admin.' });
     }
 
-    const result = await User.updateMany({ _id: { $in: ids } }, { $set: set });
+    const result = await User.updateMany(
+      { _id: { $in: ids } },
+      { $set: set, ...(set.isActive === false && { $inc: { tokenVersion: 1 } }) }
+    );
 
     if (admins.length && !(await User.exists({ role: 'admin', isActive: true }))) {
       await User.updateMany({ _id: { $in: admins.map((a) => a._id) } }, { $set: { role: 'admin', isActive: true } });
