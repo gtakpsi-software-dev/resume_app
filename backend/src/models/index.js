@@ -11,6 +11,12 @@ const AlumniSubmission = require('./AlumniSubmission');
 const EmailCode = require('./EmailCode');
 const UpdateRound = require('./UpdateRound');
 const Setting = require('./Setting');
+const FeedbackTerm = require('./FeedbackTerm');
+const FeedbackWeek = require('./FeedbackWeek');
+const FeedbackAdjustment = require('./FeedbackAdjustment');
+const OneOnOne = require('./OneOnOne');
+const FeedbackSummary = require('./FeedbackSummary');
+const FeedbackAggregate = require('./FeedbackAggregate');
 
 module.exports = {
   User,
@@ -24,5 +30,11 @@ module.exports = {
   AlumniSubmission,
   EmailCode,
   UpdateRound,
-  Setting
+  Setting,
+  FeedbackTerm,
+  FeedbackWeek,
+  FeedbackAdjustment,
+  OneOnOne,
+  FeedbackSummary,
+  FeedbackAggregate
 };

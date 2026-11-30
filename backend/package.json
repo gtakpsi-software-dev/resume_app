@@ -9,6 +9,7 @@
     "embeddings:generate": "node src/scripts/generateEmbeddings.js",
     "alumni:import": "node src/scripts/importAlumni.js",
     "alumni:embed": "node src/scripts/embedAlumni.js",
+    "feedback:summarize": "node src/scripts/summarizeFeedback.js",
     "users": "node src/scripts/users.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -17,6 +18,7 @@
   "license": "ISC",
   "description": "Backend for Resume Database application",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@google/generative-ai": "^0.24.0",
     "axios": "^1.15.0",
     "bcrypt": "^6.0.0",
@@ -32,7 +34,8 @@
     "multer": "^1.4.5-lts.1",
     "node-cron": "^4.2.1",
     "nodemailer": "^6.10.1",
-    "pdf-parse": "^1.1.1"
+    "pdf-parse": "^1.1.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.0.3"

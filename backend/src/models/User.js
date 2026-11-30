@@ -35,6 +35,10 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  pledgeEd: {
+    type: Boolean,
+    default: false
+  },
   isActive: {
     type: Boolean,
     default: true

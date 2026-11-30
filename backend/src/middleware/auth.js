@@ -13,7 +13,7 @@ const authenticate = async (req, res, next) => {
 
   try {
     const user = await User.findOne({ _id: decoded.id, isActive: true, password: { $exists: true } })
-      .select('email role alumniEditor tokenVersion')
+      .select('email role alumniEditor pledgeEd tokenVersion')
       .lean();
     if (!user || (decoded.v || 0) !== (user.tokenVersion || 0)) {
       return res.status(401).json({ error: true, message: 'Please sign in again.' });
@@ -23,6 +23,7 @@ const authenticate = async (req, res, next) => {
       email: user.email,
       role: user.role,
       canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor),
+      canPledgeEd: user.role === 'admin' || Boolean(user.pledgeEd),
     };
     next();
   } catch (error) {
@@ -51,7 +52,15 @@ const canEditAlumni = (req, res, next) => {
   next();
 };
 
+const canPledgeEd = (req, res, next) => {
+  if (!req.user?.canPledgeEd) {
+    return res.status(403).json({ error: true, message: 'You do not have access to this.' });
+  }
+  next();
+};
+
 module.exports = {
+  canPledgeEd,
   authenticate,
   requireRole,
   isAdmin,

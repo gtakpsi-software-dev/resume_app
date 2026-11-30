@@ -20,6 +20,7 @@ const present = (user, resume) => ({
   email: user.email,
   role: user.role,
   alumniEditor: Boolean(user.alumniEditor),
+  pledgeEd: Boolean(user.pledgeEd),
   isActive: user.isActive,
   registered: Boolean(user.password),
   pledgeClass: user.pledgeClass?.term ? { term: user.pledgeClass.term, year: user.pledgeClass.year } : null,
@@ -199,7 +200,7 @@ const importRoster = async (req, res) => {
 const updateUsers = async (req, res) => {
   try {
     const raw = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
-    const { role, isActive, alumniEditor } = req.body;
+    const { role, isActive, alumniEditor, pledgeEd } = req.body;
 
     if (!raw.length || raw.length > MAX_BULK || !raw.every((id) => mongoose.isValidObjectId(id))) {
       return res.status(400).json({ error: true, message: 'Select who to update.' });
@@ -221,6 +222,10 @@ const updateUsers = async (req, res) => {
     if (alumniEditor !== undefined) {
       if (typeof alumniEditor !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
       set.alumniEditor = alumniEditor;
+    }
+    if (pledgeEd !== undefined) {
+      if (typeof pledgeEd !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
+      set.pledgeEd = pledgeEd;
     }
     const pc = req.body.pledgeClass === undefined ? {} : cleanPledgeClass(req.body.pledgeClass);
     if (pc.problem) return res.status(400).json({ error: true, message: pc.problem });

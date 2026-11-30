@@ -107,6 +107,7 @@ const searchResumes = async (req, res) => {
         phone: doc.phone || '',
         linkedin: doc.linkedin || '',
         photoUrl: doc.owner?.isActive ? photoUrl(doc.owner) : null,
+        ownerId: doc.owner?.isActive ? String(doc.owner._id) : null,
       }));
 
     let mode = 'browse';
