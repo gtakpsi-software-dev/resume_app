@@ -25,10 +25,10 @@ function Rates({ rates }) {
   );
 }
 
-export default function ProgressView({ data, showHabits = false }) {
+export default function ProgressView({ data, week, showHabits = false }) {
   return (
     <div className="space-y-10">
-      <WeekView data={data} lens={showHabits ? "pledgeEd" : "pledge"} />
+      <WeekView data={data} week={week} lens={showHabits ? "pledgeEd" : "pledge"} />
       {showHabits && <Rates rates={data?.rates} />}
     </div>
   );

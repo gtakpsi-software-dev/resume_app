@@ -34,8 +34,8 @@ export default function WeekPicker({ weeks, selectedId, currentId, onSelect }) {
                 <span className="truncate font-display text-xs uppercase tracking-[0.12em]">{week.label}</span>
                 <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[week.status] || "bg-line"}`} aria-hidden="true" />
               </span>
-              <span className={`text-[0.7rem] ${selected ? "text-paper/70" : "text-muted"}`}>
-                {isCurrent ? <span className={selected ? "text-gold" : "text-gold-deep"}>This week</span> : formatDay(week.deadline)}
+              <span className={`text-[0.7rem] ${selected ? "text-paper/85" : "text-muted"}`}>
+                {isCurrent ? <span className={selected ? "text-gold-light" : "text-gold-deep"}>This week</span> : formatDay(week.deadline)}
               </span>
             </button>
           );

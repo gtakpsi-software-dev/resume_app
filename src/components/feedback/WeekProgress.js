@@ -26,21 +26,18 @@ function TypeRow({ row, carryOver }) {
   );
 }
 
-export default function WeekProgress({ week, title = "This week", carryOver = false }) {
+export default function WeekProgress({ week, carryOver = false }) {
   if (!week) return null;
   const status = statusOf(week.status);
   const rows = typeRows(week);
   const note = week.adjustmentNote || week.note;
   return (
     <section className="rounded-[30px] border border-line bg-paper p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-muted">{title}</p>
-          <h2 className="mt-1 font-display text-lg uppercase tracking-[0.1em] text-ink">{week.label}</h2>
-          <p className="mt-0.5 text-sm text-muted">Due {formatDeadline(week.deadline)}</p>
-        </div>
-        <span className={`rounded-full px-3 py-1 text-xs ${status.className}`}>{status.label}</span>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate font-display text-lg uppercase tracking-[0.1em] text-ink">{week.label}</h2>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs ${status.className}`}>{status.label}</span>
       </div>
+      <p className="mt-0.5 text-sm text-muted">{week.closed ? "Closed" : "Due"} {formatDeadline(week.deadline)}</p>
       {rows.length ? (
         <ul className="mt-6 space-y-5">
           {rows.map((row) => (

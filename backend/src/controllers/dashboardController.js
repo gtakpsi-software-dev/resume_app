@@ -7,7 +7,7 @@ const { graduatesBy } = require('../utils/graduation');
 const { currentPledgeClass, samePledgeClass } = require('../utils/pledgeClass');
 
 const PLEDGE_FIELDS = 'firstName lastName photo pledgeClass';
-const UNMET_SHOWN = 12;
+const MINE_SHOWN = 8;
 
 const weekSnapshot = (week) => week && {
   id: week.id,
@@ -43,21 +43,23 @@ const brotherCard = async (term, userId, now) => {
   if (!term) return { term: null };
   const weeks = await termWeeks(term._id);
   const week = weekFor(weeks, now);
-  const [pledges, metIds, thisWeek] = await Promise.all([
-    User.find({ role: 'pledge', isActive: true }).select(PLEDGE_FIELDS).sort({ firstName: 1, lastName: 1 }).lean(),
-    OneOnOne.distinct('pledge', { term: term._id, brother: userId, virtualStatus: { $ne: 'rejected' } }),
-    week ? OneOnOne.countDocuments({ week: week._id, brother: userId }) : 0,
+  const [semesterTotal, thisWeek] = await Promise.all([
+    OneOnOne.countDocuments({ term: term._id, brother: userId, virtualStatus: { $ne: 'rejected' } }),
+    week
+      ? OneOnOne.find({ week: week._id, brother: userId }).select('pledge type mode virtualStatus createdAt').populate('pledge', PLEDGE_FIELDS).sort({ createdAt: -1 }).lean()
+      : [],
   ]);
-  const met = new Set(metIds.map(String));
-  const unmet = pledges.filter((p) => !met.has(String(p._id)));
   return {
     term: { id: term._id, label: `${term.term} ${term.year}` },
     week: week ? { id: week._id, label: week.label, deadline: week.deadline } : null,
-    mineThisWeek: thisWeek,
-    pledges: pledges.length,
-    metCount: pledges.length - unmet.length,
-    unmet: unmet.slice(0, UNMET_SHOWN).map(presentPledge),
-    unmetTotal: unmet.length,
+    mineThisWeek: thisWeek.length,
+    semesterTotal,
+    thisWeek: thisWeek.slice(0, MINE_SHOWN).map((doc) => ({
+      id: doc._id,
+      type: doc.type,
+      pending: doc.virtualStatus === 'pending',
+      pledge: doc.pledge ? presentPledge(doc.pledge) : null,
+    })),
   };
 };
 

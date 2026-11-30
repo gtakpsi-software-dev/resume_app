@@ -14,7 +14,7 @@ export default function Tabs({ tabs, value, onChange }) {
             }`}
           >
             {t.label}
-            {t.count > 0 && <span className={value === t.key ? " text-paper/60" : " text-muted"}> {t.count}</span>}
+            {t.count > 0 && <span className={value === t.key ? " text-paper/85" : " text-muted"}> {t.count}</span>}
           </button>
         ))}
       </div>

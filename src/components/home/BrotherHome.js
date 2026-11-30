@@ -4,41 +4,61 @@ import Button from "@/components/ui/Button";
 import DashCard, { Stat } from "./DashCard";
 import { dueText } from "./dueText";
 
+const TYPE_LABEL = { networking: "Networking", brotherhood: "Brotherhood" };
+
+function ThisWeekList({ entries, total }) {
+  if (!entries.length) {
+    return <p className="mt-6 rounded-2xl bg-mist px-4 py-3 text-sm text-muted">You haven&apos;t logged a 1:1 this week.</p>;
+  }
+  return (
+    <div className="mt-6">
+      <p className="text-sm text-ink">Logged this week</p>
+      <ul className="mt-2 divide-y divide-line">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <Link href={`/one-on-ones/${entry.id}`} className="flex min-h-12 items-center gap-3 py-2 hover:text-navy">
+              <Avatar name={entry.pledge?.name || "Pledge"} photoUrl={entry.pledge?.photoUrl} size="sm" />
+              <span className="min-w-0 flex-1 truncate text-sm text-ink">{entry.pledge?.name || "Former pledge"}</span>
+              <span className="shrink-0 text-xs text-muted">
+                {TYPE_LABEL[entry.type] || entry.type}
+                {entry.pending && " · awaiting approval"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {total > entries.length && <p className="mt-2 text-xs text-muted">+{total - entries.length} more in My 1:1s</p>}
+    </div>
+  );
+}
+
 export default function BrotherHome({ data }) {
   if (!data?.term) {
     return (
-      <DashCard eyebrow="Pledge 1:1s" title="Coffee chats">
+      <DashCard title="Pledge 1:1s">
         <p className="text-sm text-muted">There&apos;s no 1:1 plan this semester yet.</p>
         <Button href="/pledges" variant="outline" size="sm" className="mt-5">Browse pledges</Button>
       </DashCard>
     );
   }
   return (
-    <DashCard eyebrow="Pledge 1:1s" title={data.week ? data.week.label : "Coffee chats"} action={{ href: "/one-on-ones", label: "My 1:1s" }}>
-      {data.week && <p className="text-sm text-muted">{dueText(data.week.deadline)}</p>}
+    <DashCard title={data.week ? `1:1s · ${data.week.label}` : "Pledge 1:1s"} action={{ href: "/one-on-ones", label: "My 1:1s" }}>
+      {data.week ? (
+        <p className="text-sm text-muted">{dueText(data.week.deadline)}</p>
+      ) : (
+        <p className="text-sm text-muted">No 1:1 week is open right now.</p>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <Stat value={data.mineThisWeek} label="You logged this week" />
-        <Stat value={`${data.metCount}/${data.pledges}`} label="Pledges you've met" tone="text-success" />
+        <Stat value={data.mineThisWeek} label="Logged this week" />
+        <Stat value={data.semesterTotal ?? 0} label="This semester" />
       </div>
-      {data.week && <Button href="/one-on-ones/new" size="sm" className="mt-5">Log a 1:1</Button>}
-      {data.unmetTotal > 0 && (
-        <div className="mt-6">
-          <p className="text-xs uppercase tracking-[0.18em] text-muted">Haven&apos;t met yet</p>
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {data.unmet.map((p) => (
-              <li key={p.id}>
-                <Link href={data.week ? `/one-on-ones/new?pledge=${p.id}` : "/pledges"} className="flex w-16 flex-col items-center gap-1 text-center" title={`Log a 1:1 with ${p.name}`}>
-                  <Avatar name={p.name} photoUrl={p.photoUrl} size="sm" />
-                  <span className="w-full truncate text-[0.7rem] text-ink-soft">{p.name.split(" ")[0]}</span>
-                </Link>
-              </li>
-            ))}
-            {data.unmetTotal > data.unmet.length && (
-              <li className="flex w-16 items-center justify-center text-xs text-muted">+{data.unmetTotal - data.unmet.length}</li>
-            )}
-          </ul>
+      {data.week && (
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button href="/one-on-ones/new" size="sm">Log a 1:1</Button>
+          <Button href="/pledges" variant="outline" size="sm">Browse pledges</Button>
         </div>
       )}
+      {data.week && <ThisWeekList entries={data.thisWeek || []} total={data.mineThisWeek} />}
     </DashCard>
   );
 }

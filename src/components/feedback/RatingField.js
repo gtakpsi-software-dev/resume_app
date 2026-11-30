@@ -13,10 +13,11 @@ export default function RatingField({ id, metric, value, onChange }) {
       </legend>
       <ScoreButtons labelId={labelId} value={value} onChange={onChange} />
       <p
-        className="min-h-[3.25rem] rounded-2xl border-l-4 px-4 py-3 text-sm leading-snug"
+        className="flex min-h-[3.25rem] items-center rounded-2xl border-l-4 px-4 pb-2.5 pt-3 text-sm leading-snug"
         style={value ? { borderColor: scoreColor(value), background: scoreTint(value) } : { borderColor: "transparent" }}
         aria-live="polite"
       >
+        <span>
         {value ? (
           <>
             <span className="font-display uppercase tracking-[0.1em] text-ink">
@@ -27,6 +28,7 @@ export default function RatingField({ id, metric, value, onChange }) {
         ) : (
           <span className="text-muted">Tap a score to see what it means.</span>
         )}
+        </span>
       </p>
     </fieldset>
   );

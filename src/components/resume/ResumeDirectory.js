@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import { feedbackAPI, resumeAPI } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -36,17 +37,27 @@ const GROUPS = {
 const PAGE_SIZE = 24;
 
 const SORTS = ["name", "pc", "graduation"];
-const sortValue = (sort, q) => {
+const sortValue = (sort, q, canSuggest) => {
   const named = sort === "class" ? "graduation" : sort;
-  if (SORTS.includes(named) || (named === "relevance" && q)) return named;
-  return q ? "relevance" : "name";
+  if (SORTS.includes(named) || (named === "relevance" && q) || (named === "suggested" && canSuggest)) return named;
+  if (q) return "relevance";
+  return canSuggest ? "suggested" : "name";
 };
 
 const QUERY_KEYS = ["q", "sort"];
+const serverSort = (params) => (params.get("sort") === "suggested" ? "" : params.get("sort"));
+
+const suggestedRank = (resume, starIds, metIds) => {
+  const owner = String(resume.ownerId || "");
+  if (starIds.has(owner)) return 0;
+  return metIds.has(owner) ? 2 : 1;
+};
 
 const searchParams = (params, group) => {
   const keys = [...QUERY_KEYS, ...GROUPS[group].filters.map(({ key }) => key)];
-  return { ...Object.fromEntries(keys.filter((key) => params.get(key)).map((key) => [key, params.get(key)])), group };
+  const values = Object.fromEntries(keys.filter((key) => params.get(key)).map((key) => [key, params.get(key)]));
+  const sort = serverSort(params);
+  return { ...values, ...(sort ? { sort } : { sort: undefined }), group };
 };
 const emptyFacets = { majors: [], graduationYears: [], pledgeClasses: [] };
 
@@ -55,8 +66,51 @@ function Directory({ group }) {
   const { filters } = config;
   const { isBrother, user } = useAuth();
   const canLogOneOnOne = group === "pledges" && isBrother;
-  const showMet = canLogOneOnOne || (group === "brothers" && user?.role === "pledge");
+  const canStar = group === "brothers" && user?.role === "pledge";
+  const showMet = canLogOneOnOne || canStar;
   const [metIds, setMetIds] = useState(() => new Set());
+  const [starIds, setStarIds] = useState(() => new Set());
+  const [starBusy, setStarBusy] = useState(() => new Set());
+  const [starError, setStarError] = useState("");
+
+  useEffect(() => {
+    if (!canStar) return undefined;
+    let cancelled = false;
+    feedbackAPI
+      .stars()
+      .then(({ data }) => !cancelled && setStarIds(new Set(data.data?.ids || [])))
+      .catch(() => !cancelled && setStarError("Couldn't load your stars."));
+    return () => {
+      cancelled = true;
+    };
+  }, [canStar]);
+
+  const toggleStar = async (ownerId) => {
+    const id = String(ownerId);
+    const wasStarred = starIds.has(id);
+    const flip = (on) =>
+      setStarIds((prev) => {
+        const next = new Set(prev);
+        if (on) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    setStarError("");
+    setStarBusy((prev) => new Set(prev).add(id));
+    flip(!wasStarred);
+    try {
+      await (wasStarred ? feedbackAPI.unstar(id) : feedbackAPI.star(id));
+    } catch (err) {
+      flip(wasStarred);
+      setStarError(err.response?.data?.message || "Couldn't save that star. Try again.");
+    } finally {
+      setStarBusy((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
 
   useEffect(() => {
     if (!showMet) return undefined;
@@ -75,6 +129,8 @@ function Directory({ group }) {
 
   const q = params.get("q") || "";
   const sort = params.get("sort") || "";
+  const starredOnly = canStar && params.get("starred") === "1";
+  const activeSort = sortValue(sort, q, canStar);
   const selected = useMemo(
     () => Object.fromEntries(filters.map(({ key }) => [key, params.get(key)?.split(",").filter(Boolean) || []])),
     [params, filters]
@@ -128,8 +184,17 @@ function Directory({ group }) {
   }, [params, group]);
 
   const active = filters.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
-  const hasFilters = active.length > 0;
-  const clearAll = () => update(Object.fromEntries(filters.map(({ key }) => [key, ""])));
+  const hasFilters = active.length > 0 || starredOnly;
+  const clearAll = () => update({ ...Object.fromEntries(filters.map(({ key }) => [key, ""])), starred: "" });
+
+  const shown = useMemo(() => {
+    const list = starredOnly ? resumes.filter((r) => starIds.has(String(r.ownerId || ""))) : resumes;
+    if (activeSort !== "suggested") return list;
+    return list
+      .map((resume, index) => ({ resume, index, rank: suggestedRank(resume, starIds, metIds) }))
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .map(({ resume }) => resume);
+  }, [resumes, starredOnly, activeSort, starIds, metIds]);
 
   return (
     <>
@@ -166,13 +231,28 @@ function Directory({ group }) {
             />
           ))}
 
+          {canStar && (
+            <button
+              type="button"
+              aria-pressed={starredOnly}
+              onClick={() => update({ starred: starredOnly ? "" : "1" })}
+              className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs uppercase tracking-[0.14em] transition-colors max-sm:min-h-11 ${
+                starredOnly ? "border-navy bg-navy text-paper" : "border-line bg-paper text-ink hover:border-navy"
+              }`}
+            >
+              <StarSolid className={`h-3.5 w-3.5 ${starredOnly ? "text-gold-bright" : "text-gold"}`} />
+              Starred
+            </button>
+          )}
+
           <PillSelect
-            value={sortValue(sort, q)}
+            value={activeSort}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
             className="max-sm:order-first sm:ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
+            {canStar && <option value="suggested">Starred first</option>}
             <option value="name">Name (A–Z)</option>
             <option value="pc">Pledge class (newest)</option>
             <option value="graduation">Graduation (soonest)</option>
@@ -184,7 +264,7 @@ function Directory({ group }) {
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
-              {resumes.length} {resumes.length === 1 ? "resume" : "resumes"}
+              {shown.length} {shown.length === 1 ? "resume" : "resumes"}
               {q && ` for “${q}”`}
             </span>
           )}
@@ -206,36 +286,48 @@ function Directory({ group }) {
           )}
         </div>
 
+        {starError && (
+          <div className="mb-4">
+            <Notice tone="error">{starError}</Notice>
+          </div>
+        )}
         {loading ? (
           <Spinner />
         ) : error ? (
           <Notice tone="error">{error}</Notice>
-        ) : resumes.length === 0 ? (
+        ) : shown.length === 0 ? (
           <EmptyState
-            title={q || hasFilters ? "No resumes found" : config.empty}
+            title={starredOnly && !active.length && !q ? "No starred brothers yet" : q || hasFilters ? "No resumes found" : config.empty}
             description={
-              q
-                ? "Try fewer words, a company name, or describe the experience instead."
-                : hasFilters
-                  ? "Try loosening your filters."
-                  : config.emptyHint
+              starredOnly && !active.length && !q
+                ? "Star brothers you'd like a 1:1 with and they'll show up here."
+                : q
+                  ? "Try fewer words, a company name, or describe the experience instead."
+                  : hasFilters
+                    ? "Try loosening your filters."
+                    : config.emptyHint
             }
             action={hasFilters && <Button variant="outline" size="sm" onClick={clearAll}>Clear filters</Button>}
           />
         ) : (
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {resumes.slice(0, visible).map((resume) => (
+              {shown.slice(0, visible).map((resume) => (
                 <ResumeCard
                   key={resume.id}
                   resume={resume}
                   logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
                   met={showMet && Boolean(resume.ownerId) && metIds.has(String(resume.ownerId))}
+                  star={
+                    canStar && resume.ownerId
+                      ? { starred: starIds.has(String(resume.ownerId)), busy: starBusy.has(String(resume.ownerId)), onToggle: () => toggleStar(resume.ownerId) }
+                      : null
+                  }
                   onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
                 />
               ))}
             </div>
-            {visible < resumes.length && (
+            {visible < shown.length && (
               <div className="mt-10 text-center">
                 <Button variant="outline" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
                   Show more

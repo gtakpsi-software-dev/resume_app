@@ -36,7 +36,7 @@ function Cell({ cell, onClick, label }) {
 
 function Latest({ latest }) {
   return (
-    <span className="mt-1 flex flex-wrap items-center gap-1" title={latest ? `Scores from ${latest.label}` : "No finalized scores yet"}>
+    <span className="mt-1 flex flex-wrap items-center gap-1" title={latest ? `Feedback from ${latest.label}` : "No final feedback yet"}>
       {SECTIONS.map((s) => (
         <ScorePill key={s.key} letter={s.label[0]} label={`${s.label}${latest ? `, ${latest.label}` : ""}`} value={latest?.[s.key] ?? null} />
       ))}
@@ -193,7 +193,7 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
         </table>
       </div>
       <p className="px-1 text-xs text-muted">
-        <span className="md:hidden">Tap a pledge&apos;s chip to lower or excuse that week. </span>Chips show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval.<span className="hidden md:inline"> Tap a cell to lower or excuse that week for one pledge.</span> E, C, D are Email, Content and Delivery scores from the last week that closed with at least 3 networking 1:1s.
+        <span className="md:hidden">Tap a pledge&apos;s chip to lower or excuse that week. </span>Chips show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval.<span className="hidden md:inline"> Tap a cell to lower or excuse that week for one pledge.</span> E, C, D are Email, Content and Delivery feedback averages from the last week that closed with at least 3 networking 1:1s.
       </p>
       <Brothers brothers={data.brothers} />
       <AdjustModal

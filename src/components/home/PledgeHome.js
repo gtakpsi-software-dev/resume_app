@@ -28,7 +28,7 @@ function TypeBar({ row }) {
 export default function PledgeHome({ data }) {
   if (!data?.term) {
     return (
-      <DashCard eyebrow="Your 1:1s" title="Not started yet">
+      <DashCard title="Your 1:1s">
         <p className="text-sm text-muted">Pledge eds haven&apos;t set up this semester&apos;s 1:1 plan yet.</p>
       </DashCard>
     );
@@ -39,7 +39,7 @@ export default function PledgeHome({ data }) {
   const last = data.lastWeek;
   return (
     <>
-      <DashCard eyebrow="Your 1:1s" title={week ? week.label : "No open week"} action={{ href: "/my-one-on-ones", label: "My 1:1s" }}>
+      <DashCard title={week ? `This week · ${week.label}` : "Your 1:1s"} action={{ href: "/my-one-on-ones", label: "My 1:1s" }}>
         {week ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,7 +56,7 @@ export default function PledgeHome({ data }) {
           <p className="text-sm text-muted">There isn&apos;t a 1:1 week open right now.</p>
         )}
       </DashCard>
-      <DashCard eyebrow="Last week" title={last ? `${last.label} scores` : "Scores"} action={last ? { href: "/my-one-on-ones", label: "Details" } : null}>
+      <DashCard title={last ? `${last.label} feedback` : "Feedback"} action={last ? { href: "/my-one-on-ones", label: "Details" } : null}>
         {last?.scores ? (
           <div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:justify-around sm:gap-4">
             {SECTIONS.map((s) => (
@@ -64,7 +64,7 @@ export default function PledgeHome({ data }) {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted">Scores show up here after each Thursday deadline, once brothers&apos; feedback is final.</p>
+          <p className="text-sm text-muted">Your feedback shows up here after each Thursday deadline, once brothers&apos; notes are final.</p>
         )}
         {last?.hasSummary && (
           <p className="mt-5 text-sm">

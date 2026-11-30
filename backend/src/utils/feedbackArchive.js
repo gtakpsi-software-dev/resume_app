@@ -1,4 +1,4 @@
-const { OneOnOne, FeedbackSummary, FeedbackAdjustment, OneOnOneArchive, FeedbackSummaryArchive } = require('../models');
+const { OneOnOne, FeedbackSummary, FeedbackAdjustment, OneOnOneArchive, FeedbackSummaryArchive, BrotherStar } = require('../models');
 
 const moveAll = async (Live, Archive, pledgeIds, archivedAt, session) => {
   const docs = await Live.find({ pledge: { $in: pledgeIds } }).session(session).lean();
@@ -16,6 +16,7 @@ const archiveFeedbackFor = async (pledgeIds, session, archivedAt = new Date()) =
   const oneOnOnes = await moveAll(OneOnOne, OneOnOneArchive, pledgeIds, archivedAt, session);
   const summaries = await moveAll(FeedbackSummary, FeedbackSummaryArchive, pledgeIds, archivedAt, session);
   await FeedbackAdjustment.deleteMany({ pledge: { $in: pledgeIds } }, { session });
+  await BrotherStar.deleteMany({ pledge: { $in: pledgeIds } }, { session });
   return { oneOnOnes, summaries };
 };
 

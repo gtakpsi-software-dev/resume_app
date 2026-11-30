@@ -26,16 +26,16 @@ function MetricBar({ label, value }) {
   );
 }
 
-function SectionCard({ section, data, trend }) {
+function SectionCard({ section, data, trend, selectedWeekId }) {
   const [open, setOpen] = useState(false);
   const ready = typeof data?.avg === "number";
   const panelId = `breakdown-${section.key}`;
-  const points = (trend || []).map((t) => ({ label: t.label, value: t[section.key] }));
+  const points = (trend || []).map((t) => ({ id: t.weekId, label: t.label, value: t[section.key] }));
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-4 rounded-[26px] border border-line bg-paper p-4 md:flex md:flex-col md:items-center md:rounded-[30px] md:p-6">
       <ScoreGauge value={data?.avg ?? null} label={section.label} caption={ready ? undefined : `Needs 3 networking 1:1s${data?.n ? ` (${data.n})` : ""}`} />
       <div className="flex min-w-0 flex-col items-start gap-1 md:mt-4 md:items-center">
-        {trend && <ScoreTrend points={points} label={section.label} />}
+        {trend && <ScoreTrend points={points} label={section.label} selectedId={selectedWeekId} />}
         {ready && (
           <button
             type="button"
@@ -60,11 +60,11 @@ function SectionCard({ section, data, trend }) {
   );
 }
 
-export default function SectionScores({ scores, trend }) {
+export default function SectionScores({ scores, trend, selectedWeekId }) {
   return (
     <div className="grid items-start gap-3 md:grid-cols-3 md:gap-4">
       {SECTIONS.map((section) => (
-        <SectionCard key={section.key} section={section} data={scores?.[section.key]} trend={trend} />
+        <SectionCard key={section.key} section={section} data={scores?.[section.key]} trend={trend} selectedWeekId={selectedWeekId} />
       ))}
     </div>
   );

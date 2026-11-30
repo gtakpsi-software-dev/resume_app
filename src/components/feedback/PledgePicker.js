@@ -48,7 +48,7 @@ export default function PledgePicker({ pledges, selectedId, onSelect }) {
                 >
                   <Avatar name={pledge.name} photoUrl={pledge.photoUrl} size="lg" tone={selected ? "paper" : "ink"} />
                   <span className="w-full truncate font-display text-sm uppercase tracking-[0.08em]">{pledge.name}</span>
-                  {pledge.pledgeClass && <span className={`text-xs ${selected ? "text-paper/70" : "text-muted"}`}>{pledge.pledgeClass}</span>}
+                  {pledge.pledgeClass && <span className={`text-xs ${selected ? "text-paper/85" : "text-muted"}`}>{pledge.pledgeClass}</span>}
                 </button>
               </li>
             );

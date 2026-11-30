@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { User, Resume, Alumni, AlumniChange, EmailCode, Experience, Setting } = require('../models');
+const { User, Resume, Alumni, AlumniChange, EmailCode, Experience, Setting, BrotherStar } = require('../models');
 const { actor, handle, httpError, inTransaction, saveNewAlum, saveAlumChanges } = require('./alumniEditController');
 const { cleanFields } = require('../utils/alumniEdit');
 const { importKey } = require('../utils/alumniNormalize');
@@ -210,6 +210,7 @@ const removeAccount = async (user, session) => {
   await EmailCode.deleteMany({ email: user.email }, { session });
   await Experience.deleteMany({ user: user._id }, { session });
   await Experience.updateMany({ bookmarkedBy: user._id }, { $pull: { bookmarkedBy: user._id } }, { session });
+  await BrotherStar.deleteMany({ brother: user._id }, { session });
   const deleted = await User.findOneAndDelete({ _id: user._id, role: { $in: ['brother', 'admin'] }, isActive: true }, { session });
   if (!deleted) throw httpError(409, 'Their account changed. Reload and try again.');
   return { resume, photoId: deleted.photo?.fileId || null };

@@ -8,13 +8,13 @@ const SHOWN = 6;
 export default function PledgeEdHome({ data }) {
   if (!data?.term) {
     return (
-      <DashCard eyebrow="Pledge ed" title="Set up the semester" action={{ href: "/pledge-ed", label: "Plan" }}>
+      <DashCard title="Pledge ed: set up the semester" action={{ href: "/pledge-ed", label: "Plan" }}>
         <p className="text-sm text-muted">Create this semester&apos;s plan and add its weeks so brothers can start logging 1:1s.</p>
       </DashCard>
     );
   }
   return (
-    <DashCard eyebrow="Pledge ed" title={data.week ? `${data.week.label} check-in` : "Pledge class"} action={{ href: "/pledge-ed", label: "Dashboard" }}>
+    <DashCard title={data.week ? `Pledge ed · ${data.week.label}` : "Pledge ed"} action={{ href: "/pledge-ed", label: "Dashboard" }}>
       {data.week && <p className="text-sm text-muted">{dueText(data.week.deadline)}</p>}
       <div className="mt-4 grid grid-cols-3 gap-3">
         <Stat value={data.behind.length} label="Still owe 1:1s" tone={data.behind.length ? "text-danger" : "text-success"} />

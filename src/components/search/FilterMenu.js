@@ -40,7 +40,7 @@ export default function FilterMenu({ label, options, selected, onChange }) {
         }`}
       >
         {label}
-        {active && <span className="text-paper/70">· {selected.length}</span>}
+        {active && <span className="text-paper/85">· {selected.length}</span>}
         <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
