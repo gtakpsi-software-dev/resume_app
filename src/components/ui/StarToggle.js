@@ -3,10 +3,10 @@ import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
 
 const FILLED = "text-gold-bright stroke-gold-deep [stroke-width:1]";
 
-export function StarCorner({ star, name, className = "" }) {
+export function StarCorner({ star, name, inline = false, className = "" }) {
   const { starred, busy, onToggle } = star;
   const hidden = starred
-    ? ""
+    ? "pointer-events-auto"
     : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100";
   return (
     <button
@@ -16,7 +16,7 @@ export function StarCorner({ star, name, className = "" }) {
       aria-pressed={starred}
       aria-label={starred ? `Unstar ${name}` : `Star ${name}`}
       title={starred ? "Starred" : "Star"}
-      className={`absolute flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:text-gold-deep group-hover:-translate-y-0.5 ${hidden} ${className}`}
+      className={`${inline ? "relative" : "absolute"} flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:text-gold-deep group-hover:-translate-y-0.5 ${hidden} ${className}`}
     >
       {starred ? <StarSolid className={`h-5 w-5 ${FILLED}`} /> : <StarIcon className="h-5 w-5" />}
     </button>

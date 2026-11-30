@@ -23,6 +23,8 @@ const MET_SURFACE =
 const known = (value) => value && value !== "Unspecified";
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
+const PC_BADGE = "inline-flex h-6 items-center rounded-full border border-gold bg-paper px-2.5 pt-px text-xs font-semibold leading-none text-gold-deep";
+
 export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false, star = null }) {
   const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
@@ -34,8 +36,8 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
   const details = [known(major) && major, known(graduationYear) && `Class of ${graduationYear}`].filter(Boolean);
   const shownCompanies = companies.slice(0, 2);
   const linkedinUrl = safeUrl(linkedin);
-  const footerAction = Boolean(logOneOnOne || star);
-  const footerRow = logOneOnOne ? "min-h-[3.375rem] items-center" : star ? "min-h-11 items-center" : "items-end";
+  const footerAction = Boolean(logOneOnOne);
+  const footerRow = logOneOnOne ? "min-h-[3.375rem] items-center" : "items-end";
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -78,10 +80,11 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
               <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
               {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
             </div>
+            {star && <span className="-mr-2 w-5 shrink-0" aria-hidden="true" />}
             {(pledgeClass || standing) && (
               <div className="flex shrink-0 flex-col items-end gap-1">
                 {pledgeClass && (
-                  <span className="inline-flex h-6 items-center rounded-full border border-gold bg-paper px-2.5 pt-px text-xs font-semibold leading-none text-gold-deep" title="Pledge class">
+                  <span className={PC_BADGE} title="Pledge class">
                     {pledgeClass}
                   </span>
                 )}
@@ -114,7 +117,22 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             Log 1:1
           </Button>
         )}
-        {star && <StarCorner star={star} name={name} className="bottom-6 left-3" />}
+        {star && (
+          <div className="pointer-events-none absolute right-[25px] top-[25px] flex items-start">
+            <StarCorner star={star} name={name} inline className="-my-2.5 -mr-1" />
+            {pledgeClass ? (
+              <span className={`invisible ${PC_BADGE}`} aria-hidden="true">
+                {pledgeClass}
+              </span>
+            ) : (
+              standing && (
+                <span className="invisible text-xs" aria-hidden="true">
+                  {standing}
+                </span>
+              )
+            )}
+          </div>
+        )}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name} size="document">

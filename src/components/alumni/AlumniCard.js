@@ -41,6 +41,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
               <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
               {meta.length > 0 && <p className="mt-0.5 text-sm text-muted">{meta.join(" · ")}</p>}
             </div>
+            {star && <span className="w-5 shrink-0" aria-hidden="true" />}
           </div>
 
           {work && (
@@ -50,16 +51,15 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
             </p>
           )}
 
-          {star && note && <p className="mt-4 truncate text-xs text-muted">{note}</p>}
-          <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${star ? "min-h-11 items-center" : "items-end"}`}>
-            <p className="truncate text-xs text-muted">{star ? "" : note}</p>
+          <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
+            <p className="truncate text-xs text-muted">{note}</p>
             <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
               View
               <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
         </button>
-        {star && <StarCorner star={star} name={name} className="bottom-6 left-3" />}
+        {star && <StarCorner star={star} name={name} className="right-[13px] top-[15px]" />}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name}>
