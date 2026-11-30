@@ -5,6 +5,7 @@ import { usersAPI } from "@/lib/api";
 import Button from "@/components/ui/Button";
 import { Label, Textarea } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
+import { pledgeClassLabel } from "@/lib/pledgeClass";
 
 const GROUPS = [
   { value: "brother", label: "Brothers" },
@@ -49,12 +50,20 @@ function Preview({ plan, group, removeMissing, setRemoveMissing }) {
 
       <Section title="New to the roster" count={plan.added.length}>
         {plan.added.map((p) => (
-          <li key={p.email}>{p.firstName} {p.lastName} <span className="text-muted">· {p.email} · {p.role}</span></li>
+          <li key={p.email}>
+            {p.firstName} {p.lastName}{" "}
+            <span className="text-muted">· {[p.email, p.role, p.pledgeClass && `PC ${pledgeClassLabel(p.pledgeClass)}${p.pledgeClassAuto ? " (current)" : ""}`].filter(Boolean).join(" · ")}</span>
+          </li>
         ))}
       </Section>
       <Section title="Changes" count={plan.updated.length}>
         {plan.updated.map((p) => (
           <li key={p.email}>{p.firstName} {p.lastName} <span className="text-muted">· {p.changes.join(", ")}</span></li>
+        ))}
+      </Section>
+      <Section title="Imported with a note" count={plan.notes?.length || 0}>
+        {(plan.notes || []).map((n) => (
+          <li key={n.line}>Row {n.line}{n.email && ` (${n.email})`} <span className="text-muted">· {n.reason}</span></li>
         ))}
       </Section>
       <Section title="Skipped rows" count={plan.skipped.length}>
@@ -164,13 +173,13 @@ export default function RosterImport({ onDone, onCancel }) {
         </div>
       </div>
       <div>
-        <Label htmlFor="roster" hint="First name, last name, email">Paste from a spreadsheet</Label>
+        <Label htmlFor="roster" hint="First name, last name, email, PC (optional)">Paste from a spreadsheet</Label>
         <Textarea
           id="roster"
           rows={9}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={"First Name\tLast Name\tEmail\nGeorge\tBurdell\tgburdell3@gatech.edu"}
+          placeholder={"First Name\tLast Name\tEmail\tPC\nGeorge\tBurdell\tgburdell3@gatech.edu\tFall 2025"}
           className="font-mono text-xs"
         />
         <label className="mt-2 inline-block cursor-pointer text-sm text-muted underline underline-offset-4 hover:text-ink">

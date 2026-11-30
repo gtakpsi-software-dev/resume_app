@@ -13,6 +13,9 @@ import Spinner from "@/components/ui/Spinner";
 import PeopleList from "@/components/people/PeopleList";
 import RosterImport from "@/components/people/RosterImport";
 import AddPerson from "@/components/people/AddPerson";
+import MemberResume from "@/components/people/MemberResume";
+import CrossOver from "@/components/people/CrossOver";
+import GraduateBrothers from "@/components/people/GraduateBrothers";
 
 const VIEWS = [
   { key: "all", label: "Everyone", test: (p) => p.isActive },
@@ -26,7 +29,7 @@ const VIEWS = [
 const ACCESS = [
   ["Pledge", "Resumes and alumni"],
   ["Brother", "Plus internship experiences"],
-  ["Admin", "Plus uploads and this page"],
+  ["Admin", "Plus this page, including anyone's resume"],
   ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
 ];
 
@@ -44,6 +47,7 @@ function PeoplePage() {
   const [selected, setSelected] = useState(new Set());
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState(null);
+  const [resumeFor, setResumeFor] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -98,12 +102,33 @@ function PeoplePage() {
     }
   };
 
+  const removePhoto = async (person) => {
+    if (!window.confirm(`Remove ${person.firstName} ${person.lastName}'s photo?`)) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await usersAPI.removePhoto(person.id);
+      setPeople((current) => current.map((p) => (p.id === person.id ? { ...p, photoUrl: null } : p)));
+      setNotice({ tone: "success", text: "Photo removed." });
+    } catch (err) {
+      setNotice({ tone: "error", text: err.response?.data?.message || "Couldn't remove that photo." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const finish = async (text) => {
     setModal(null);
     await load();
     setNotice({ tone: "success", text });
   };
 
+  const resumeChanged = async (text) => {
+    await load();
+    setNotice({ tone: "success", text });
+  };
+
+  const resumePerson = people.find((p) => p.id === resumeFor);
   const selectedIds = shown.filter((p) => selected.has(p.id)).map((p) => p.id);
   const bulkActions =
     view === "removed"
@@ -123,7 +148,9 @@ function PeoplePage() {
               <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Admin</p>
               <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
+              <Button variant="light" size="sm" onClick={() => setModal("crossover")}>Cross over pledges</Button>
+              <Button variant="light" size="sm" onClick={() => setModal("graduate")}>Graduate brothers</Button>
               <Button variant="light" size="sm" onClick={() => setModal("add")}>Add person</Button>
               <Button variant="inverse" size="sm" onClick={() => setModal("import")}>Import roster</Button>
             </div>
@@ -201,6 +228,8 @@ function PeoplePage() {
             onToggle={toggle}
             onToggleAll={(ids) => setSelected(new Set(ids))}
             onChange={change}
+            onResume={setResumeFor}
+            onRemovePhoto={removePhoto}
             busy={busy}
           />
         )}
@@ -208,6 +237,20 @@ function PeoplePage() {
 
       <Modal open={modal === "import"} onClose={() => setModal(null)} title="Import roster" size="wide">
         <RosterImport onDone={finish} onCancel={() => setModal(null)} />
+      </Modal>
+      <Modal
+        open={Boolean(resumePerson)}
+        onClose={() => setResumeFor(null)}
+        title={resumePerson ? `${resumePerson.firstName} ${resumePerson.lastName}` : ""}
+        size="wide"
+      >
+        {resumePerson && <MemberResume key={resumePerson.id} person={resumePerson} onChanged={resumeChanged} />}
+      </Modal>
+      <Modal open={modal === "crossover"} onClose={() => setModal(null)} title="Cross over pledges" size="wide">
+        <CrossOver onDone={finish} onCancel={() => setModal(null)} />
+      </Modal>
+      <Modal open={modal === "graduate"} onClose={() => setModal(null)} title="Graduate brothers" size="wide">
+        <GraduateBrothers onChanged={load} onClose={() => setModal(null)} />
       </Modal>
       <Modal open={modal === "add"} onClose={() => setModal(null)} title="Add person">
         <AddPerson onDone={finish} onCancel={() => setModal(null)} />

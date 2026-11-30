@@ -1,5 +1,10 @@
 "use client";
 
+import Avatar from "@/components/ui/Avatar";
+import { PillSelect } from "@/components/ui/Field";
+import GraduationSelect from "./GraduationSelect";
+import PledgeClassSelect from "./PledgeClassSelect";
+
 const ROLE_OPTIONS = [
   { value: "pledge", label: "Pledge" },
   { value: "brother", label: "Brother" },
@@ -12,10 +17,10 @@ const status = (person) => {
   return { label: "Signed up", className: "border border-transparent bg-success/10 text-success" };
 };
 
-function Row({ person, isSelf, checked, onToggle, onChange, busy }) {
+function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePhoto, busy }) {
   const badge = status(person);
   return (
-    <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_9rem_7rem_8rem_6rem]">
+    <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6rem_6rem_7.5rem_5rem]">
       <input
         type="checkbox"
         checked={checked}
@@ -24,25 +29,55 @@ function Row({ person, isSelf, checked, onToggle, onChange, busy }) {
         aria-label={`Select ${person.firstName} ${person.lastName}`}
         className="h-4 w-4 accent-ink disabled:opacity-30"
       />
-      <div className="min-w-0">
-        <p className="truncate text-ink">
-          {person.firstName} {person.lastName}
-          {isSelf && <span className="ml-2 text-xs text-muted">(you)</span>}
-        </p>
-        <p className="truncate text-sm text-muted">{person.email}</p>
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={`${person.firstName} ${person.lastName}`} photoUrl={person.photoUrl} size="sm" />
+        <div className="min-w-0">
+          <p className="truncate text-ink">
+            {person.firstName} {person.lastName}
+            {isSelf && <span className="ml-2 text-xs text-muted">(you)</span>}
+          </p>
+          <p className="truncate text-sm text-muted">
+            {person.email}
+            {person.photoUrl && onRemovePhoto && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onRemovePhoto}
+                className="ml-3 text-xs underline underline-offset-4 hover:text-ink disabled:opacity-50"
+              >
+                Remove photo
+              </button>
+            )}
+          </p>
+        </div>
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-3 sm:contents">
-        <select
+        <PillSelect
           value={person.role}
           disabled={isSelf || busy || !person.isActive}
           onChange={(e) => onChange({ role: e.target.value })}
           aria-label={`Role for ${person.firstName} ${person.lastName}`}
-          className="rounded-full border border-line bg-paper px-3 py-1.5 text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-60"
+          className={`w-fit ${isSelf || !person.isActive ? "opacity-60" : ""}`}
         >
           {ROLE_OPTIONS.map((r) => (
             <option key={r.value} value={r.value} disabled={r.value === "admin" && !person.registered}>{r.label}</option>
           ))}
-        </select>
+        </PillSelect>
+        <PledgeClassSelect
+          variant="pill"
+          value={person.pledgeClass}
+          disabled={isSelf || busy || !person.isActive}
+          onChange={(pledgeClass) => onChange({ pledgeClass })}
+          aria-label={`Pledge class for ${person.firstName} ${person.lastName}`}
+          className="w-fit"
+        />
+        <GraduationSelect
+          value={person.graduation}
+          disabled={isSelf || busy || !person.isActive}
+          onChange={(graduation) => onChange({ graduation })}
+          aria-label={`Undergrad graduation for ${person.firstName} ${person.lastName}`}
+          className="w-fit"
+        />
         <label className="flex items-center gap-2 text-sm text-ink-soft">
           <input
             type="checkbox"
@@ -53,6 +88,22 @@ function Row({ person, isSelf, checked, onToggle, onChange, busy }) {
           />
           <span className="sm:sr-only">Edits alumni</span>
         </label>
+        <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-0.5">
+          <button
+            type="button"
+            disabled={!person.isActive}
+            onClick={onResume}
+            aria-label={`${person.resume ? "View" : "Add"} resume for ${person.firstName} ${person.lastName}`}
+            className={`w-fit rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-40 ${
+              person.resume ? "border-ink text-ink hover:bg-ink hover:text-paper" : "border-dashed border-line text-muted hover:border-ink hover:text-ink"
+            }`}
+          >
+            {person.resume ? "Resume" : "Add resume"}
+          </button>
+          {person.resume?.listed === false && (
+            <span className="text-xs text-muted" title="They hid their resume from the Brothers page">Hidden</span>
+          )}
+        </div>
         <span className={`w-fit rounded-full px-3 py-1 text-xs ${badge.className}`}>{badge.label}</span>
         {!isSelf && (
           <button
@@ -69,13 +120,13 @@ function Row({ person, isSelf, checked, onToggle, onChange, busy }) {
   );
 }
 
-export default function PeopleList({ people, selfId, selected, onToggle, onToggleAll, onChange, busy }) {
+export default function PeopleList({ people, selfId, selected, onToggle, onToggleAll, onChange, onResume, onRemovePhoto, busy }) {
   const selectable = people.filter((p) => String(p.id) !== selfId);
   const allChecked = selectable.length > 0 && selectable.every((p) => selected.has(p.id));
 
   return (
     <div className="overflow-hidden rounded-[30px] border border-line bg-paper">
-      <div className="flex items-center gap-4 border-b border-line bg-mist px-5 py-3 text-xs uppercase tracking-[0.15em] text-muted sm:grid sm:grid-cols-[auto_minmax(0,1fr)_9rem_7rem_8rem_6rem]">
+      <div className="flex items-center gap-4 border-b border-line bg-mist px-5 py-3 text-xs uppercase tracking-[0.15em] text-muted sm:grid sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6rem_6rem_7.5rem_5rem]">
         <input
           type="checkbox"
           checked={allChecked}
@@ -85,7 +136,10 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
         />
         <span>Name</span>
         <span className="hidden sm:block">Role</span>
+        <span className="hidden sm:block">PC</span>
+        <span className="hidden sm:block" title="Undergrad graduation">Grad</span>
         <span className="hidden sm:block">Edits alumni</span>
+        <span className="hidden sm:block">Resume</span>
         <span className="hidden sm:block">Status</span>
         <span className="hidden sm:block" />
       </div>
@@ -98,6 +152,8 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
             checked={selected.has(person.id)}
             onToggle={() => onToggle(person.id)}
             onChange={(changes) => onChange([person.id], changes)}
+            onResume={() => onResume(person.id)}
+            onRemovePhoto={onRemovePhoto && (() => onRemovePhoto(person))}
             busy={busy}
           />
         ))}

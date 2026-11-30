@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import MemberSettings from "@/components/profile/MemberSettings";
 import ProfileForm from "@/components/profile/ProfileForm";
+import PhotoPicker from "@/components/profile/PhotoPicker";
 import ResumeDropzone from "@/components/profile/ResumeDropzone";
-import Button from "@/components/ui/Button";
-import Modal from "@/components/ui/Modal";
+import ResumePreviewCard from "@/components/resume/ResumePreviewCard";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 import Tag from "@/components/ui/Tag";
 import { profileAPI } from "@/lib/api";
-
-const PdfViewer = dynamic(() => import("@/components/resume/PdfViewer"), { ssr: false, loading: () => <Spinner /> });
+import { useAuth } from "@/lib/AuthContext";
+import { pledgeClassLabel } from "@/lib/pledgeClass";
 
 const ROLE_LABELS = { pledge: "Pledge", brother: "Brother", admin: "Admin" };
 
@@ -31,12 +31,11 @@ function TagList({ title, items }) {
 }
 
 function ProfilePage() {
+  const { setPhotoUrl } = useAuth();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     profileAPI
@@ -66,18 +65,25 @@ function ProfilePage() {
     return data.data.resume;
   };
 
+  const settingsCard = (
+    <div className="rounded-[30px] bg-paper p-6">
+      <h2 className="mb-5 font-display uppercase tracking-[0.08em]">Membership</h2>
+      <MemberSettings user={profile?.user || {}} resume={profile?.resume} onSave={save} />
+    </div>
+  );
+
+  const changePhoto = (photoUrl) => {
+    setProfile((current) => ({ ...current, user: { ...current.user, photoUrl } }));
+    setPhotoUrl(photoUrl);
+  };
+
   const remove = async () => {
-    setRemoving(true);
     try {
       await profileAPI.deleteResume();
       setProfile((current) => ({ ...current, resume: null }));
       setNotice({ tone: "success", text: "Your resume was removed from the resume book." });
-      setConfirming(false);
     } catch (err) {
       setNotice({ tone: "error", text: err.response?.data?.message || "Couldn't remove it. Try again." });
-      setConfirming(false);
-    } finally {
-      setRemoving(false);
     }
   };
 
@@ -95,12 +101,17 @@ function ProfilePage() {
   return (
     <>
       <section className="bg-ink text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8">
-          <p className="text-xs uppercase tracking-[0.3em] text-paper/60">{ROLE_LABELS[user.role] || "Member"}</p>
-          <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">
-            {user.firstName} {user.lastName}
-          </h1>
-          <p className="mt-2 text-sm text-paper/70">{user.email}</p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 pb-10 pt-12 sm:px-8">
+          <div className="min-w-0">
+            <p className="text-xs uppercase tracking-[0.3em] text-paper/60">
+              {[ROLE_LABELS[user.role] || "Member", user.pledgeClass && `PC ${pledgeClassLabel(user.pledgeClass)}`].filter(Boolean).join(" · ")}
+            </p>
+            <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">
+              {user.firstName} {user.lastName}
+            </h1>
+            <p className="mt-2 break-all text-sm text-paper/70">{user.email}</p>
+          </div>
+          <PhotoPicker name={`${user.firstName} ${user.lastName}`} photoUrl={user.photoUrl} onChange={changePhoto} onNotice={setNotice} />
         </div>
       </section>
 
@@ -110,47 +121,43 @@ function ProfilePage() {
         {resume ? (
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <div className="space-y-6">
+              {settingsCard}
               <div className="rounded-[30px] bg-paper p-6">
                 <h2 className="mb-5 font-display uppercase tracking-[0.08em]">Resume details</h2>
                 <ProfileForm key={resume.file} resume={resume} onSave={save} />
               </div>
-              <div className="space-y-5 rounded-[30px] bg-paper p-6">
-                <ResumeDropzone onFile={upload} busy={uploading} title="Replace PDF" compact />
-                <TagList title="Experience" items={resume.companies} />
-                <TagList title="Skills" items={resume.keywords} />
-                <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/5" onClick={() => setConfirming(true)}>
-                  Remove my resume
-                </Button>
-              </div>
+              {(resume.companies.length > 0 || resume.keywords.length > 0) && (
+                <div className="space-y-5 rounded-[30px] bg-paper p-6">
+                  <TagList title="Experience" items={resume.companies} />
+                  <TagList title="Skills" items={resume.keywords} />
+                </div>
+              )}
             </div>
-            <div className="min-h-[60vh] rounded-[30px] bg-paper p-4 lg:h-[calc(100vh-10rem)]">
-              <PdfViewer key={resume.file} pdfUrl={`/resumes/${resume.id}/file`} fileName={`${resume.name}.pdf`} />
-            </div>
+            <ResumePreviewCard
+              resume={resume}
+              fileName={`${resume.name}.pdf`}
+              onReplace={upload}
+              onRemove={remove}
+              busy={uploading}
+              removeLabel="Take your resume out of the resume book?"
+              viewerProps={{ pagesClassName: "lg:h-[calc(100vh-19rem)] lg:overflow-y-auto" }}
+              className="min-h-[60vh] self-start"
+            />
           </div>
         ) : (
-          <div className="mx-auto max-w-2xl rounded-[30px] bg-paper p-6 sm:p-10">
-            <h2 className="font-display text-lg uppercase tracking-[0.08em]">Add your resume</h2>
-            <p className="mb-6 mt-2 text-muted">
-              Brothers and pledges can find it in the resume book. We pull your major, graduation year, experience, and skills from the PDF, and you can fix anything after.
-            </p>
-            <ResumeDropzone onFile={upload} busy={uploading} title="Upload your resume" />
+          <div className="mx-auto max-w-2xl space-y-6">
+            {settingsCard}
+            <div className="rounded-[30px] bg-paper p-6 sm:p-10">
+              <h2 className="font-display text-lg uppercase tracking-[0.08em]">Add your resume</h2>
+              <p className="mb-6 mt-2 text-muted">
+                Brothers and pledges can find it in the resume book. We pull your major, graduation year, experience, and skills from the PDF, and you can fix anything after.
+              </p>
+              <ResumeDropzone onFile={upload} busy={uploading} title="Upload your resume" />
+            </div>
           </div>
         )}
       </section>
 
-      <Modal open={confirming} onClose={() => !removing && setConfirming(false)} title="Remove resume">
-        <div className="space-y-5 p-6">
-          <p className="text-ink-soft">Take your resume out of the resume book? You can upload a new one any time.</p>
-          <div className="flex justify-end gap-3">
-            <Button size="sm" variant="outline" onClick={() => setConfirming(false)} disabled={removing}>
-              Cancel
-            </Button>
-            <Button size="sm" variant="danger" onClick={remove} disabled={removing}>
-              {removing ? "Removing..." : "Remove"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </>
   );
 }

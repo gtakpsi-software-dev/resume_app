@@ -5,15 +5,22 @@ import { usersAPI } from "@/lib/api";
 import Button from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
+import { currentPledgeClass } from "@/lib/pledgeClass";
+import PledgeClassSelect from "./PledgeClassSelect";
 
-const empty = { firstName: "", lastName: "", email: "", role: "pledge" };
+const blank = () => ({ firstName: "", lastName: "", email: "", role: "pledge", pledgeClass: currentPledgeClass() });
 
 export default function AddPerson({ onDone, onCancel }) {
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const changeRole = (e) => {
+    const role = e.target.value;
+    setForm((prev) => ({ ...prev, role, pledgeClass: role === "pledge" && !prev.pledgeClass ? currentPledgeClass() : prev.pledgeClass }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,12 +52,23 @@ export default function AddPerson({ onDone, onCancel }) {
         <Label htmlFor="personEmail">Email</Label>
         <Input id="personEmail" type="email" required value={form.email} onChange={update("email")} placeholder="name@gatech.edu" />
       </div>
-      <div>
-        <Label htmlFor="personRole">Role</Label>
-        <Select id="personRole" value={form.role} onChange={update("role")}>
-          <option value="pledge">Pledge</option>
-          <option value="brother">Brother</option>
-        </Select>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="personRole">Role</Label>
+          <Select id="personRole" value={form.role} onChange={changeRole}>
+            <option value="pledge">Pledge</option>
+            <option value="brother">Brother</option>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="personPc">Pledge class</Label>
+          <PledgeClassSelect
+            id="personPc"
+            value={form.pledgeClass}
+            placeholder="Not set"
+            onChange={(pledgeClass) => setForm((prev) => ({ ...prev, pledgeClass }))}
+          />
+        </div>
       </div>
       <div className="flex justify-end gap-3 border-t border-line pt-5">
         <Button variant="outline" size="sm" onClick={onCancel} disabled={saving}>Cancel</Button>

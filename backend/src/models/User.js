@@ -42,6 +42,25 @@ const userSchema = new mongoose.Schema({
   tokenVersion: {
     type: Number,
     default: 0
+  },
+  pledgeClass: {
+    type: new mongoose.Schema({
+      term: { type: String, enum: ['Spring', 'Fall'], required: true },
+      year: { type: Number, required: true }
+    }, { _id: false }),
+    default: undefined
+  },
+  graduation: {
+    type: new mongoose.Schema({
+      term: { type: String, enum: ['Spring', 'Fall'], required: true },
+      year: { type: Number, required: true }
+    }, { _id: false }),
+    default: undefined
+  },
+  photo: {
+    fileId: mongoose.Schema.Types.ObjectId,
+    contentType: String,
+    updatedAt: Date
   }
 }, {
   timestamps: true
@@ -67,6 +86,8 @@ userSchema.methods.toJSON = function() {
   delete obj.password;
   return obj;
 };
+
+userSchema.index({ 'photo.fileId': 1 }, { sparse: true });
 
 const User = mongoose.model('User', userSchema);
 

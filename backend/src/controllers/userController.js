@@ -1,7 +1,10 @@
 const mongoose = require('mongoose');
-const { User } = require('../models');
+const { User, Resume } = require('../models');
 const { ROLES } = require('../models/User');
 const { parseRoster, clean, EMAIL } = require('../utils/roster');
+const { photoUrl } = require('../utils/photoUrl');
+const { cleanGraduation, presentGraduation } = require('../utils/graduation');
+const { cleanPledgeClass, currentPledgeClass, pledgeClassLabel, samePledgeClass } = require('../utils/pledgeClass');
 
 const MAX_BULK = 500;
 const DUPLICATE_KEY = 11000;
@@ -9,7 +12,7 @@ const DUPLICATE_KEY = 11000;
 const onlyDuplicates = (error) =>
   error.code === DUPLICATE_KEY || (error.writeErrors?.length > 0 && error.writeErrors.every((e) => e.code === DUPLICATE_KEY));
 
-const present = (user) => ({
+const present = (user, resume) => ({
   id: user._id,
   firstName: user.firstName,
   lastName: user.lastName,
@@ -18,6 +21,10 @@ const present = (user) => ({
   alumniEditor: Boolean(user.alumniEditor),
   isActive: user.isActive,
   registered: Boolean(user.password),
+  pledgeClass: user.pledgeClass?.term ? { term: user.pledgeClass.term, year: user.pledgeClass.year } : null,
+  graduation: presentGraduation(user.graduation),
+  resume: resume ? { id: resume._id, updatedAt: resume.updatedAt, listed: resume.listed !== false } : null,
+  photoUrl: photoUrl(user),
   createdAt: user.createdAt,
 });
 
@@ -26,7 +33,11 @@ const brief = (user) => ({ id: user._id, name: `${user.firstName} ${user.lastNam
 const listUsers = async (req, res) => {
   try {
     const users = await User.find().sort({ lastName: 1, firstName: 1 }).lean();
-    res.status(200).json({ error: false, data: users.map(present) });
+    const resumes = await Resume.find({ owner: { $in: users.map((u) => u._id) }, isActive: true })
+      .select('owner updatedAt listed')
+      .lean();
+    const byOwner = new Map(resumes.map((r) => [String(r.owner), r]));
+    res.status(200).json({ error: false, data: users.map((user) => present(user, byOwner.get(String(user._id)))) });
   } catch (error) {
     console.error('List users error:', error);
     res.status(500).json({ error: true, message: 'Error loading people.' });
@@ -46,9 +57,14 @@ const addUser = async (req, res) => {
     if (role === 'admin') {
       return res.status(400).json({ error: true, message: 'Add them as a brother, then make them an admin once they sign up.' });
     }
+    const pc =
+      req.body.pledgeClass === undefined
+        ? { value: role === 'pledge' ? currentPledgeClass() : null }
+        : cleanPledgeClass(req.body.pledgeClass);
+    if (pc.problem) return res.status(400).json({ error: true, message: pc.problem });
 
-    const user = await User.create({ email, firstName, lastName, role });
-    res.status(201).json({ error: false, data: present(user) });
+    const user = await User.create({ email, firstName, lastName, role, ...(pc.value && { pledgeClass: pc.value }) });
+    res.status(201).json({ error: false, data: present(user, null) });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ error: true, message: 'That email is already on the roster.' });
@@ -58,16 +74,26 @@ const addUser = async (req, res) => {
   }
 };
 
-const planImport = (people, existing, actorId) => {
+const withCurrentPledgeClass = (person, user, current) =>
+  person.role === 'pledge' && user?.role !== 'admin' && !person.pledgeClass && !user?.pledgeClass?.term
+    ? { ...person, pledgeClass: current, pledgeClassAuto: true }
+    : person;
+
+const planImport = (rows, existing, actorId, current = currentPledgeClass()) => {
   const byEmail = new Map(existing.map((user) => [user.email, user]));
   const added = [];
   const updated = [];
   let unchanged = 0;
 
-  people.forEach((person) => {
-    const user = byEmail.get(person.email);
+  rows.forEach((row) => {
+    const user = byEmail.get(row.email);
+    const person = withCurrentPledgeClass(row, user, current);
     if (!user) return added.push(person);
-    if (user.role === 'admin') return unchanged++;
+    if (user.role === 'admin') {
+      if (!person.pledgeClass || samePledgeClass(user.pledgeClass, person.pledgeClass)) return unchanged++;
+      const set = { pledgeClass: person.pledgeClass };
+      return updated.push({ filter: { _id: user._id, role: 'admin' }, ...person, role: 'admin', set, changes: [`PC ${pledgeClassLabel(person.pledgeClass)}`] });
+    }
 
     const set = {};
     const changes = [];
@@ -78,6 +104,10 @@ const planImport = (people, existing, actorId) => {
     if (!user.isActive) {
       set.isActive = true;
       changes.push('access restored');
+    }
+    if (person.pledgeClass && !samePledgeClass(user.pledgeClass, person.pledgeClass)) {
+      set.pledgeClass = person.pledgeClass;
+      changes.push(`PC ${pledgeClassLabel(person.pledgeClass)}${person.pledgeClassAuto ? ' (current)' : ''}`);
     }
     if (!user.password && (user.firstName !== person.firstName || user.lastName !== person.lastName)) {
       set.firstName = person.firstName;
@@ -103,7 +133,7 @@ const importRoster = async (req, res) => {
     } catch (error) {
       return res.status(400).json({ error: true, message: `Couldn't read that roster: ${error.message}` });
     }
-    const { people, skipped } = parsed;
+    const { people, skipped, notes } = parsed;
     if (!people.length) {
       return res.status(400).json({ error: true, message: 'No rows with a name and email were found.', data: { skipped } });
     }
@@ -119,7 +149,7 @@ const importRoster = async (req, res) => {
     if (req.body.dryRun === false) {
       await User.bulkWrite(
         [
-          ...added.map((person) => ({ insertOne: { document: person } })),
+          ...added.map(({ pledgeClassAuto, ...person }) => ({ insertOne: { document: person } })),
           ...updated.map(({ filter, set }) => ({ updateOne: { filter, update: { $set: set } } })),
         ],
         { ordered: false }
@@ -136,6 +166,7 @@ const importRoster = async (req, res) => {
         updated: updated.map(({ filter, set, ...rest }) => ({ id: filter._id, ...rest })),
         unchanged,
         skipped,
+        notes,
         notListed: notListed.map(brief),
       },
     });
@@ -171,7 +202,15 @@ const updateUsers = async (req, res) => {
       if (typeof alumniEditor !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
       set.alumniEditor = alumniEditor;
     }
-    if (!Object.keys(set).length) return res.status(400).json({ error: true, message: 'Nothing to change.' });
+    const pc = req.body.pledgeClass === undefined ? {} : cleanPledgeClass(req.body.pledgeClass);
+    if (pc.problem) return res.status(400).json({ error: true, message: pc.problem });
+    if (pc.value) set.pledgeClass = pc.value;
+    const clearsPledgeClass = 'value' in pc && !pc.value;
+    const grad = req.body.graduation === undefined ? {} : cleanGraduation(req.body.graduation);
+    if (grad.problem) return res.status(400).json({ error: true, message: grad.problem });
+    if (grad.value) set.graduation = grad.value;
+    const clearsGraduation = 'value' in grad && !grad.value;
+    if (!Object.keys(set).length && !clearsPledgeClass && !clearsGraduation) return res.status(400).json({ error: true, message: 'Nothing to change.' });
 
     if (set.role === 'admin' && (await User.exists({ _id: { $in: ids }, password: { $exists: false } }))) {
       return res.status(400).json({ error: true, message: 'Only people who have signed up can be made admins.' });
@@ -187,8 +226,25 @@ const updateUsers = async (req, res) => {
 
     const result = await User.updateMany(
       { _id: { $in: ids } },
-      { $set: set, ...(set.isActive === false && { $inc: { tokenVersion: 1 } }) }
+      {
+        ...(Object.keys(set).length && { $set: set }),
+        ...((clearsPledgeClass || clearsGraduation) && {
+          $unset: { ...(clearsPledgeClass && { pledgeClass: 1 }), ...(clearsGraduation && { graduation: 1 }) },
+        }),
+        ...(set.isActive === false && { $inc: { tokenVersion: 1 } }),
+      }
     );
+
+    if (grad.value) {
+      await Resume.updateMany({ owner: { $in: ids }, isActive: true }, { $set: { graduationYear: String(grad.value.year) } });
+    }
+
+    if (set.role === 'pledge' && !('value' in pc)) {
+      await User.updateMany(
+        { _id: { $in: ids }, 'pledgeClass.term': { $exists: false } },
+        { $set: { pledgeClass: currentPledgeClass() } }
+      );
+    }
 
     if (admins.length && !(await User.exists({ role: 'admin', isActive: true }))) {
       await User.updateMany({ _id: { $in: admins.map((a) => a._id) } }, { $set: { role: 'admin', isActive: true } });

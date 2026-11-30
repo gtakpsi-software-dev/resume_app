@@ -70,17 +70,23 @@ Editors are admins plus anyone with the alumni editor permission.
 - `GET /users` – everyone on the roster
 - `POST /users` – add one person (firstName, lastName, email, role)
 - `POST /users/import` – read a pasted or uploaded roster (text, role, dryRun). With `dryRun: true` nothing is saved.
-- `PATCH /users` – change role, access or alumni editing for several people (ids, and role, isActive or alumniEditor)
+- `PATCH /users` – change role, access, alumni editing, pledge class or undergrad graduation for several people (ids, and role, isActive, alumniEditor, pledgeClass or graduation). Switching someone to pledge gives them the current PC if they have none.
+- `GET /users/crossover` – active pledges, with the current (or largest) PC preselected
+- `POST /users/crossover` – make the given pledges brothers (ids). Anyone no longer an active pledge is skipped.
+- `GET /users/graduate` – active brothers and admins with their undergrad graduation, what carries over to the alumni record, and any matching alumni record. Those finishing by the end of this semester are preselected.
+- `POST /users/graduate` – graduate the given people (ids, emailLinks). Each one gets an alumni record (created, or blanks filled on a match), then their account, resume, photo and codes are deleted. One failure doesn't stop the rest. Starts an update round for the group and, when emailLinks isn't false and Gmail and `APP_URL` are set, emails each graduate their personal link. Returns per-person results, the round and its one-time links.
+- `POST /users/:id/resume` – upload or replace that person's resume (multipart `file`, PDF). Works before they sign up.
+- `DELETE /users/:id/resume` – remove that person's resume and its file
 
 ### Resumes
 
-- `GET /resumes/search` – search with query params
+- `GET /resumes/search` – search with query params. `group=brothers` (default) or `group=pledges`. Brothers are resumes owned by active brothers and admins who haven't hidden theirs, plus unlinked older resumes whose class hasn't graduated; pledges are resumes owned by active pledges. Filters: `major`, `company`, `graduationYear`, `pledgeClass` (labels like `Fall '25`)
 - `GET /resumes/filters` – filter options
 - `GET /resumes/:id` – resume metadata
 - `GET /resumes/:id/file` – stream PDF (GridFS)
-- `POST /resumes` – upload (auth required)
-- `PUT /resumes/:id` – update (auth required)
-- `DELETE /resumes/:id` – soft delete (auth required)
-- `DELETE /resumes/all/delete` – admin only
+- `PUT /resumes/:id` – update (admin)
+- `DELETE /resumes/:id` – soft delete (admin)
+
+Members upload their own resume through `/profile/resume`; there is no bulk upload route. `PUT /profile` also takes `graduation` (undergrad semester, `Spring|Fall` plus year, from last year to six years out, or `null`), which updates the resume's year to match. A pledge class sent there is refused; admins set it.
 
 The chapter Gmail app password (`GMAIL_APP_PASSWORD`) is never committed; ask a lead.

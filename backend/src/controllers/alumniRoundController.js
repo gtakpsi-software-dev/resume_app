@@ -50,22 +50,9 @@ const listRounds = handle('Loading update rounds', async (req, res) => {
   res.status(200).json({ error: false, data: rounds.map((r) => presentRound(r, stats.get(String(r._id)))) });
 });
 
-const createRound = handle('Starting update round', async (req, res) => {
-  const label = typeof req.body.label === 'string' ? req.body.label.trim().slice(0, 80) : '';
-  const days = Number(req.body.days);
-  if (!label) return res.status(400).json({ error: true, message: 'Give the round a name, like "Spring 2027 check-in".' });
-  if (!ROUND_DAYS.includes(days)) return res.status(400).json({ error: true, message: 'Choose how long the links stay open.' });
-
-  const alumni = await Alumni.find({ archivedAt: null, status: { $ne: 'deceased' }, email: { $nin: [null, ''] } })
-    .select('firstName lastName email')
-    .sort({ lastName: 1, firstName: 1 })
-    .lean();
-  if (!alumni.length) return res.status(400).json({ error: true, message: 'No alumni in the directory have an email yet.' });
-
-  const who = await actor(req);
+const createRoundFor = async ({ alumni, label, days, who }) => {
   const expiresAt = new Date(Date.now() + days * DAY_MS);
   const minted = alumni.map((alum) => ({ alum, token: createToken() }));
-
   const round = await inTransaction(async (session) => {
     const [created] = await UpdateRound.create(
       [{ label, expiresAt, createdBy: who.by, createdByName: who.byName, linkCount: minted.length }],
@@ -85,13 +72,28 @@ const createRound = handle('Starting update round', async (req, res) => {
     );
     return created;
   });
+  return {
+    round,
+    links: minted.map(({ alum, token }) => ({ alumId: alum._id, firstName: alum.firstName, lastName: alum.lastName, email: alum.email, token })),
+  };
+};
 
+const createRound = handle('Starting update round', async (req, res) => {
+  const label = typeof req.body.label === 'string' ? req.body.label.trim().slice(0, 80) : '';
+  const days = Number(req.body.days);
+  if (!label) return res.status(400).json({ error: true, message: 'Give the round a name, like "Spring 2027 check-in".' });
+  if (!ROUND_DAYS.includes(days)) return res.status(400).json({ error: true, message: 'Choose how long the links stay open.' });
+
+  const alumni = await Alumni.find({ archivedAt: null, status: { $ne: 'deceased' }, email: { $nin: [null, ''] } })
+    .select('firstName lastName email')
+    .sort({ lastName: 1, firstName: 1 })
+    .lean();
+  if (!alumni.length) return res.status(400).json({ error: true, message: 'No alumni in the directory have an email yet.' });
+
+  const { round, links } = await createRoundFor({ alumni, label, days, who: await actor(req) });
   res.status(201).json({
     error: false,
-    data: {
-      round: presentRound(round),
-      links: minted.map(({ alum, token }) => ({ firstName: alum.firstName, lastName: alum.lastName, email: alum.email, token })),
-    },
+    data: { round: presentRound(round), links: links.map(({ alumId, ...link }) => link) },
   });
 });
 
@@ -111,4 +113,4 @@ const closeRound = handle('Closing update round', async (req, res) => {
   res.status(200).json({ error: false, data: presentRound(round) });
 });
 
-module.exports = { listRounds, createRound, closeRound };
+module.exports = { listRounds, createRound, closeRound, createRoundFor, presentRound };

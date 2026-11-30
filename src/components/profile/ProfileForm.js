@@ -7,7 +7,6 @@ import Notice from "@/components/ui/Notice";
 
 const FIELDS = [
   { key: "major", label: "Major" },
-  { key: "graduationYear", label: "Graduation year", placeholder: "2027", inputMode: "numeric" },
   { key: "email", label: "Contact email", hint: "Shown on your resume card", type: "email", autoComplete: "email" },
   { key: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
   { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/in/you" },

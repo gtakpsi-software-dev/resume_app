@@ -12,11 +12,7 @@ const routes = require('./routes');
 // Initialize express app
 const app = express();
 const PORT = process.env.PORT || 5000;
-const ORIGINS = [
-  'https://gtakpsi-resume-app.vercel.app',
-  'http://localhost:3000',
-  ...(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
-];
+const { ORIGINS } = require('./utils/origins');
 
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 

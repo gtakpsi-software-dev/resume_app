@@ -39,6 +39,23 @@ const profileUploadLimiter = rateLimit({
   message: { error: true, message: 'Too many uploads. Try again in an hour.' },
 });
 
+const photoUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user.id,
+  message: { error: true, message: 'Too many photo changes. Try again in an hour.' },
+});
+
+const photoViewLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 600,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: true, message: 'Too many requests. Wait a moment and try again.' },
+});
+
 const publicFormLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 60,
@@ -47,4 +64,23 @@ const publicFormLimiter = rateLimit({
   message: { error: true, message: 'Too many tries from this network. Try again in an hour.' },
 });
 
-module.exports = { authLimiter, searchLimiter, editLimiter, exportLimiter, publicFormLimiter, profileUploadLimiter };
+const memberUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 200,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user.id,
+  message: { error: true, message: 'Too many uploads. Try again in an hour.' },
+});
+
+module.exports = {
+  authLimiter,
+  searchLimiter,
+  editLimiter,
+  exportLimiter,
+  publicFormLimiter,
+  profileUploadLimiter,
+  memberUploadLimiter,
+  photoUploadLimiter,
+  photoViewLimiter,
+};

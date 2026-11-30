@@ -9,6 +9,8 @@ const normalizedBaseUrl = (() => {
   return `${trimmed}/api`;
 })();
 
+export const apiUrl = (path) => (path ? `${normalizedBaseUrl || '/api'}${path}` : null);
+
 const api = axios.create({
   baseURL: normalizedBaseUrl,
   headers: {
@@ -59,60 +61,47 @@ export const authAPI = {
   finishReset: (details) => api.post('/auth/password/finish', details),
 };
 
+const pdfForm = (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return formData;
+};
+
+const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
+
 export const usersAPI = {
   list: () => api.get('/users'),
   add: (person) => api.post('/users', person),
   importRoster: (text, role, dryRun) => api.post('/users/import', { text, role, dryRun }),
   update: (ids, changes) => api.patch('/users', { ids, ...changes }),
+  uploadResume: (id, file) => api.post(`/users/${id}/resume`, pdfForm(file), multipart),
+  deleteResume: (id) => api.delete(`/users/${id}/resume`),
+  removePhoto: (id) => api.delete(`/users/${id}/photo`),
+  crossoverPreview: () => api.get('/users/crossover'),
+  crossOver: (ids) => api.post('/users/crossover', { ids }),
+  graduatePreview: () => api.get('/users/graduate'),
+  graduate: (ids, emailLinks) => api.post('/users/graduate', { ids, emailLinks }),
 };
 
 export const resumeAPI = {
-  upload: (formData) => api.post('/resumes', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  }),
   search: (params, config) => api.get('/resumes/search', { params, ...config }),
   getById: (id) => api.get(`/resumes/${id}`),
-  create: (resumeData, file) => {
-    const formData = new FormData();
-
-    if (resumeData) {
-      Object.keys(resumeData).forEach(key => {
-        if (resumeData[key]) {
-          formData.append(key, resumeData[key]);
-        }
-      });
-    }
-
-    formData.append('file', file);
-
-    return api.post('/resumes', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-  },
-  update: (id, resumeData) =>
-    api.put(`/resumes/${id}`, resumeData),
-  delete: (id) =>
-    api.delete(`/resumes/${id}`),
-  deleteAll: () =>
-    api.delete('/resumes/all/delete'),
-  backfillContacts: () =>
-    api.post('/resumes/backfill/contacts'),
+  update: (id, resumeData) => api.put(`/resumes/${id}`, resumeData),
+  delete: (id) => api.delete(`/resumes/${id}`),
   setOwner: (id, userId) => api.put(`/resumes/${id}/owner`, { userId }),
 };
 
 export const profileAPI = {
   get: () => api.get('/profile'),
   update: (details) => api.put('/profile', details),
-  uploadResume: (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    return api.post('/profile/resume', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-  },
+  uploadResume: (file) => api.post('/profile/resume', pdfForm(file), multipart),
   deleteResume: () => api.delete('/profile/resume'),
+  uploadPhoto: (blob) => {
+    const formData = new FormData();
+    formData.append('photo', blob, 'photo.jpg');
+    return api.put('/profile/photo', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  removePhoto: () => api.delete('/profile/photo'),
 };
 
 export const alumniAPI = {

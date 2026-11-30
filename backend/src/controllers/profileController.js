@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const { Resume, User } = require('../models');
 const { deleteFile } = require('../utils/gridfs');
 const { ingestPdf, isPdf } = require('../utils/resumeIngest');
+const { photoUrl } = require('../utils/photoUrl');
+const { cleanGraduation, presentGraduation } = require('../utils/graduation');
 
 const caseInsensitive = { locale: 'en', strength: 2 };
 const UNSPECIFIED = 'Unspecified';
@@ -25,6 +27,7 @@ const present = (resume) =>
     linkedin: resume.linkedin || '',
     companies: (resume.companies || []).map((c) => c.name).filter(Boolean),
     keywords: (resume.keywords || []).map((k) => k.name).filter(Boolean),
+    listed: resume.listed !== false,
     file: String(resume.fileId),
     updatedAt: resume.updatedAt,
   };
@@ -34,11 +37,15 @@ const account = (user) => ({
   lastName: user.lastName,
   email: user.email,
   role: user.role,
+  pledgeClass: user.pledgeClass?.term ? { term: user.pledgeClass.term, year: user.pledgeClass.year } : null,
+  graduation: presentGraduation(user.graduation),
+  photoUrl: photoUrl(user),
 });
 
 const fullName = (user) => `${user.firstName} ${user.lastName}`;
 
-const loadUser = (req) => User.findById(req.user.id).select('firstName lastName email role');
+const USER_FIELDS = 'firstName lastName email role photo pledgeClass graduation';
+const loadUser = (req) => User.findById(req.user.id).select(USER_FIELDS);
 
 const withTags = (query) => query.populate('companies', 'name').populate('keywords', 'name');
 
@@ -119,38 +126,71 @@ const getProfile = handle('Loading profile', async (req, res) => {
   res.status(200).json({ error: false, data: { user: account(user), resume: present(full) } });
 });
 
-const updateProfile = handle('Saving profile', async (req, res) => {
-  const user = await loadUser(req);
-  const resume = await findOwnResume(user);
-  if (!resume) return res.status(404).json({ error: true, message: 'Upload your resume first.' });
+const RESUME_KEYS = [...Object.keys(CHECKS), 'listed'];
+const touchesResume = (body) => RESUME_KEYS.some((key) => body[key] !== undefined);
 
-  const { values, problems } = cleanProfile(req.body, resume);
-  if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
+const cleanListed = (body, user) => {
+  if (body.listed === undefined) return {};
+  if (typeof body.listed !== 'boolean') return { problem: 'Choose whether to show your resume.' };
+  if (user.role === 'pledge' && !body.listed) return { problem: 'Pledge resumes always show on the Pledges page.' };
+  return { value: body.listed };
+};
 
-  const saved = await withTags(
+const saveResumeDetails = (resume, user, values) =>
+  withTags(
     Resume.findOneAndUpdate(
       { _id: resume._id, owner: user._id, isActive: true },
       { $set: { ...values, name: fullName(user) } },
       { new: true }
     )
   );
-  if (!saved) return res.status(409).json({ error: true, message: RACE });
-  res.status(200).json({ error: false, data: { user: account(user), resume: present(saved) } });
+
+const saveGraduation = (userId, graduation) =>
+  User.updateOne({ _id: userId }, graduation ? { $set: { graduation } } : { $unset: { graduation: 1 } });
+
+const updateProfile = handle('Saving profile', async (req, res) => {
+  const user = await loadUser(req);
+  const wantsResume = touchesResume(req.body);
+  const resume = await findOwnResume(user);
+  if (wantsResume && !resume) return res.status(404).json({ error: true, message: 'Upload your resume first.' });
+
+  const listed = cleanListed(req.body, user);
+  const details = wantsResume ? cleanProfile(req.body, resume) : { values: {}, problems: [] };
+  const lockedPc = req.body.pledgeClass !== undefined && 'Your pledge class is set by an admin.';
+  const grad = req.body.graduation === undefined ? {} : cleanGraduation(req.body.graduation);
+  const problems = [lockedPc, grad.problem, listed.problem, ...details.problems].filter(Boolean);
+  if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
+
+  const gradYear = grad.value ? { graduationYear: String(grad.value.year) } : {};
+  const resumeValues = { ...details.values, ...(resume && gradYear), ...('value' in listed && { listed: listed.value }) };
+  let saved = resume && (await withTags(Resume.findById(resume._id)));
+  if (Object.keys(resumeValues).length) {
+    saved = await saveResumeDetails(resume, user, resumeValues);
+    if (!saved) return res.status(409).json({ error: true, message: RACE });
+  }
+  if ('value' in grad) await saveGraduation(user._id, grad.value);
+  res.status(200).json({ error: false, data: { user: account(await loadUser(req)), resume: present(saved) } });
 });
 
 const blank = (value) => !value || value === UNSPECIFIED;
 
-const uploadOwnResume = handle('Uploading resume', async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: true, message: 'Choose a PDF to upload.' });
-  if (!isPdf(req.file.buffer)) return res.status(400).json({ error: true, message: "That file isn't a PDF." });
-
-  const user = await loadUser(req);
+const storeResume = async (user, file, actor) => {
   const existing = await findOwnResume(user);
-  const { fileId, parsed, companies, keywords, rawText, embedding } = await ingestPdf(req.file);
+  const { fileId, parsed, companies, keywords, rawText, embedding } = await ingestPdf(file);
   const discardUpload = () =>
     deleteFile(fileId).catch((error) => console.error('Could not remove unused resume file:', error));
-  const content = { fileId, companies, keywords, rawText, embedding, name: fullName(user), uploadedBy: String(user._id) };
+  const content = {
+    fileId,
+    companies,
+    keywords,
+    rawText,
+    embedding,
+    name: fullName(user),
+    uploadedBy: String(actor?.id ?? user._id),
+    ...(actor && { ownerSetByAdmin: true }),
+  };
 
+  const undergradYear = user.graduation?.year ? String(user.graduation.year) : null;
   let saved;
   try {
     if (existing) {
@@ -159,6 +199,7 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
           .filter((key) => blank(existing[key]) && !blank(parsed[key]))
           .map((key) => [key, parsed[key]])
       );
+      if (undergradYear) fill.graduationYear = undergradYear;
       saved = await Resume.findOneAndUpdate(
         { _id: existing._id, owner: user._id, isActive: true, fileId: existing.fileId },
         { $set: { ...content, ...fill } },
@@ -166,7 +207,7 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
       );
       if (!saved) {
         await discardUpload();
-        return res.status(409).json({ error: true, message: RACE });
+        return null;
       }
       await deleteFile(existing.fileId).catch((error) => console.error('Could not remove replaced resume file:', error));
     } else {
@@ -175,7 +216,7 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
           ...content,
           owner: user._id,
           major: parsed.major || UNSPECIFIED,
-          graduationYear: parsed.graduationYear || UNSPECIFIED,
+          graduationYear: undergradYear || parsed.graduationYear || UNSPECIFIED,
           email: parsed.email || '',
           phone: parsed.phone || '',
           linkedin: parsed.linkedin || '',
@@ -184,17 +225,60 @@ const uploadOwnResume = handle('Uploading resume', async (req, res) => {
     }
   } catch (error) {
     await discardUpload();
-    if (error.code === DUPLICATE_KEY) return res.status(409).json({ error: true, message: RACE });
+    if (error.code === DUPLICATE_KEY) return null;
     throw error;
   }
-  const full = await withTags(Resume.findById(saved._id));
-  res.status(existing ? 200 : 201).json({ error: false, data: { user: account(user), resume: present(full) } });
+  return { resume: await withTags(Resume.findById(saved._id)), created: !existing };
+};
+
+const removeResume = async (ownerId) => {
+  const resume = await Resume.findOneAndDelete({ owner: ownerId, isActive: true });
+  if (resume) await deleteFile(resume.fileId).catch((error) => console.error('Could not remove deleted resume file:', error));
+  return Boolean(resume);
+};
+
+const fileProblem = (file) => {
+  if (!file) return 'Choose a PDF to upload.';
+  if (!isPdf(file.buffer)) return "That file isn't a PDF.";
+  return null;
+};
+
+const uploadOwnResume = handle('Uploading resume', async (req, res) => {
+  const problem = fileProblem(req.file);
+  if (problem) return res.status(400).json({ error: true, message: problem });
+
+  const user = await loadUser(req);
+  const stored = await storeResume(user, req.file);
+  if (!stored) return res.status(409).json({ error: true, message: RACE });
+  res.status(stored.created ? 201 : 200).json({ error: false, data: { user: account(user), resume: present(stored.resume) } });
 });
 
 const deleteOwnResume = handle('Removing resume', async (req, res) => {
-  const resume = await Resume.findOneAndDelete({ owner: req.user.id, isActive: true });
-  if (!resume) return res.status(404).json({ error: true, message: "You don't have a resume on file." });
-  await deleteFile(resume.fileId).catch((error) => console.error('Could not remove deleted resume file:', error));
+  if (!(await removeResume(req.user.id))) {
+    return res.status(404).json({ error: true, message: "You don't have a resume on file." });
+  }
+  res.status(200).json({ error: false });
+});
+
+const findMember = (id) => (mongoose.isObjectIdOrHexString(id) ? User.findOne({ _id: id, isActive: true }).select(USER_FIELDS) : null);
+
+const uploadMemberResume = handle('Uploading resume', async (req, res) => {
+  const problem = fileProblem(req.file);
+  if (problem) return res.status(400).json({ error: true, message: problem });
+
+  const user = await findMember(req.params.id);
+  if (!user) return res.status(404).json({ error: true, message: 'That member was not found.' });
+  const stored = await storeResume(user, req.file, req.user);
+  if (!stored) {
+    return res.status(409).json({ error: true, message: 'Their resume changed while this was uploading. Refresh and try again.' });
+  }
+  res.status(stored.created ? 201 : 200).json({ error: false, data: { resume: present(stored.resume) } });
+});
+
+const deleteMemberResume = handle('Removing resume', async (req, res) => {
+  if (!mongoose.isObjectIdOrHexString(req.params.id) || !(await removeResume(req.params.id))) {
+    return res.status(404).json({ error: true, message: "They don't have a resume on file." });
+  }
   res.status(200).json({ error: false });
 });
 
@@ -226,4 +310,12 @@ const setResumeOwner = handle('Linking resume', async (req, res) => {
   });
 });
 
-module.exports = { getProfile, updateProfile, uploadOwnResume, deleteOwnResume, setResumeOwner };
+module.exports = {
+  getProfile,
+  updateProfile,
+  uploadOwnResume,
+  deleteOwnResume,
+  uploadMemberResume,
+  deleteMemberResume,
+  setResumeOwner,
+};

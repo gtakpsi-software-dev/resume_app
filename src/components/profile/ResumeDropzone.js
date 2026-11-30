@@ -5,17 +5,22 @@ import { DocumentArrowUpIcon } from "@heroicons/react/24/outline";
 
 const MAX_MB = 10;
 
-export default function ResumeDropzone({ onFile, busy, title, compact = false }) {
+export const pdfProblem = (file) => {
+  if (file.type !== "application/pdf") return "That file isn't a PDF.";
+  if (file.size > MAX_MB * 1024 * 1024) return `PDFs can be up to ${MAX_MB} MB.`;
+  return "";
+};
+
+export default function ResumeDropzone({ onFile, busy, title, busyTitle = "Reading your resume...", compact = false }) {
   const [dragging, setDragging] = useState(false);
   const [problem, setProblem] = useState("");
 
   const pick = (files) => {
     const file = files?.[0];
     if (!file) return;
-    if (file.type !== "application/pdf") return setProblem("That file isn't a PDF.");
-    if (file.size > MAX_MB * 1024 * 1024) return setProblem(`PDFs can be up to ${MAX_MB} MB.`);
-    setProblem("");
-    onFile(file);
+    const issue = pdfProblem(file);
+    setProblem(issue);
+    if (!issue) onFile(file);
   };
 
   return (
@@ -37,7 +42,7 @@ export default function ResumeDropzone({ onFile, busy, title, compact = false })
         } ${dragging ? "border-ink bg-mist" : "border-line hover:border-ink-soft"} ${busy ? "pointer-events-none opacity-50" : ""}`}
       >
         <DocumentArrowUpIcon className={compact ? "h-7 w-7 text-muted" : "h-10 w-10 text-muted"} />
-        <span className="mt-3 font-display uppercase tracking-[0.12em]">{busy ? "Reading your resume..." : title}</span>
+        <span className="mt-3 font-display uppercase tracking-[0.12em]">{busy ? busyTitle : title}</span>
         <span className="mt-1 text-sm text-muted">Drop a PDF here or click to choose one. Up to {MAX_MB} MB.</span>
         <input
           id="resumeFile"

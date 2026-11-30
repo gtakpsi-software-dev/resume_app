@@ -1,4 +1,5 @@
 const { parse } = require('csv-parse/sync');
+const { parsePledgeClass } = require('./pledgeClass');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLE_WORDS = [
@@ -7,6 +8,7 @@ const ROLE_WORDS = [
 ];
 const NEGATED = /\b(not|non|former|inactive|ex|uninitiated|alum|alumn[aiu]s?)\b/i;
 const HEADERS = {
+  pledgeClass: /^\s*(pc|pledge\s*(class|semester|term))\s*$/i,
   email: /e-?mail/i,
   firstName: /first/i,
   lastName: /last|surname/i,
@@ -36,16 +38,17 @@ const headerColumns = (row) => {
 const fromHeader = (row, columns) => {
   const at = (key) => (columns[key] === undefined ? '' : clean(row[columns[key]]));
   const [first, last] = at('firstName') || at('lastName') ? [at('firstName'), at('lastName')] : splitName(at('name'));
-  return { email: at('email'), firstName: first, lastName: last, roleText: at('role') };
+  return { email: at('email'), firstName: first, lastName: last, roleText: at('role'), pcText: at('pledgeClass') };
 };
 
 const fromCells = (row) => {
   const cells = row.map(clean).filter(Boolean);
   const email = cells.find((cell) => cell.includes('@')) || '';
   const roleText = cells.find((cell) => cell !== email && (roleFrom(cell) || NEGATED.test(cell))) || '';
-  const names = cells.filter((cell) => cell !== email && cell !== roleText);
+  const pcText = cells.find((cell) => cell !== email && cell !== roleText && parsePledgeClass(cell)) || '';
+  const names = cells.filter((cell) => cell !== email && cell !== roleText && cell !== pcText);
   const [first, last] = names.length > 1 ? names : splitName(names[0]);
-  return { email, firstName: first, lastName: last, roleText };
+  return { email, firstName: first, lastName: last, roleText, pcText };
 };
 
 const parseRoster = (text, defaultRole) => {
@@ -62,11 +65,12 @@ const parseRoster = (text, defaultRole) => {
 
   const people = [];
   const skipped = [];
+  const notes = [];
   const seen = new Set();
 
   body.forEach((row, index) => {
     const line = index + offset;
-    const { email, firstName, lastName, roleText } = columns ? fromHeader(row, columns) : fromCells(row);
+    const { email, firstName, lastName, roleText, pcText } = columns ? fromHeader(row, columns) : fromCells(row);
     const normalized = email.toLowerCase();
 
     if (!EMAIL.test(normalized)) return skipped.push({ line, reason: 'No valid email' });
@@ -75,10 +79,12 @@ const parseRoster = (text, defaultRole) => {
     if (NEGATED.test(roleText)) return skipped.push({ line, email: normalized, reason: 'Not an active member' });
 
     seen.add(normalized);
-    people.push({ email: normalized, firstName, lastName, role: roleFrom(roleText) || defaultRole });
+    const pledgeClass = parsePledgeClass(pcText);
+    if (pledgeClass === undefined) notes.push({ line, email: normalized, reason: `Couldn't read pledge class "${pcText}", left blank` });
+    people.push({ email: normalized, firstName, lastName, role: roleFrom(roleText) || defaultRole, ...(pledgeClass && { pledgeClass }) });
   });
 
-  return { people, skipped };
+  return { people, skipped, notes };
 };
 
 module.exports = { parseRoster, clean, EMAIL };
