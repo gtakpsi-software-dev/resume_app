@@ -149,7 +149,7 @@ export default function ResumeCard({ resume, onDelete }) {
           </div>
 
           {signedPdfUrl ? (
-            <PdfViewer pdfUrl={signedPdfUrl} fileName={`${name}.pdf`} />
+            <PdfViewer pdfUrl={`/resumes/${id}/file`} fileName={`${name}.pdf`} />
           ) : (
             <Notice>No PDF on file for this resume.</Notice>
           )}

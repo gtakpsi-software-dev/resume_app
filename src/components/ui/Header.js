@@ -24,8 +24,8 @@ export default function Header() {
   ];
 
   const handleSignOut = async () => {
-    if (isAdmin) logout();
-    else await signOut();
+    logout();
+    await signOut();
     router.push("/");
   };
 

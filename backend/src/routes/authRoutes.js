@@ -1,5 +1,4 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
 const { 
   adminLogin, 
   memberRegister, 
@@ -7,16 +6,9 @@ const {
   getCurrentUser 
 } = require('../controllers/authController');
 const { authenticate } = require('../middleware/auth');
+const { authLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: true, message: 'Too many attempts. Try again in a few minutes.' },
-});
 
 router.post('/admin/login', authLimiter, adminLogin);
 router.post('/register', authLimiter, memberRegister);

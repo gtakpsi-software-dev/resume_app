@@ -2,19 +2,7 @@
 
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authAPI } from './api';
-
-const setCookie = (name, value, days = 7) => {
-  if (typeof window === 'undefined') return;
-  
-  const expires = new Date();
-  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
-  document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
-};
-
-const removeCookie = (name) => {
-  if (typeof window === 'undefined') return;
-  document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-};
+import { setAdminSession } from './adminSession';
 
 const AuthContext = createContext({
   user: null,
@@ -46,7 +34,7 @@ export function AuthProvider({ children }) {
         }
       } catch (error) {
         localStorage.removeItem('token');
-        removeCookie('token');
+        setAdminSession(false);
       } finally {
         setIsLoading(false);
       }
@@ -66,7 +54,7 @@ export function AuthProvider({ children }) {
       }
       
       localStorage.setItem('token', userData.token);
-      setCookie('token', userData.token);
+      setAdminSession(true);
       
       setUser(userData); 
       
@@ -80,7 +68,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    removeCookie('token');
+    setAdminSession(false);
     localStorage.removeItem('token');
 
     setUser(null);

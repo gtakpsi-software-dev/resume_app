@@ -18,8 +18,8 @@ const count = (alumni, pick) => alumni.filter(pick).length;
 
 const run = async () => {
   const [file, flag] = process.argv.slice(2);
-  if (!file) throw new Error('Usage: npm run alumni:import -- <file.csv> [--dry-run]');
-  const dryRun = flag === '--dry-run';
+  if (!file) throw new Error('Usage: npm run alumni:import -- <file.csv> [--write]');
+  const write = flag === '--write';
 
   const rows = parse(fs.readFileSync(file), { columns: true, bom: true, skip_empty_lines: true, trim: true });
   const missing = EXPECTED.filter((h) => !(h in (rows[0] || {})));
@@ -46,9 +46,13 @@ const run = async () => {
   console.log(`With industry: ${count(alumni, (a) => a.industry)}, major: ${count(alumni, (a) => a.major)}, location: ${count(alumni, (a) => a.region)}`);
   console.log(`Possible duplicate names: ${count(alumni, (a) => a.possibleDuplicate)}`);
 
-  if (dryRun) return;
+  if (!write) {
+    console.log('Dry run only. Re-run with --write to save to the database.');
+    return;
+  }
 
-  await connectDB();
+  const conn = await connectDB();
+  console.log(`Writing to ${conn.connection.host}/${conn.connection.name}`);
   const result = await Alumni.bulkWrite(
     [...unique.values()].map((a) => ({
       updateOne: { filter: { importKey: a.importKey }, update: { $set: a }, upsert: true },

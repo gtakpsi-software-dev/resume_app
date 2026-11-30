@@ -1,4 +1,27 @@
+const mongoose = require('mongoose');
 const Experience = require('../models/Experience');
+
+const httpsUrl = (value, host) => {
+  if (!value) return true;
+  try {
+    const url = new URL(String(value));
+    return url.protocol === 'https:' && (!host || url.hostname === host || url.hostname.endsWith(`.${host}`));
+  } catch {
+    return false;
+  }
+};
+
+const linkProblem = ({ companyLogo, contactLinkedIn, contactEmail }) => {
+  if (!httpsUrl(companyLogo)) return 'Logo URL must start with https://.';
+  if (!httpsUrl(contactLinkedIn, 'linkedin.com')) return 'LinkedIn must be a https://linkedin.com link.';
+  if (contactEmail && !/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(String(contactEmail))) return 'Contact email is not valid.';
+  return null;
+};
+
+const present = (experience, userId) => {
+  const { bookmarkedBy = [], ...rest } = experience.toObject ? experience.toObject() : experience;
+  return { ...rest, bookmarked: bookmarkedBy.some((id) => String(id) === String(userId)) };
+};
 
 // Create a new experience (interview, internship, or research)
 const createExperience = async (req, res) => {
@@ -36,6 +59,11 @@ const createExperience = async (req, res) => {
       });
     }
 
+    const problem = linkProblem({ companyLogo, contactLinkedIn, contactEmail });
+    if (problem) {
+      return res.status(400).json({ error: true, message: problem });
+    }
+
     const experience = new Experience({
       user: userId,
       type,
@@ -60,7 +88,7 @@ const createExperience = async (req, res) => {
     res.status(201).json({
       error: false,
       message: 'Experience added successfully.',
-      data: experience,
+      data: present(experience, userId),
     });
   } catch (error) {
     console.error('Create experience error:', error);
@@ -82,7 +110,7 @@ const getMyExperiences = async (req, res) => {
 
     res.status(200).json({
       error: false,
-      data: experiences,
+      data: experiences.map((e) => present(e, userId)),
     });
   } catch (error) {
     console.error('Get experiences error:', error);
@@ -98,12 +126,12 @@ const getAllExperiences = async (req, res) => {
   try {
     const experiences = await Experience.find()
       .sort({ createdAt: -1, startDate: -1 })
-      .populate('user', 'firstName lastName email')
+      .populate('user', 'firstName lastName')
       .lean();
 
     res.status(200).json({
       error: false,
-      data: experiences,
+      data: experiences.map((e) => present(e, req.user.id)),
     });
   } catch (error) {
     console.error('Get all experiences error:', error);
@@ -137,12 +165,17 @@ const updateExperience = async (req, res) => {
     } = req.body;
     const userId = req.user.id;
 
-    const experience = await Experience.findOne({ _id: id, user: userId });
+    const experience = mongoose.isValidObjectId(id) ? await Experience.findOne({ _id: id, user: userId }) : null;
     if (!experience) {
       return res.status(404).json({
         error: true,
         message: 'Experience not found.',
       });
+    }
+
+    const problem = linkProblem({ companyLogo, contactLinkedIn, contactEmail });
+    if (problem) {
+      return res.status(400).json({ error: true, message: problem });
     }
 
     if (type) experience.type = type;
@@ -166,7 +199,7 @@ const updateExperience = async (req, res) => {
     res.status(200).json({
       error: false,
       message: 'Experience updated successfully.',
-      data: experience,
+      data: present(experience, userId),
     });
   } catch (error) {
     console.error('Update experience error:', error);
@@ -183,32 +216,23 @@ const toggleBookmark = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.id;
 
-    const experience = await Experience.findById(id);
-    if (!experience) {
+    if (!mongoose.isValidObjectId(id) || !(await Experience.exists({ _id: id }))) {
       return res.status(404).json({
         error: true,
         message: 'Experience not found.',
       });
     }
 
-    const alreadyBookmarked = experience.bookmarkedBy?.some(
-      (u) => u.toString() === userId
+    const alreadyBookmarked = Boolean(await Experience.exists({ _id: id, bookmarkedBy: userId }));
+    await Experience.updateOne(
+      { _id: id },
+      alreadyBookmarked ? { $pull: { bookmarkedBy: userId } } : { $addToSet: { bookmarkedBy: userId } }
     );
-
-    if (alreadyBookmarked) {
-      experience.bookmarkedBy = experience.bookmarkedBy.filter(
-        (u) => u.toString() !== userId
-      );
-    } else {
-      experience.bookmarkedBy = [...(experience.bookmarkedBy || []), userId];
-    }
-
-    await experience.save();
 
     res.status(200).json({
       error: false,
       data: {
-        id: experience._id,
+        id,
         bookmarked: !alreadyBookmarked,
       },
     });
@@ -227,7 +251,7 @@ const deleteExperience = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.id;
 
-    const experience = await Experience.findOneAndDelete({ _id: id, user: userId });
+    const experience = mongoose.isValidObjectId(id) ? await Experience.findOneAndDelete({ _id: id, user: userId }) : null;
     if (!experience) {
       return res.status(404).json({
         error: true,

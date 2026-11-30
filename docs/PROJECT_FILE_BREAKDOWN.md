@@ -67,7 +67,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 
 | File | Purpose |
 |------|--------|
-| `package.json` | Backend deps (express, mongoose, bcrypt, jwt, multer, pdf-parse, etc.) and scripts: `start`, `dev`, `seed` |
+| `package.json` | Backend deps (express, mongoose, bcrypt, jwt, multer, pdf-parse, etc.) and scripts: `start`, `dev`, `backfill:contacts`, `embeddings:generate`, `alumni:import` |
 | `.env` | Backend env: `MONGODB_URI`, `JWT_SECRET`, etc. (not committed) |
 | `README.md` | Backend setup/run instructions |
 | `src/server.js` | Express app: CORS, JSON, routes at `/api`, health check, error handler; calls `connectDB()` then listens |
@@ -117,7 +117,6 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 
 | File | Purpose |
 |------|--------|
-| `seed.js` | Connects to DB via `connectDB()`, creates optional test member user |
 | `checkPdf.js` | Standalone PDF check script (e.g. for debugging parsing) |
 
 ---

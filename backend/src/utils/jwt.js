@@ -4,10 +4,8 @@ const jwt = require('jsonwebtoken');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 
 const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
-  throw new Error(
-    'JWT_SECRET is missing. Set it in backend/.env (see README). If you start the server from the repo root, the app now loads backend/.env explicitly.'
-  );
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET must be set in backend/.env and be at least 32 characters.');
 }
 
 // Generate a JWT token

@@ -54,9 +54,8 @@ MONGODB_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@gtakpsi-db.fuousxc.mongodb.net
 
 
 
-# JWT – use a long random string (e.g. from https://generate-secret.vercel.app/32)
-# Everyone on the team can use the same value so tokens work across dev machines
-JWT_SECRET=your_jwt_secret_here_ask_lead_for_team_value
+# JWT: at least 32 random characters (e.g. `openssl rand -hex 32`). Production must use its own secret, never a shared dev value.
+JWT_SECRET=your_jwt_secret_here_at_least_32_chars
 
 # Admin password and member sign-up access code. Ask a lead for the real values.
 ADMIN_PASSWORD=ask_lead
@@ -79,7 +78,7 @@ UPLOAD_LIMIT=10
 **Important:**
 
 - **MONGODB_URI** – Ask a project lead for the shared connection string (or create your own Atlas user and get a URI). Do not commit this file.
-- **JWT_SECRET** – Should be the same for everyone on the team (so tokens from one dev aren’t invalid on another). Get it from a lead or agree on one value.
+- **JWT_SECRET** – At least 32 characters; the server refuses to start otherwise. Production must have its own secret that no developer machine uses, since anyone with it can sign admin tokens.
 - **GEMINI_API_KEY** – Optional. Without it, resume uploads still work; parsing may be less accurate.
 
 ---
@@ -145,8 +144,8 @@ The alumni directory is loaded from the chapter's spreadsheet export. Ask a lead
 
 ```bash
 cd backend
-npm run alumni:import -- /path/to/alumni.csv --dry-run
 npm run alumni:import -- /path/to/alumni.csv
+npm run alumni:import -- /path/to/alumni.csv --write
 ```
 
 See [alumni-data-mapping.md](./alumni-data-mapping.md) for how each column is cleaned and who can see it.
@@ -179,6 +178,6 @@ See [alumni-data-mapping.md](./alumni-data-mapping.md) for how each column is cl
 | `MongoDB connection error` | Correct `MONGODB_URI`, network access (Atlas IP allowlist), and that the DB is running.                     |
 | `GEMINI_API_KEY not found` | Add `GEMINI_API_KEY` to `backend/.env` or leave it out (parsing will use fallbacks).                        |
 | Frontend can’t reach API   | Backend running on port 5000; `NEXT_PUBLIC_BACKEND_URL` is `http://localhost:5000/api` (no trailing slash). |
-| 401 on login               | `JWT_SECRET` in `backend/.env` matches what the server expects (same as other devs if sharing).             |
+| 401 on login               | `JWT_SECRET` in `backend/.env` is set, at least 32 characters, and unchanged since the token was issued.      |
 
 If something isn’t covered here, check **docs/** (e.g. PROJECT_FILE_BREAKDOWN.md, migration docs) or ask the team.

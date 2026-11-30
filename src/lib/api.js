@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { setAdminSession } from './adminSession';
 
 const rawBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '';
 const normalizedBaseUrl = (() => {
@@ -15,9 +16,14 @@ const api = axios.create({
   },
 });
 
+const isBackendRequest = (config) => {
+  const base = new URL(config.baseURL || '/', window.location.origin);
+  return new URL(config.url, base).origin === base.origin;
+};
+
 api.interceptors.request.use(
   (config) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isBackendRequest(config)) {
       const token = localStorage.getItem('token');
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -35,7 +41,7 @@ api.interceptors.response.use(
       if (!error.config.url?.startsWith('/auth/')) {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('token');
-          document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+          setAdminSession(false);
           window.location.href = '/auth/member-login';
         }
       }

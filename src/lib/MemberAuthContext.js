@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authAPI } from './api';
+import { setAdminSession } from './adminSession';
 
 const MemberAuthContext = createContext({
   user: null,
@@ -50,7 +51,8 @@ export function MemberAuthProvider({ children }) {
       
       if (response.data && response.data.data) {
         const { user: userData, token } = response.data.data;
-        
+        setAdminSession(false);
+
         if (userData.role === 'member') {
           localStorage.setItem('token', token);
           setUser(userData);
@@ -109,7 +111,7 @@ export function MemberAuthProvider({ children }) {
       setUser(null);
       document.documentElement.classList.remove('authenticated');
       
-      document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      setAdminSession(false);
     } catch (error) {
       console.error('Error signing out:', error);
     } finally {

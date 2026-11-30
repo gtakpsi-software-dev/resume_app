@@ -5,7 +5,6 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node src/scripts/seed.js",
     "backfill:contacts": "node src/scripts/backfillResumeContacts.js",
     "embeddings:generate": "node src/scripts/generateEmbeddings.js",
     "alumni:import": "node src/scripts/importAlumni.js",
@@ -18,12 +17,13 @@
   "dependencies": {
     "@google/generative-ai": "^0.24.0",
     "axios": "^1.15.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
-    "csv-parse": "^5.6.0",
+    "csv-parse": "^7.0.3",
     "dotenv": "^16.4.1",
     "express": "^4.18.2",
     "express-rate-limit": "^7.5.1",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.23.0",
     "morgan": "^1.10.0",
@@ -33,5 +33,8 @@
   },
   "devDependencies": {
     "nodemon": "^3.0.3"
+  },
+  "overrides": {
+    "qs": "^6.16.1"
   }
 }

@@ -9,6 +9,16 @@ import { Input, Label } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 
+const sameOriginPath = (value) => {
+  if (!value || typeof window === "undefined") return "/";
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+  } catch {
+    return "/";
+  }
+};
+
 function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,8 +28,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const { signIn, isAuthenticated } = useMemberAuth();
 
-  const requested = searchParams.get('from') || '';
-  const from = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
+  const from = sameOriginPath(searchParams.get("from"));
 
   useEffect(() => {
     if (isAuthenticated) {

@@ -10,7 +10,7 @@ The Spring 2026 export has 1,373 rows and 16 columns. Most rows are sparse: 556 
 |---|---|---|---|
 | First Name | `firstName` | Members | Trimmed. All-lowercase or all-caps names are title-cased. |
 | Last Name | `lastName` | Members | Same as first name. `name` is both joined. |
-| Industry | `industry`, `industryRaw` | Members (`industry` only) | 180 free-text values grouped into about 25 industries. "Deceased", "Passed away", or an obituary link sets `status: deceased` instead. "Retired" sets `status: retired`. "NA" and "Not listed" are dropped. |
+| Industry | `industry`, `industryRaw` | Members (`industry` only) | 180 free-text values grouped into about 25 industries. "Deceased", "Passed away", or an obituary link in any column sets `status: deceased`. "Retired" sets `status: retired`. "NA" and "Not listed" are dropped. |
 | Company/School Name | `company` | Members | Trimmed, otherwise as written. |
 | Current Position | `position` | Members | Trimmed. Shown as "Position at Company". |
 | Email Address | `email` | Restricted | Lowercased and kept only if it looks like an email. |
@@ -93,11 +93,11 @@ Sparse, name and pledge class only:
 
 ```bash
 cd backend
-npm run alumni:import -- /path/to/alumni.csv --dry-run
 npm run alumni:import -- /path/to/alumni.csv
+npm run alumni:import -- /path/to/alumni.csv --write
 ```
 
-The dry run prints counts only and writes nothing. The import is safe to run again: it updates existing alumni and adds new ones.
+Without `--write` the script prints counts only and writes nothing. With `--write` it prints which database it is writing to. The import is safe to run again: it updates existing alumni and adds new ones.
 
 ## Known data gaps
 

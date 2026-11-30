@@ -231,23 +231,22 @@ const formatTitleCase = (text) => {
     .join(' ');
 };
 
+const MAX_TEXT = 50000;
+
 const extractContactInfo = (text) => {
   if (!text || typeof text !== 'string') {
     return { email: '', phone: '', linkedin: '' };
   }
 
-  const normalizedText = text.replace(/\s+/g, ' ');
+  const normalizedText = text.slice(0, MAX_TEXT).replace(/\s+/g, ' ');
 
-  const emailMatch = normalizedText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  const emailMatch = normalizedText.match(/[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,253}\.[A-Z]{2,24}/i);
   const email = emailMatch ? emailMatch[0].trim() : '';
 
-  // Supports common US-style phone formats with optional country code.
   const phoneMatch = normalizedText.match(/(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/);
   const phone = phoneMatch ? phoneMatch[0].trim() : '';
 
-  const linkedinMatch = normalizedText.match(
-    /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9-_%]+\/?/i
-  );
+  const linkedinMatch = normalizedText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9-_%]{1,100}\/?/i);
   let linkedin = linkedinMatch ? linkedinMatch[0].trim() : '';
   if (linkedin && !/^https?:\/\//i.test(linkedin)) {
     linkedin = `https://${linkedin}`;
@@ -536,7 +535,7 @@ const parseResume = async (fileBuffer, name) => {
     }
 
     // Extract text from PDF
-    const text = await extractTextFromPdf(fileBuffer);
+    const text = (await extractTextFromPdf(fileBuffer)).slice(0, MAX_TEXT);
 
     // If text extraction returned error message (our fallback), create default response
     if (text.startsWith('Unable to parse PDF content:')) {
@@ -592,4 +591,4 @@ const parseResume = async (fileBuffer, name) => {
   }
 };
 
-module.exports = { parseResume };
+module.exports = { parseResume, extractContactInfo };
