@@ -1,11 +1,15 @@
-export const inputClass =
-  "w-full rounded-2xl border border-line bg-paper px-4 py-3 text-ink placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:opacity-60";
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
+
+const control =
+  "block w-full appearance-none rounded-2xl border border-line bg-paper bg-clip-padding text-base text-ink shadow-none transition-colors placeholder:text-muted/70 hover:border-muted/50 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10 disabled:cursor-not-allowed disabled:bg-mist disabled:opacity-70";
+
+export const inputClass = `${control} h-12 px-4`;
 
 export function Label({ htmlFor, children, hint }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between text-sm text-ink-soft">
-      <span>{children}</span>
-      {hint && <span className="text-xs text-muted">{hint}</span>}
+    <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between gap-3 text-sm text-ink-soft">
+      <span className="min-w-0">{children}</span>
+      {hint && <span className="shrink-0 text-xs text-muted">{hint}</span>}
     </label>
   );
 }
@@ -15,13 +19,30 @@ export function Input({ className = "", ...props }) {
 }
 
 export function Textarea({ className = "", ...props }) {
-  return <textarea className={`${inputClass} ${className}`} {...props} />;
+  return <textarea className={`${control} min-h-24 resize-y px-4 py-3 leading-relaxed ${className}`} {...props} />;
 }
 
 export function Select({ className = "", children, ...props }) {
   return (
-    <select className={`${inputClass} appearance-none ${className}`} {...props}>
-      {children}
-    </select>
+    <div className={`relative ${className}`}>
+      <select className={`${inputClass} truncate pr-11`} {...props}>
+        {children}
+      </select>
+      <ChevronDownIcon aria-hidden className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+    </div>
+  );
+}
+
+export function PillSelect({ className = "", children, ...props }) {
+  return (
+    <div className={`relative shrink-0 ${className}`}>
+      <select
+        className="appearance-none rounded-full border border-line bg-paper py-2 pl-4 pr-9 text-xs text-ink-soft shadow-none transition-colors hover:border-ink focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+        {...props}
+      >
+        {children}
+      </select>
+      <ChevronDownIcon aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+    </div>
   );
 }

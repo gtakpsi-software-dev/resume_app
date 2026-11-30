@@ -47,7 +47,6 @@ export default function ResumeOwner({ resumeId }) {
         value={owner}
         onChange={(e) => change(e.target.value)}
         disabled={!people || saving}
-        className="py-2 text-sm"
       >
         <option value="">{people ? "Not linked" : "Loading..."}</option>
         {(people || []).map((person) => (
