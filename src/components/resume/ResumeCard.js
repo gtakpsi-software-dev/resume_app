@@ -3,8 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, LinkIcon, PhoneIcon } from "@heroicons/react/24/outline";
-import { CheckIcon, StarIcon as StarSolid } from "@heroicons/react/24/solid";
-import { StarIcon } from "@heroicons/react/24/outline";
+import { CheckIcon } from "@heroicons/react/24/solid";
 import { useAuth } from "@/lib/AuthContext";
 import { resumeAPI } from "@/lib/api";
 import Button from "@/components/ui/Button";
@@ -13,6 +12,7 @@ import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 import Avatar from "@/components/ui/Avatar";
 import Tag from "@/components/ui/Tag";
+import { StarButton, StarCorner } from "@/components/ui/StarToggle";
 import ResumeOwner from "./ResumeOwner";
 
 const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: () => <Spinner /> });
@@ -32,6 +32,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
   const shownCompanies = companies.slice(0, 2);
   const linkedinUrl = safeUrl(linkedin);
   const footerAction = Boolean(logOneOnOne || star);
+  const footerRow = logOneOnOne ? "min-h-[3.375rem] items-center" : star ? "min-h-11 items-center" : "items-end";
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -50,11 +51,11 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
 
   return (
     <>
-      <div className="relative h-full">
+      <div className="group relative h-full">
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="group flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-gold hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
+          className="flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition group-hover:-translate-y-0.5 group-hover:border-gold group-hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
         >
           <div className="flex w-full items-start gap-4">
             <span className="relative shrink-0">
@@ -97,7 +98,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
           )}
 
           {footerAction && reasons.length > 0 && <p className="mt-4 truncate text-xs text-muted">{reasons.join(" · ")}</p>}
-          <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${footerAction ? "min-h-[3.375rem] items-center" : "items-end"}`}>
+          <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${footerRow}`}>
             <p className="truncate text-xs text-muted">{footerAction ? "" : reasons.join(" · ")}</p>
             <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
               View
@@ -110,22 +111,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             Log 1:1
           </Button>
         )}
-        {star && (
-          <button
-            type="button"
-            onClick={star.onToggle}
-            disabled={star.busy}
-            aria-pressed={star.starred}
-            aria-label={star.starred ? `Unstar ${name}` : `Star ${name}`}
-            title={star.starred ? "Starred: you'd like a 1:1 with them" : "Star brothers you'd like a 1:1 with"}
-            className={`absolute bottom-6 left-6 flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs uppercase tracking-[0.14em] transition-colors disabled:opacity-60 ${
-              star.starred ? "border-gold bg-gold-soft text-gold-deep" : "border-line bg-paper text-ink-soft hover:border-navy hover:text-ink"
-            }`}
-          >
-            {star.starred ? <StarSolid className="h-4 w-4 text-gold-bright" /> : <StarIcon className="h-4 w-4" />}
-            {star.starred ? "Starred" : "Star"}
-          </button>
-        )}
+        {star && <StarCorner star={star} name={name} className="bottom-6 left-3" />}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name} size="document">
@@ -140,6 +126,11 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
                   </p>
                 )}
                 {details.length > 0 && <p>{details.join(" · ")}</p>}
+                {star && (
+                  <div className="-ml-3 mt-1">
+                    <StarButton star={star} name={name} />
+                  </div>
+                )}
               </div>
             </div>
 

@@ -138,6 +138,12 @@ export const dashboardAPI = {
   home: () => api.get('/dashboard'),
 };
 
+export const starAPI = {
+  list: (kind) => api.get('/stars', { params: { kind } }),
+  add: (kind, id) => api.put(`/stars/${kind}/${id}`),
+  remove: (kind, id) => api.delete(`/stars/${kind}/${id}`),
+};
+
 export const feedbackAPI = {
   pledges: () => api.get('/feedback/pledges'),
   currentWeek: () => api.get('/feedback/week'),
@@ -147,9 +153,6 @@ export const feedbackAPI = {
   remove: (id) => api.delete(`/feedback/${id}`),
   me: () => api.get('/feedback/me'),
   met: () => api.get('/feedback/met'),
-  stars: () => api.get('/feedback/stars'),
-  star: (brotherId) => api.put(`/feedback/stars/${brotherId}`),
-  unstar: (brotherId) => api.delete(`/feedback/stars/${brotherId}`),
   terms: () => api.get('/feedback/terms'),
   createTerm: (term) => api.post('/feedback/terms', term),
   updateTerm: (id, term) => api.put(`/feedback/terms/${id}`, term),

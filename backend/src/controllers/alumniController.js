@@ -1,4 +1,4 @@
-const { Alumni, AlumniSubmission } = require('../models');
+const { Alumni, AlumniSubmission, Star } = require('../models');
 const { INDUSTRIES } = require('../utils/alumniNormalize');
 const { parseQuery, searchFields, rankAlumni, classLabel } = require('../utils/alumniSearch');
 const { queryEmbedding } = require('../utils/alumniEmbedding');
@@ -94,7 +94,11 @@ const listAlumni = async (req, res) => {
     };
     const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
 
-    const visible = (await loadDirectory()).filter((e) => e.archived === archived && (canEdit || !e.deceased));
+    const starred = new Set((await Star.distinct('target', { user: req.user.id, kind: 'alum' })).map(String));
+    const starredOnly = req.query.starred === '1';
+    const visible = (await loadDirectory()).filter(
+      (e) => e.archived === archived && (canEdit || !e.deceased) && (!starredOnly || starred.has(e.view.id))
+    );
     const searching = terms.length > 0;
     const ranking = searching && rankAlumni(visible, terms, await queryEmbedding(q));
     const matched = visible
@@ -128,9 +132,12 @@ const listAlumni = async (req, res) => {
 
     const limit = intParam(req.query.limit, PAGE_SIZE, MAX_PAGE_SIZE) || PAGE_SIZE;
     const offset = intParam(req.query.offset, 0, Number.MAX_SAFE_INTEGER);
-    const results = matched.filter((m) => passes(m)).sort(sorters[sort]);
+    const starredFirst = (a, b) => Number(starred.has(b.view.id)) - Number(starred.has(a.view.id));
+    const order = sort === 'relevance' ? sorters.relevance : (a, b) => starredFirst(a, b) || sorters[sort](a, b);
+    const results = matched.filter((m) => passes(m)).sort(order);
     const data = results.slice(offset, offset + limit).map(({ entry, view }) => ({
       ...view,
+      starred: starred.has(view.id),
       ...(searching && { reasons: ranking.reasons.get(view.id) || [] }),
       ...(canSeeContact && entry.contact),
       ...(canEdit && entry.editorOnly),

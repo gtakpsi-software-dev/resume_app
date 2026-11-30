@@ -4,7 +4,6 @@ const { editLimiter } = require('../middleware/rateLimit');
 const feedback = require('../controllers/feedbackController');
 const plan = require('../controllers/feedbackPlanController');
 const board = require('../controllers/feedbackDashboardController');
-const stars = require('../controllers/feedbackStarController');
 
 const router = express.Router();
 
@@ -15,9 +14,6 @@ router.use(authenticate, limitChanges);
 router.get('/rubric', feedback.rubric);
 router.get('/me', feedback.myProgress);
 router.get('/met', feedback.metList);
-router.get('/stars', stars.listStars);
-router.put('/stars/:brotherId', stars.addStar);
-router.delete('/stars/:brotherId', stars.removeStar);
 
 router.get('/pledges', isBrother, feedback.listPledges);
 router.get('/pledges/:id', canPledgeEd, board.pledgeDetail);

@@ -4,11 +4,13 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { alumniAPI } from "@/lib/api";
+import useStars from "@/lib/useStars";
 import AlumniEditor from "@/components/alumni/AlumniEditor";
 import Modal from "@/components/ui/Modal";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlumniCard from "@/components/alumni/AlumniCard";
 import FilterMenu from "@/components/search/FilterMenu";
+import { StarredFilter } from "@/components/ui/StarToggle";
 import Button from "@/components/ui/Button";
 import { PillSelect } from "@/components/ui/Field";
 import EmptyState from "@/components/ui/EmptyState";
@@ -32,6 +34,7 @@ function AlumniPage() {
   const q = params.get("q") || "";
   const sort = params.get("sort") || "";
   const archived = params.get("view") === "archived";
+  const starredOnly = params.get("starred") === "1";
   const selected = useMemo(
     () => Object.fromEntries(FILTERS.map(({ key }) => [key, params.get(key)?.split(",").filter(Boolean) || []])),
     [params]
@@ -52,6 +55,7 @@ function AlumniPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [pendingUpdates, setPendingUpdates] = useState(0);
+  const { starFor, error: starError } = useStars("alum", true);
 
   const update = (changes) => {
     setNotice(null);
@@ -137,7 +141,8 @@ function AlumniPage() {
   };
 
   const active = FILTERS.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
-  const clearAll = () => update({ industry: "", location: "", decade: "" });
+  const hasFilters = active.length > 0 || starredOnly;
+  const clearAll = () => update({ industry: "", location: "", decade: "", starred: "" });
 
   return (
     <>
@@ -190,6 +195,7 @@ function AlumniPage() {
               onChange={(values) => update({ [key]: values })}
             />
           ))}
+          <StarredFilter on={starredOnly} onToggle={() => update({ starred: starredOnly ? "" : "1" })} />
           {canEdit && (
             <button
               type="button"
@@ -216,6 +222,7 @@ function AlumniPage() {
 
       <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
         {notice && <Notice tone={notice.tone} className="mb-5">{notice.text}</Notice>}
+        {starError && <Notice tone="error" className="mb-5">{starError}</Notice>}
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
@@ -234,7 +241,7 @@ function AlumniPage() {
               <XMarkIcon className="h-3.5 w-3.5" />
             </button>
           ))}
-          {active.length > 0 && (
+          {hasFilters && (
             <button type="button" onClick={clearAll} className="hit text-xs text-muted underline underline-offset-4 hover:text-ink">
               Clear all
             </button>
@@ -247,15 +254,21 @@ function AlumniPage() {
           <Notice tone="error">{error}</Notice>
         ) : alumni.length === 0 ? (
           <EmptyState
-            title="No alumni found"
-            description={q ? "Try a company, a city, or fewer words." : "Try loosening your filters."}
-            action={active.length > 0 && <Button variant="outline" size="sm" onClick={clearAll}>Clear filters</Button>}
+            title={starredOnly && !active.length && !q ? "No starred alumni yet" : "No alumni found"}
+            description={
+              starredOnly && !active.length && !q
+                ? "Star alumni you'd like to reach out to and they'll show up here."
+                : q
+                  ? "Try a company, a city, or fewer words."
+                  : "Try loosening your filters."
+            }
+            action={hasFilters && <Button variant="outline" size="sm" onClick={clearAll}>Clear filters</Button>}
           />
         ) : (
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {alumni.map((alum) => (
-                <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} onEdit={canEdit ? setEditing : undefined} />
+                <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} onEdit={canEdit ? setEditing : undefined} star={archived ? null : starFor(alum.id)} />
               ))}
             </div>
             {alumni.length < total && (

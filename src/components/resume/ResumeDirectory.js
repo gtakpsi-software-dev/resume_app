@@ -3,11 +3,12 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import { feedbackAPI, resumeAPI } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
+import useStars from "@/lib/useStars";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ResumeCard from "@/components/resume/ResumeCard";
+import { StarredFilter } from "@/components/ui/StarToggle";
 import FilterMenu from "@/components/search/FilterMenu";
 import Button from "@/components/ui/Button";
 import { PillSelect } from "@/components/ui/Field";
@@ -69,48 +70,7 @@ function Directory({ group }) {
   const canStar = group === "brothers" && user?.role === "pledge";
   const showMet = canLogOneOnOne || canStar;
   const [metIds, setMetIds] = useState(() => new Set());
-  const [starIds, setStarIds] = useState(() => new Set());
-  const [starBusy, setStarBusy] = useState(() => new Set());
-  const [starError, setStarError] = useState("");
-
-  useEffect(() => {
-    if (!canStar) return undefined;
-    let cancelled = false;
-    feedbackAPI
-      .stars()
-      .then(({ data }) => !cancelled && setStarIds(new Set(data.data?.ids || [])))
-      .catch(() => !cancelled && setStarError("Couldn't load your stars."));
-    return () => {
-      cancelled = true;
-    };
-  }, [canStar]);
-
-  const toggleStar = async (ownerId) => {
-    const id = String(ownerId);
-    const wasStarred = starIds.has(id);
-    const flip = (on) =>
-      setStarIds((prev) => {
-        const next = new Set(prev);
-        if (on) next.add(id);
-        else next.delete(id);
-        return next;
-      });
-    setStarError("");
-    setStarBusy((prev) => new Set(prev).add(id));
-    flip(!wasStarred);
-    try {
-      await (wasStarred ? feedbackAPI.unstar(id) : feedbackAPI.star(id));
-    } catch (err) {
-      flip(wasStarred);
-      setStarError(err.response?.data?.message || "Couldn't save that star. Try again.");
-    } finally {
-      setStarBusy((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }
-  };
+  const { ids: starIds, starFor, error: starError } = useStars("brother", canStar);
 
   useEffect(() => {
     if (!showMet) return undefined;
@@ -162,12 +122,14 @@ function Directory({ group }) {
     return () => clearTimeout(timer);
   });
 
+  const searchKey = JSON.stringify(searchParams(params, group));
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
     resumeAPI
-      .search(searchParams(params, group), { signal: controller.signal })
+      .search(JSON.parse(searchKey), { signal: controller.signal })
       .then(({ data }) => {
         setResumes(data.data || []);
         setFacets({ ...emptyFacets, ...data.facets });
@@ -181,7 +143,7 @@ function Directory({ group }) {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [params, group]);
+  }, [searchKey]);
 
   const active = filters.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
   const hasFilters = active.length > 0 || starredOnly;
@@ -231,19 +193,7 @@ function Directory({ group }) {
             />
           ))}
 
-          {canStar && (
-            <button
-              type="button"
-              aria-pressed={starredOnly}
-              onClick={() => update({ starred: starredOnly ? "" : "1" })}
-              className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs uppercase tracking-[0.14em] transition-colors max-sm:min-h-11 ${
-                starredOnly ? "border-navy bg-navy text-paper" : "border-line bg-paper text-ink hover:border-navy"
-              }`}
-            >
-              <StarSolid className={`h-3.5 w-3.5 ${starredOnly ? "text-gold-bright" : "text-gold"}`} />
-              Starred
-            </button>
-          )}
+          {canStar && <StarredFilter on={starredOnly} onToggle={() => update({ starred: starredOnly ? "" : "1" })} />}
 
           <PillSelect
             value={activeSort}
@@ -318,11 +268,7 @@ function Directory({ group }) {
                   resume={resume}
                   logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
                   met={showMet && Boolean(resume.ownerId) && metIds.has(String(resume.ownerId))}
-                  star={
-                    canStar && resume.ownerId
-                      ? { starred: starIds.has(String(resume.ownerId)), busy: starBusy.has(String(resume.ownerId)), onToggle: () => toggleStar(resume.ownerId) }
-                      : null
-                  }
+                  star={canStar && resume.ownerId ? starFor(resume.ownerId) : null}
                   onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
                 />
               ))}

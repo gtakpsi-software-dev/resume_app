@@ -6,6 +6,7 @@ import Button, { buttonClass } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Tag from "@/components/ui/Tag";
+import { StarButton, StarCorner } from "@/components/ui/StarToggle";
 
 const initials = (name = "") =>
   name
@@ -17,50 +18,60 @@ const initials = (name = "") =>
 
 const role = ({ position, company }) => [position, company].filter(Boolean).join(" at ");
 
-export default function AlumniCard({ alum, canSeeContact, onEdit }) {
+export default function AlumniCard({ alum, canSeeContact, onEdit, star = null }) {
   const [open, setOpen] = useState(false);
   const { name, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact, status, reasons = [] } = alum;
   const work = role(alum);
   const meta = [classLabel, location].filter(Boolean);
+  const note = reasons.length ? reasons.join(" · ") : industry;
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="group flex h-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-gold hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
-      >
-        <div className="flex w-full items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm tracking-[0.08em] text-gold-light">
-            {initials(name)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
-            {meta.length > 0 && <p className="mt-0.5 text-sm text-muted">{meta.join(" · ")}</p>}
+      <div className="group relative h-full">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition group-hover:-translate-y-0.5 group-hover:border-gold group-hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
+        >
+          <div className="flex w-full items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm tracking-[0.08em] text-gold-light">
+              {initials(name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
+              {meta.length > 0 && <p className="mt-0.5 text-sm text-muted">{meta.join(" · ")}</p>}
+            </div>
           </div>
-        </div>
 
-        {work && (
-          <p className="mt-5 flex items-start gap-2 text-sm text-ink-soft">
-            <BriefcaseIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-            <span className="line-clamp-2">{work}</span>
-          </p>
-        )}
+          {work && (
+            <p className="mt-5 flex items-start gap-2 text-sm text-ink-soft">
+              <BriefcaseIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+              <span className="line-clamp-2">{work}</span>
+            </p>
+          )}
 
-        <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
-          <p className="truncate text-xs text-muted">{reasons.length ? reasons.join(" · ") : industry}</p>
-          <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
-            View
-            <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </div>
-      </button>
+          {star && note && <p className="mt-4 truncate text-xs text-muted">{note}</p>}
+          <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${star ? "min-h-11 items-center" : "items-end"}`}>
+            <p className="truncate text-xs text-muted">{star ? "" : note}</p>
+            <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
+              View
+              <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </div>
+        </button>
+        {star && <StarCorner star={star} name={name} className="bottom-6 left-3" />}
+      </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name}>
         <div className="space-y-6 p-6">
           <div className="space-y-2 text-ink-soft">
             {work && <p className="text-ink">{work}</p>}
             {meta.length > 0 && <p className="text-sm">{meta.join(" · ")}</p>}
+            {star && (
+              <div className="-ml-3">
+                <StarButton star={star} name={name} />
+              </div>
+            )}
           </div>
 
           {(industry || major || status === "deceased") && (

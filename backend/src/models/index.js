@@ -17,7 +17,7 @@ const FeedbackAdjustment = require('./FeedbackAdjustment');
 const OneOnOne = require('./OneOnOne');
 const FeedbackSummary = require('./FeedbackSummary');
 const { OneOnOneArchive, FeedbackSummaryArchive } = require('./FeedbackArchive');
-const BrotherStar = require('./BrotherStar');
+const Star = require('./Star');
 
 module.exports = {
   User,
@@ -39,5 +39,5 @@ module.exports = {
   FeedbackSummary,
   OneOnOneArchive,
   FeedbackSummaryArchive,
-  BrotherStar
+  Star
 };
