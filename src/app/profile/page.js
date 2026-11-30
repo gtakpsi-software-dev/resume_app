@@ -104,7 +104,9 @@ function ProfilePage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 pb-10 pt-12 sm:px-8">
           <div className="min-w-0">
             <p className="text-xs uppercase tracking-[0.3em] text-paper/60">
-              {[ROLE_LABELS[user.role] || "Member", user.pledgeClass && `PC ${pledgeClassLabel(user.pledgeClass)}`].filter(Boolean).join(" · ")}
+              {[ROLE_LABELS[user.role] || "Member", user.pledgeClass && `PC ${pledgeClassLabel(user.pledgeClass)}`, user.standing]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">
               {user.firstName} {user.lastName}

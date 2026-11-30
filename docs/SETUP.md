@@ -168,9 +168,9 @@ Everyone signs in on the same page. What they can see depends on their role:
 
 | Role | Access |
 |---|---|
-| Pledge | Brother, pledge and alumni directories |
-| Brother | Same, plus internship experiences |
-| Admin | Plus the People page, including uploading or removing anyone's resume |
+| Pledge | Brother, pledge and alumni directories, plus their own profile. Listed on Pledges |
+| Brother | Same pages. Listed on Brothers, and can hide their resume from it |
+| Admin | Plus the People page: roster, roles, crossover, graduation, and uploading or removing anyone's resume |
 
 Every pledge and brother has a profile page (`/profile`) where they upload, replace or remove their own resume PDF and fix the details pulled from it. The name on the resume always comes from their account, and removing a resume deletes it and its file right away. A resume an admin uploaded earlier is linked to a member automatically the first time they open their profile, if its email matches their account. Otherwise an admin links it from the resume's detail view under "Linked member".
 
@@ -178,18 +178,21 @@ Resumes are split by the owner's role: `/brothers` shows active brothers and adm
 
 Everyone has a pledge class (PC), shown on their card. Only admins set it: on People, when adding someone, or through a roster import's `PC` or `Pledge Class` column (`Fall 2025`, `Fall '25`, `F25`, `FA25`, `SP26` all work). Pledges without a PC get the current one automatically (Spring runs January to July, Fall August to December): new pledges on an import or added by hand, existing pledges with no PC, and anyone switched to pledge on People. An unreadable PC is noted in the import preview. There's no bulk upload page anymore. Members add their own, and an admin can upload, replace or remove anyone's resume from the People page, including people who haven't signed up yet, which is handy for collecting a pledge class's resumes.
 
-Brothers and pledges set their **undergrad graduation** semester (Spring or Fall, since Georgia Tech has no other terms) on their profile. It's their Georgia Tech undergrad finish, not a master's, and it decides when they move to alumni. It isn't guessed from the resume, since resumes often list a master's date. Admins can set it too, from the Grad column on People or from the graduate step below. Saving it also updates the year on their resume card.
+Brothers and pledges set their **graduation** semester (Spring or Fall, since Georgia Tech has no other terms) on their profile. The hint says it's their Georgia Tech undergraduate finish, not a master's, and it decides when they move to alumni. It isn't guessed from the resume, since resumes often list a master's date. Admins can set it too, from the Grad / Year column on People or from the graduate step below. Saving it also updates the year on their resume card.
+
+Members also set their **class year** (Freshman, Sophomore, Junior or Senior) on their profile, and admins can set it on People or with a `Standing` or `Year` column in the roster import. It shows next to the PC on cards. Each spring, the graduate step advances everyone's class year by one (seniors stay seniors). A stored stamp makes sure that happens only once per spring, however many times graduate is run.
 
 ### Semester routine (admins, People page)
 
 1. **Import the roster.** New pledges get the current PC.
 2. **Cross over pledges.** Lists every active pledge with the current PC checked (or the biggest PC if nobody has the current one). Everyone checked becomes a brother; their resumes move to the Brothers page.
-3. **Graduate brothers.** Lists active brothers and admins grouped by undergrad graduation, with everyone finishing by the end of this semester checked. Spring ends in May and Fall in December. From January to July the current semester is Spring; from August to December it's Fall. People with only a year on their resume are shown "year only" and left unchecked; set their semester right there to include them. For each person checked, the app:
+3. **Graduate brothers.** Lists active brothers and admins grouped by graduation, with everyone finishing by the end of this semester checked. Spring ends in May and Fall in December. From January to July the current semester is Spring; from August to December it's Fall. People with only a year on their resume are shown "year only" and left unchecked; set their semester right there to include them. For each person checked, the app:
    - adds them to the alumni directory, or fills in the blanks on their existing record (matched by email, then by name and PC; an archived match is restored). Their resume contact email is used first, since school email stops working;
    - deletes their account, resume, photo and sign-in codes. This can't be undone, and a final confirm step says so;
-   - starts an update round named after the semester (for example "Spring '27 graduates") with a personal link per graduate, prefilled with what carried over.
+   - makes a batch of personal links named after the semester (for example "Spring '27 graduates"), one per graduate, prefilled with what carried over;
+   - in spring, advances every remaining member's class year by one, if "Advance everyone's class year" is ticked (on by default, and hidden once it's been done that spring).
 
-   **Emailing graduates.** The chapter decided the app doesn't email alumni. Fresh graduates are the one exception, and only behind the "Email each graduate their update link" checkbox in the graduate step (on by default). Each graduate gets one email from the chapter Gmail with their link. It needs `GMAIL_USER`/`GMAIL_APP_PASSWORD` and `APP_URL` (the site's public address) on the backend. Without them, or with the box unticked, nobody is emailed and you get the round's one-time CSV to mail-merge instead.
+   **Emailing graduates.** The chapter decided the app doesn't email alumni. Fresh graduates are the one exception, and only behind the "Email each graduate their update link" checkbox in the graduate step (on by default). Each graduate gets one email from the chapter Gmail with their link. It needs `GMAIL_USER`/`GMAIL_APP_PASSWORD` and `APP_URL` (the site's public address) on the backend. Without them, or with the box unticked, nobody is emailed and you get the batch's one-time CSV to mail-merge instead.
 
 Separately, admins can tick "Edits alumni" for anyone on the People page. That person can add, edit, archive and export alumni without being a full admin. Give it to the VP of Alumni Relations.
 

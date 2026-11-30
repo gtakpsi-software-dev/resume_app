@@ -2,7 +2,7 @@ const GRAD_TERMS = ['Spring', 'Fall'];
 const TERM_ENDS = { Spring: [4, 31], Fall: [11, 31] };
 const YEARS_BACK = 1;
 const YEARS_AHEAD = 6;
-const problem = () => `Undergrad graduation should be a Spring or Fall semester between ${new Date().getFullYear() - YEARS_BACK} and ${new Date().getFullYear() + YEARS_AHEAD}.`;
+const problem = () => `Graduation should be a Spring or Fall semester between ${new Date().getFullYear() - YEARS_BACK} and ${new Date().getFullYear() + YEARS_AHEAD}.`;
 
 const TERM_WORDS = [
   ['Spring', /^(s|sp|spr|spring)$/i],

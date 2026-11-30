@@ -85,7 +85,7 @@ const searchResumes = async (req, res) => {
       .select('-rawText -embedding')
       .populate('companies', 'name')
       .populate('keywords', 'name')
-      .populate('owner', 'photo isActive pledgeClass')
+      .populate('owner', 'photo isActive pledgeClass standing')
       .lean();
 
     const now = new Date();
@@ -100,6 +100,7 @@ const searchResumes = async (req, res) => {
         year,
         pledgeClass: pledgeClassLabel(doc.owner?.pledgeClass),
         pcOrder: pledgeClassOrder(doc.owner?.pledgeClass),
+        standing: doc.owner?.standing || null,
         companies: (doc.companies || []).map((c) => clean(c.name)).filter(Boolean),
         keywords: (doc.keywords || []).map((k) => clean(k.name)).filter(Boolean),
         email: doc.email || '',

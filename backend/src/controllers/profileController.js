@@ -4,6 +4,7 @@ const { deleteFile } = require('../utils/gridfs');
 const { ingestPdf, isPdf } = require('../utils/resumeIngest');
 const { photoUrl } = require('../utils/photoUrl');
 const { cleanGraduation, presentGraduation } = require('../utils/graduation');
+const { cleanStanding } = require('../utils/standing');
 
 const caseInsensitive = { locale: 'en', strength: 2 };
 const UNSPECIFIED = 'Unspecified';
@@ -39,12 +40,13 @@ const account = (user) => ({
   role: user.role,
   pledgeClass: user.pledgeClass?.term ? { term: user.pledgeClass.term, year: user.pledgeClass.year } : null,
   graduation: presentGraduation(user.graduation),
+  standing: user.standing || null,
   photoUrl: photoUrl(user),
 });
 
 const fullName = (user) => `${user.firstName} ${user.lastName}`;
 
-const USER_FIELDS = 'firstName lastName email role photo pledgeClass graduation';
+const USER_FIELDS = 'firstName lastName email role photo pledgeClass graduation standing';
 const loadUser = (req) => User.findById(req.user.id).select(USER_FIELDS);
 
 const withTags = (query) => query.populate('companies', 'name').populate('keywords', 'name');
@@ -145,8 +147,11 @@ const saveResumeDetails = (resume, user, values) =>
     )
   );
 
-const saveGraduation = (userId, graduation) =>
-  User.updateOne({ _id: userId }, graduation ? { $set: { graduation } } : { $unset: { graduation: 1 } });
+const saveAccount = (userId, fields) => {
+  const set = Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
+  const unset = Object.fromEntries(Object.entries(fields).filter(([, value]) => !value).map(([key]) => [key, 1]));
+  return User.updateOne({ _id: userId }, { ...(Object.keys(set).length && { $set: set }), ...(Object.keys(unset).length && { $unset: unset }) });
+};
 
 const updateProfile = handle('Saving profile', async (req, res) => {
   const user = await loadUser(req);
@@ -158,7 +163,8 @@ const updateProfile = handle('Saving profile', async (req, res) => {
   const details = wantsResume ? cleanProfile(req.body, resume) : { values: {}, problems: [] };
   const lockedPc = req.body.pledgeClass !== undefined && 'Your pledge class is set by an admin.';
   const grad = req.body.graduation === undefined ? {} : cleanGraduation(req.body.graduation);
-  const problems = [lockedPc, grad.problem, listed.problem, ...details.problems].filter(Boolean);
+  const standing = req.body.standing === undefined ? {} : cleanStanding(req.body.standing);
+  const problems = [lockedPc, grad.problem, standing.problem, listed.problem, ...details.problems].filter(Boolean);
   if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
 
   const gradYear = grad.value ? { graduationYear: String(grad.value.year) } : {};
@@ -168,7 +174,11 @@ const updateProfile = handle('Saving profile', async (req, res) => {
     saved = await saveResumeDetails(resume, user, resumeValues);
     if (!saved) return res.status(409).json({ error: true, message: RACE });
   }
-  if ('value' in grad) await saveGraduation(user._id, grad.value);
+  const accountFields = {
+    ...('value' in grad && { graduation: grad.value }),
+    ...('value' in standing && { standing: standing.value }),
+  };
+  if (Object.keys(accountFields).length) await saveAccount(user._id, accountFields);
   res.status(200).json({ error: false, data: { user: account(await loadUser(req)), resume: present(saved) } });
 });
 

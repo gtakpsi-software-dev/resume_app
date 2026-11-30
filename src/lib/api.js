@@ -80,7 +80,7 @@ export const usersAPI = {
   crossoverPreview: () => api.get('/users/crossover'),
   crossOver: (ids) => api.post('/users/crossover', { ids }),
   graduatePreview: () => api.get('/users/graduate'),
-  graduate: (ids, emailLinks) => api.post('/users/graduate', { ids, emailLinks }),
+  graduate: (ids, emailLinks, advanceStanding) => api.post('/users/graduate', { ids, emailLinks, advanceStanding }),
 };
 
 export const resumeAPI = {

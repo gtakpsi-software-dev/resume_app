@@ -27,9 +27,9 @@ const VIEWS = [
 ];
 
 const ACCESS = [
-  ["Pledge", "Resumes and alumni"],
-  ["Brother", "Plus internship experiences"],
-  ["Admin", "Plus this page, including anyone's resume"],
+  ["Pledge", "Brothers, Pledges and Alumni pages, plus their own profile. Listed on Pledges."],
+  ["Brother", "Same pages. Listed on Brothers and can hide their resume from it."],
+  ["Admin", "Plus this page: roster, roles, crossover, graduation and anyone's resume"],
   ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
 ];
 

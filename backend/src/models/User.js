@@ -57,6 +57,11 @@ const userSchema = new mongoose.Schema({
     }, { _id: false }),
     default: undefined
   },
+  standing: {
+    type: String,
+    enum: ['Freshman', 'Sophomore', 'Junior', 'Senior'],
+    default: undefined
+  },
   photo: {
     fileId: mongoose.Schema.Types.ObjectId,
     contentType: String,

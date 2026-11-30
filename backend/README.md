@@ -68,13 +68,13 @@ Editors are admins plus anyone with the alumni editor permission.
 ### People (admins only)
 
 - `GET /users` – everyone on the roster
-- `POST /users` – add one person (firstName, lastName, email, role)
-- `POST /users/import` – read a pasted or uploaded roster (text, role, dryRun). With `dryRun: true` nothing is saved.
-- `PATCH /users` – change role, access, alumni editing, pledge class or undergrad graduation for several people (ids, and role, isActive, alumniEditor, pledgeClass or graduation). Switching someone to pledge gives them the current PC if they have none.
+- `POST /users` – add one person (firstName, lastName, email, role, and optionally pledgeClass and standing)
+- `POST /users/import` – read a pasted or uploaded roster (text, role, dryRun). Optional `PC`/`Pledge Class` and `Standing`/`Year` columns. With `dryRun: true` nothing is saved.
+- `PATCH /users` – change role, access, alumni editing, pledge class, graduation or class year for several people (ids, and role, isActive, alumniEditor, pledgeClass, graduation or standing). Switching someone to pledge gives them the current PC if they have none.
 - `GET /users/crossover` – active pledges, with the current (or largest) PC preselected
 - `POST /users/crossover` – make the given pledges brothers (ids). Anyone no longer an active pledge is skipped.
-- `GET /users/graduate` – active brothers and admins with their undergrad graduation, what carries over to the alumni record, and any matching alumni record. Those finishing by the end of this semester are preselected.
-- `POST /users/graduate` – graduate the given people (ids, emailLinks). Each one gets an alumni record (created, or blanks filled on a match), then their account, resume, photo and codes are deleted. One failure doesn't stop the rest. Starts an update round for the group and, when emailLinks isn't false and Gmail and `APP_URL` are set, emails each graduate their personal link. Returns per-person results, the round and its one-time links.
+- `GET /users/graduate` – active brothers and admins with their graduation and class year, what carries over to the alumni record, and any matching alumni record. Those finishing by the end of this semester are preselected. Also returns `standing`: whether it's spring, whether class years were already advanced this year, and how many members would move up.
+- `POST /users/graduate` – graduate the given people (ids, emailLinks, advanceStanding). Each one gets an alumni record (created, or blanks filled on a match), then their account, resume, photo and codes are deleted. One failure doesn't stop the rest. Starts an update round for the group and, when emailLinks isn't false and Gmail and `APP_URL` are set, emails each graduate their personal link. In spring, unless advanceStanding is false, it also moves every remaining active member up one class year (Freshman → Sophomore → Junior → Senior), at most once per spring, tracked by a `standingAdvancedFor` setting. Sending an empty ids list with advanceStanding true only advances class years. Returns per-person results, the round, its one-time links and the standing outcome.
 - `POST /users/:id/resume` – upload or replace that person's resume (multipart `file`, PDF). Works before they sign up.
 - `DELETE /users/:id/resume` – remove that person's resume and its file
 
@@ -87,6 +87,6 @@ Editors are admins plus anyone with the alumni editor permission.
 - `PUT /resumes/:id` – update (admin)
 - `DELETE /resumes/:id` – soft delete (admin)
 
-Members upload their own resume through `/profile/resume`; there is no bulk upload route. `PUT /profile` also takes `graduation` (undergrad semester, `Spring|Fall` plus year, from last year to six years out, or `null`), which updates the resume's year to match. A pledge class sent there is refused; admins set it.
+Members upload their own resume through `/profile/resume`; there is no bulk upload route. `PUT /profile` also takes `standing` (`Freshman|Sophomore|Junior|Senior` or `null`) and `graduation` (undergraduate semester, `Spring|Fall` plus year, from last year to six years out, or `null`), which updates the resume's year to match. A pledge class sent there is refused; admins set it.
 
 The chapter Gmail app password (`GMAIL_APP_PASSWORD`) is never committed; ask a lead.

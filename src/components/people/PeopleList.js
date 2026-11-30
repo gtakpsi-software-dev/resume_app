@@ -4,6 +4,7 @@ import Avatar from "@/components/ui/Avatar";
 import { PillSelect } from "@/components/ui/Field";
 import GraduationSelect from "./GraduationSelect";
 import PledgeClassSelect from "./PledgeClassSelect";
+import StandingSelect from "./StandingSelect";
 
 const ROLE_OPTIONS = [
   { value: "pledge", label: "Pledge" },
@@ -71,13 +72,22 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
           aria-label={`Pledge class for ${person.firstName} ${person.lastName}`}
           className="w-fit"
         />
-        <GraduationSelect
-          value={person.graduation}
-          disabled={isSelf || busy || !person.isActive}
-          onChange={(graduation) => onChange({ graduation })}
-          aria-label={`Undergrad graduation for ${person.firstName} ${person.lastName}`}
-          className="w-fit"
-        />
+        <div className="flex flex-wrap gap-1.5 sm:flex-col">
+          <GraduationSelect
+            value={person.graduation}
+            disabled={isSelf || busy || !person.isActive}
+            onChange={(graduation) => onChange({ graduation })}
+            aria-label={`Graduation for ${person.firstName} ${person.lastName}`}
+            className="w-fit"
+          />
+          <StandingSelect
+            value={person.standing}
+            disabled={isSelf || busy || !person.isActive}
+            onChange={(standing) => onChange({ standing })}
+            aria-label={`Standing for ${person.firstName} ${person.lastName}`}
+            className="w-fit"
+          />
+        </div>
         <label className="flex items-center gap-2 text-sm text-ink-soft">
           <input
             type="checkbox"
@@ -137,7 +147,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
         <span>Name</span>
         <span className="hidden sm:block">Role</span>
         <span className="hidden sm:block">PC</span>
-        <span className="hidden sm:block" title="Undergrad graduation">Grad</span>
+        <span className="hidden sm:block" title="Undergraduate graduation and class standing">Grad / Year</span>
         <span className="hidden sm:block">Edits alumni</span>
         <span className="hidden sm:block">Resume</span>
         <span className="hidden sm:block">Status</span>

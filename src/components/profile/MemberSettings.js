@@ -5,8 +5,10 @@ import { Label, Select } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
 import { graduationOptions, graduationValue, parseGraduationValue } from "@/lib/graduation";
 import { pledgeClassLabel } from "@/lib/pledgeClass";
+import { STANDINGS } from "@/lib/standing";
 
-const GRAD_HINT = "When you finish your Georgia Tech undergrad degree, not a master's. This is when you move to alumni.";
+const GRAD_HINT = "Your undergraduate graduation from Georgia Tech, not a master's. This is when you move to alumni.";
+const STANDING_HINT = "Moves up one year automatically each spring.";
 
 export default function MemberSettings({ user, resume, onSave }) {
   const [saving, setSaving] = useState(false);
@@ -14,12 +16,12 @@ export default function MemberSettings({ user, resume, onSave }) {
   const canHide = Boolean(resume) && user.role !== "pledge";
   const pc = pledgeClassLabel(user.pledgeClass);
 
-  const setGraduation = async (value) => {
+  const saveField = async (changes, text) => {
     setSaving(true);
     setNotice(null);
     try {
-      await onSave({ graduation: parseGraduationValue(value) });
-      setNotice({ tone: "success", text: "Saved your graduation semester." });
+      await onSave(changes);
+      setNotice({ tone: "success", text });
     } catch (err) {
       setNotice({ tone: "error", text: err.response?.data?.message || "Couldn't save. Try again." });
     } finally {
@@ -27,18 +29,8 @@ export default function MemberSettings({ user, resume, onSave }) {
     }
   };
 
-  const setListed = async (listed) => {
-    setSaving(true);
-    setNotice(null);
-    try {
-      await onSave({ listed });
-      setNotice({ tone: "success", text: listed ? "Your resume is on the Brothers page." : "Your resume is hidden from the Brothers page." });
-    } catch (err) {
-      setNotice({ tone: "error", text: err.response?.data?.message || "Couldn't save. Try again." });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const setListed = (listed) =>
+    saveField({ listed }, listed ? "Your resume is on the Brothers page." : "Your resume is hidden from the Brothers page.");
 
   return (
     <div className="space-y-5">
@@ -48,22 +40,39 @@ export default function MemberSettings({ user, resume, onSave }) {
       </div>
 
       <div>
-        <Label htmlFor="undergradGraduation">
-          <span title={GRAD_HINT}>Undergrad graduation</span>
+        <Label htmlFor="graduation">
+          <span title={GRAD_HINT}>Graduation</span>
         </Label>
         <Select
-          id="undergradGraduation"
+          id="graduation"
           value={graduationValue(user.graduation)}
           disabled={saving}
-          onChange={(e) => setGraduation(e.target.value)}
-          aria-describedby="undergradGraduationHelp"
+          onChange={(e) => saveField({ graduation: parseGraduationValue(e.target.value) }, "Saved your graduation semester.")}
+          aria-describedby="graduationHelp"
         >
           <option value="">{user.graduation ? "Not set" : "Add your graduation semester"}</option>
           {graduationOptions(user.graduation).map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </Select>
-        <p id="undergradGraduationHelp" className="mt-1.5 text-xs text-muted">{GRAD_HINT}</p>
+        <p id="graduationHelp" className="mt-1.5 text-xs text-muted">{GRAD_HINT}</p>
+      </div>
+
+      <div>
+        <Label htmlFor="standing">Class year</Label>
+        <Select
+          id="standing"
+          value={user.standing || ""}
+          disabled={saving}
+          onChange={(e) => saveField({ standing: e.target.value || null }, "Saved your class year.")}
+          aria-describedby="standingHelp"
+        >
+          <option value="">{user.standing ? "Not set" : "Add your class year"}</option>
+          {STANDINGS.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </Select>
+        <p id="standingHelp" className="mt-1.5 text-xs text-muted">{STANDING_HINT}</p>
       </div>
 
       {canHide && (

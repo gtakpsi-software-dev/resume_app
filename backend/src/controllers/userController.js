@@ -4,6 +4,7 @@ const { ROLES } = require('../models/User');
 const { parseRoster, clean, EMAIL } = require('../utils/roster');
 const { photoUrl } = require('../utils/photoUrl');
 const { cleanGraduation, presentGraduation } = require('../utils/graduation');
+const { cleanStanding } = require('../utils/standing');
 const { cleanPledgeClass, currentPledgeClass, pledgeClassLabel, samePledgeClass } = require('../utils/pledgeClass');
 
 const MAX_BULK = 500;
@@ -23,6 +24,7 @@ const present = (user, resume) => ({
   registered: Boolean(user.password),
   pledgeClass: user.pledgeClass?.term ? { term: user.pledgeClass.term, year: user.pledgeClass.year } : null,
   graduation: presentGraduation(user.graduation),
+  standing: user.standing || null,
   resume: resume ? { id: resume._id, updatedAt: resume.updatedAt, listed: resume.listed !== false } : null,
   photoUrl: photoUrl(user),
   createdAt: user.createdAt,
@@ -62,8 +64,17 @@ const addUser = async (req, res) => {
         ? { value: role === 'pledge' ? currentPledgeClass() : null }
         : cleanPledgeClass(req.body.pledgeClass);
     if (pc.problem) return res.status(400).json({ error: true, message: pc.problem });
+    const standing = req.body.standing === undefined ? {} : cleanStanding(req.body.standing);
+    if (standing.problem) return res.status(400).json({ error: true, message: standing.problem });
 
-    const user = await User.create({ email, firstName, lastName, role, ...(pc.value && { pledgeClass: pc.value }) });
+    const user = await User.create({
+      email,
+      firstName,
+      lastName,
+      role,
+      ...(pc.value && { pledgeClass: pc.value }),
+      ...(standing.value && { standing: standing.value }),
+    });
     res.status(201).json({ error: false, data: present(user, null) });
   } catch (error) {
     if (error.code === 11000) {
@@ -79,6 +90,20 @@ const withCurrentPledgeClass = (person, user, current) =>
     ? { ...person, pledgeClass: current, pledgeClassAuto: true }
     : person;
 
+const detailChanges = (person, user) => {
+  const set = {};
+  const changes = [];
+  if (person.pledgeClass && !samePledgeClass(user.pledgeClass, person.pledgeClass)) {
+    set.pledgeClass = person.pledgeClass;
+    changes.push(`PC ${pledgeClassLabel(person.pledgeClass)}${person.pledgeClassAuto ? ' (current)' : ''}`);
+  }
+  if (person.standing && person.standing !== user.standing) {
+    set.standing = person.standing;
+    changes.push(person.standing);
+  }
+  return { set, changes };
+};
+
 const planImport = (rows, existing, actorId, current = currentPledgeClass()) => {
   const byEmail = new Map(existing.map((user) => [user.email, user]));
   const added = [];
@@ -90,13 +115,12 @@ const planImport = (rows, existing, actorId, current = currentPledgeClass()) => 
     const person = withCurrentPledgeClass(row, user, current);
     if (!user) return added.push(person);
     if (user.role === 'admin') {
-      if (!person.pledgeClass || samePledgeClass(user.pledgeClass, person.pledgeClass)) return unchanged++;
-      const set = { pledgeClass: person.pledgeClass };
-      return updated.push({ filter: { _id: user._id, role: 'admin' }, ...person, role: 'admin', set, changes: [`PC ${pledgeClassLabel(person.pledgeClass)}`] });
+      const { set, changes } = detailChanges(person, user);
+      if (!changes.length) return unchanged++;
+      return updated.push({ filter: { _id: user._id, role: 'admin' }, ...person, role: 'admin', set, changes });
     }
 
-    const set = {};
-    const changes = [];
+    const { set, changes } = detailChanges(person, user);
     if (user.role !== person.role) {
       set.role = person.role;
       changes.push(`${user.role} → ${person.role}`);
@@ -104,10 +128,6 @@ const planImport = (rows, existing, actorId, current = currentPledgeClass()) => 
     if (!user.isActive) {
       set.isActive = true;
       changes.push('access restored');
-    }
-    if (person.pledgeClass && !samePledgeClass(user.pledgeClass, person.pledgeClass)) {
-      set.pledgeClass = person.pledgeClass;
-      changes.push(`PC ${pledgeClassLabel(person.pledgeClass)}${person.pledgeClassAuto ? ' (current)' : ''}`);
     }
     if (!user.password && (user.firstName !== person.firstName || user.lastName !== person.lastName)) {
       set.firstName = person.firstName;
@@ -210,7 +230,16 @@ const updateUsers = async (req, res) => {
     if (grad.problem) return res.status(400).json({ error: true, message: grad.problem });
     if (grad.value) set.graduation = grad.value;
     const clearsGraduation = 'value' in grad && !grad.value;
-    if (!Object.keys(set).length && !clearsPledgeClass && !clearsGraduation) return res.status(400).json({ error: true, message: 'Nothing to change.' });
+    const standing = req.body.standing === undefined ? {} : cleanStanding(req.body.standing);
+    if (standing.problem) return res.status(400).json({ error: true, message: standing.problem });
+    if (standing.value) set.standing = standing.value;
+    const clearsStanding = 'value' in standing && !standing.value;
+    const unset = {
+      ...(clearsPledgeClass && { pledgeClass: 1 }),
+      ...(clearsGraduation && { graduation: 1 }),
+      ...(clearsStanding && { standing: 1 }),
+    };
+    if (!Object.keys(set).length && !Object.keys(unset).length) return res.status(400).json({ error: true, message: 'Nothing to change.' });
 
     if (set.role === 'admin' && (await User.exists({ _id: { $in: ids }, password: { $exists: false } }))) {
       return res.status(400).json({ error: true, message: 'Only people who have signed up can be made admins.' });
@@ -228,9 +257,7 @@ const updateUsers = async (req, res) => {
       { _id: { $in: ids } },
       {
         ...(Object.keys(set).length && { $set: set }),
-        ...((clearsPledgeClass || clearsGraduation) && {
-          $unset: { ...(clearsPledgeClass && { pledgeClass: 1 }), ...(clearsGraduation && { graduation: 1 }) },
-        }),
+        ...(Object.keys(unset).length && { $unset: unset }),
         ...(set.isActive === false && { $inc: { tokenVersion: 1 } }),
       }
     );

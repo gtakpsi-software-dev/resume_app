@@ -10,6 +10,7 @@ const AlumniUpdateLink = require('./AlumniUpdateLink');
 const AlumniSubmission = require('./AlumniSubmission');
 const EmailCode = require('./EmailCode');
 const UpdateRound = require('./UpdateRound');
+const Setting = require('./Setting');
 
 module.exports = {
   User,
@@ -22,5 +23,6 @@ module.exports = {
   AlumniUpdateLink,
   AlumniSubmission,
   EmailCode,
-  UpdateRound
+  UpdateRound,
+  Setting
 };

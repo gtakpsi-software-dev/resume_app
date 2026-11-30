@@ -52,7 +52,7 @@ function Preview({ plan, group, removeMissing, setRemoveMissing }) {
         {plan.added.map((p) => (
           <li key={p.email}>
             {p.firstName} {p.lastName}{" "}
-            <span className="text-muted">· {[p.email, p.role, p.pledgeClass && `PC ${pledgeClassLabel(p.pledgeClass)}${p.pledgeClassAuto ? " (current)" : ""}`].filter(Boolean).join(" · ")}</span>
+            <span className="text-muted">· {[p.email, p.role, p.pledgeClass && `PC ${pledgeClassLabel(p.pledgeClass)}${p.pledgeClassAuto ? " (current)" : ""}`, p.standing].filter(Boolean).join(" · ")}</span>
           </li>
         ))}
       </Section>
@@ -173,13 +173,13 @@ export default function RosterImport({ onDone, onCancel }) {
         </div>
       </div>
       <div>
-        <Label htmlFor="roster" hint="First name, last name, email, PC (optional)">Paste from a spreadsheet</Label>
+        <Label htmlFor="roster" hint="First name, last name, email, PC and Standing (optional)">Paste from a spreadsheet</Label>
         <Textarea
           id="roster"
           rows={9}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={"First Name\tLast Name\tEmail\tPC\nGeorge\tBurdell\tgburdell3@gatech.edu\tFall 2025"}
+          placeholder={"First Name\tLast Name\tEmail\tPC\tStanding\nGeorge\tBurdell\tgburdell3@gatech.edu\tFall 2025\tSophomore"}
           className="font-mono text-xs"
         />
         <label className="mt-2 inline-block cursor-pointer text-sm text-muted underline underline-offset-4 hover:text-ink">

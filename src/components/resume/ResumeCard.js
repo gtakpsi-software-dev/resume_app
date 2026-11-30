@@ -25,7 +25,7 @@ export default function ResumeCard({ resume, onDelete }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const { id, name, major, graduationYear, pledgeClass, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
+  const { id, name, major, graduationYear, pledgeClass, standing, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
   const details = [known(major) && major, known(graduationYear) && `Class of ${graduationYear}`].filter(Boolean);
   const shownCompanies = companies.slice(0, 2);
   const linkedinUrl = safeUrl(linkedin);
@@ -58,10 +58,15 @@ export default function ResumeCard({ resume, onDelete }) {
             <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
             {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
           </div>
-          {pledgeClass && (
-            <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft" title="Pledge class">
-              {pledgeClass}
-            </span>
+          {(pledgeClass || standing) && (
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              {pledgeClass && (
+                <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft" title="Pledge class">
+                  {pledgeClass}
+                </span>
+              )}
+              {standing && <span className="text-xs text-muted">{standing}</span>}
+            </div>
           )}
         </div>
 
@@ -90,7 +95,11 @@ export default function ResumeCard({ resume, onDelete }) {
             <div className="flex items-center gap-4">
               <Avatar name={name} photoUrl={photoUrl} size="lg" />
               <div className="min-w-0 text-ink-soft">
-                {pledgeClass && <p className="text-xs uppercase tracking-[0.15em] text-muted">PC {pledgeClass}</p>}
+                {(pledgeClass || standing) && (
+                  <p className="text-xs uppercase tracking-[0.15em] text-muted">
+                    {[pledgeClass && `PC ${pledgeClass}`, standing].filter(Boolean).join(" · ")}
+                  </p>
+                )}
                 {details.length > 0 && <p>{details.join(" · ")}</p>}
               </div>
             </div>

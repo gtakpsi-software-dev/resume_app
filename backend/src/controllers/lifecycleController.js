@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { User, Resume, Alumni, AlumniChange, EmailCode, Experience } = require('../models');
+const { User, Resume, Alumni, AlumniChange, EmailCode, Experience, Setting } = require('../models');
 const { actor, handle, httpError, inTransaction, saveNewAlum, saveAlumChanges } = require('./alumniEditController');
 const { cleanFields } = require('../utils/alumniEdit');
 const { importKey } = require('../utils/alumniNormalize');
@@ -12,12 +12,16 @@ const { graduatesBy, graduationLabel, graduationOrder, presentGraduation } = req
 const { createRoundFor, presentRound } = require('./alumniRoundController');
 const { canSend, sendUpdateLink } = require('../utils/mailer');
 const { siteOrigin } = require('../utils/origins');
+const { isSpring, BUMPS } = require('../utils/standing');
 
 const MAX_BATCH = 500;
 const ROUND_DAYS = 30;
 const LABEL_MAX = 80;
 const UNSPECIFIED = 'Unspecified';
 const caseInsensitive = { locale: 'en', strength: 2 };
+const STANDING_KEY = 'standingAdvancedFor';
+const DUPLICATE_KEY = 11000;
+const ADVANCING = BUMPS.map(([from]) => from);
 
 const fullName = (user) => `${user.firstName} ${user.lastName}`;
 const pcOf = (user) => (user.pledgeClass?.term ? { term: user.pledgeClass.term, year: user.pledgeClass.year } : null);
@@ -115,6 +119,35 @@ const alumValues = (user, resume) =>
 
 const isBlank = (value) => value === null || value === undefined || value === '' || (typeof value === 'object' && !value.year);
 
+const standingStatus = async (now = new Date()) => {
+  const spring = isSpring(now);
+  const [stamp, advancing] = await Promise.all([
+    Setting.findOne({ key: STANDING_KEY }).lean(),
+    User.countDocuments({ isActive: true, standing: { $in: ADVANCING } }),
+  ]);
+  return { spring, year: now.getFullYear(), alreadyAdvanced: stamp?.value === now.getFullYear(), advancing };
+};
+
+const advanceStandings = async (now = new Date()) => {
+  if (!isSpring(now)) return { advanced: 0, reason: 'fall' };
+  const year = now.getFullYear();
+  await Setting.init();
+  try {
+    const advanced = await inTransaction(async (session) => {
+      await Setting.findOneAndUpdate({ key: STANDING_KEY, value: { $ne: year } }, { $set: { value: year } }, { upsert: true, session });
+      const result = await User.bulkWrite(
+        BUMPS.map(([from, to]) => ({ updateMany: { filter: { isActive: true, standing: from }, update: { $set: { standing: to } } } })),
+        { ordered: true, session }
+      );
+      return result.modifiedCount;
+    });
+    return { advanced, reason: null };
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) return { advanced: 0, reason: 'already' };
+    throw error;
+  }
+};
+
 const graduatePreview = handle('Loading brothers', async (req, res) => {
   const now = new Date();
   const brothers = await User.find({ role: { $in: ['brother', 'admin'] }, isActive: true }).sort({ lastName: 1, firstName: 1 }).lean();
@@ -134,6 +167,7 @@ const graduatePreview = handle('Loading brothers', async (req, res) => {
         role: b.role,
         isSelf,
         pledgeClass: pledgeClassLabel(b.pledgeClass),
+        standing: b.standing || null,
         graduation,
         graduationLabel: yearOnly ? `${graduation.year} (year only)` : graduationLabel(graduation),
         yearOnly,
@@ -144,7 +178,7 @@ const graduatePreview = handle('Loading brothers', async (req, res) => {
       };
     })
   );
-  res.status(200).json({ error: false, data: { people } });
+  res.status(200).json({ error: false, data: { people, standing: await standingStatus(now) } });
 });
 
 const upsertAlum = async (user, resume, who, session) => {
@@ -238,8 +272,13 @@ const followUp = async (req, done, who) => {
   return { round: presentRound(round), links: csv, sent, email: { sent: sent.size, reason: plan.send ? null : plan.reason } };
 };
 
+const wantsStandingOnly = (body) => Array.isArray(body.ids) && !body.ids.length && body.advanceStanding === true;
+
 const graduate = handle('Graduating brothers', async (req, res) => {
-  const ids = cleanIds(req.body.ids);
+  if (req.body.advanceStanding !== undefined && typeof req.body.advanceStanding !== 'boolean') {
+    return res.status(400).json({ error: true, message: 'Choose whether to advance standings.' });
+  }
+  const ids = wantsStandingOnly(req.body) ? [] : cleanIds(req.body.ids);
   if (!ids) return res.status(400).json({ error: true, message: 'Choose who is graduating.' });
   if (ids.includes(String(req.user.id))) return res.status(400).json({ error: true, message: "You can't graduate yourself." });
 
@@ -260,6 +299,8 @@ const graduate = handle('Graduating brothers', async (req, res) => {
       })
     : null;
 
+  const standing = req.body.advanceStanding === false ? { advanced: 0, reason: 'off' } : await advanceStandings();
+
   const found = new Set(users.map((u) => String(u._id)));
   res.status(200).json({
     error: false,
@@ -271,8 +312,9 @@ const graduate = handle('Graduating brothers', async (req, res) => {
       round: followed?.round || null,
       links: followed?.links || [],
       email: followed ? followed.email : { sent: 0, reason: done.length ? 'round_failed' : null },
+      standing,
     },
   });
 });
 
-module.exports = { crossoverPreview, crossOver, graduatePreview, graduate, pledgeTarget, roundLabel };
+module.exports = { crossoverPreview, crossOver, graduatePreview, graduate, pledgeTarget, roundLabel, advanceStandings };
