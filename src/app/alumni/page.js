@@ -145,7 +145,7 @@ function AlumniPage() {
         <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.3em] text-gold sm:text-xs">Epsilon Sigma</p>
+              <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Epsilon Sigma</p>
               <h1 className="mt-1 font-display sm:mt-2 text-xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
             </div>
             {canEdit && (

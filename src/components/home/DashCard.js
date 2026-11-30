@@ -1,13 +1,10 @@
 import Link from "next/link";
 
-export default function DashCard({ eyebrow, title, action, children }) {
+export default function DashCard({ title, action, children }) {
   return (
     <section className="flex flex-col rounded-[26px] border border-line bg-paper p-5 sm:rounded-[30px] sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          {eyebrow && <p className="font-display text-[0.7rem] uppercase tracking-[0.24em] text-gold-deep">{eyebrow}</p>}
-          <h2 className="mt-1 font-display text-lg uppercase tracking-[0.1em] text-ink">{title}</h2>
-        </div>
+        <h2 className="min-w-0 font-display text-lg uppercase tracking-[0.1em] text-ink">{title}</h2>
         {action && (
           <Link href={action.href} className="hit shrink-0 text-xs uppercase tracking-[0.16em] text-navy underline-offset-4 hover:underline">
             {action.label} &rarr;

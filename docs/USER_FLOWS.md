@@ -10,7 +10,7 @@ This is how each kind of person uses the site, step by step, as they click throu
 | Brothers page | No | Yes | Yes | Yes | Yes | No |
 | Pledges page | No | Yes | Yes | Yes | Yes | No |
 | Alumni directory | No | Yes | Yes | Yes | Yes | No |
-| Alumni email and phone | No | No | No | Yes | Yes | No |
+| Alumni email and phone | No | Yes | Yes | Yes | Yes | No |
 | Own profile | No | Yes | Yes | Yes | Yes | No |
 | Hide own resume from Brothers | No | No | Yes | Yes | Yes | No |
 | LinkedIn check, Alumni updates, editing alumni | No | No | No | Yes | Yes | No |
@@ -18,7 +18,7 @@ This is how each kind of person uses the site, step by step, as they click throu
 | Alumni update form | Only with a link | n/a | n/a | n/a | n/a | Only with a link |
 
 - **"Alumni committee"** means any member with "Edits alumni" turned on in People.
-- **Alumni email and phone:** setting `ALUMNI_CONTACT_ACCESS=members` on the backend shows them to every signed-in member.
+- **Alumni email and phone:** every signed-in member sees them. Setting `ALUMNI_CONTACT_ACCESS=editors` on the backend limits them to admins and alumni editors.
 - **Deceased alumni** are hidden from members. Editors and admins still see them so the record can be corrected.
 - **Archived alumni** are hidden from everyone's directory. Editors find them under the Archived filter.
 

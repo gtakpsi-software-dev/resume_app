@@ -5,6 +5,7 @@ const { queryEmbedding } = require('../utils/alumniEmbedding');
 
 const PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 100;
+const CONTACT_RESTRICTED_SETTINGS = new Set(['editors', 'admins']);
 
 const listParam = (value) => new Set(String(value || '').split(',').map((v) => v.trim()).filter(Boolean));
 
@@ -82,7 +83,7 @@ const loadDirectory = async () => {
 const listAlumni = async (req, res) => {
   try {
     const canEdit = req.user.canEditAlumni;
-    const canSeeContact = canEdit || process.env.ALUMNI_CONTACT_ACCESS === 'members';
+    const canSeeContact = canEdit || !CONTACT_RESTRICTED_SETTINGS.has(process.env.ALUMNI_CONTACT_ACCESS);
     const archived = canEdit && req.query.view === 'archived';
     const q = String(req.query.q || '').trim().slice(0, 200);
     const terms = parseQuery(q);

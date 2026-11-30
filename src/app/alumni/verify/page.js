@@ -22,7 +22,7 @@ function Progress({ stats }) {
   const months = Math.round(stats.freshDays / DAYS_PER_MONTH);
   return (
     <div className="w-full rounded-[30px] bg-paper/5 p-6 ring-1 ring-paper/15 sm:max-w-sm">
-      <p className="text-xs uppercase tracking-[0.3em] text-gold">Up to date</p>
+      <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Up to date</p>
       <p className="mt-2 font-display text-4xl tracking-[0.04em]">{percent}%</p>
       <div
         role="progressbar"
@@ -34,12 +34,12 @@ function Progress({ stats }) {
       >
         <div className="h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${percent}%` }} />
       </div>
-      <p className="mt-3 text-sm text-paper/70">
+      <p className="mt-3 text-sm text-paper/85">
         {stats.fresh.toLocaleString()} of {stats.total.toLocaleString()} checked in the last {months} months ·{" "}
         {stats.never.toLocaleString()} never checked
       </p>
       {stats.claims.length > 0 && (
-        <p className="mt-3 border-t border-paper/10 pt-3 text-xs text-paper/60">
+        <p className="mt-3 border-t border-paper/10 pt-3 text-xs text-paper/85">
           Checking now: {stats.claims.map((c) => `${c.mine ? "you" : c.name} (${c.count})`).join(", ")}
         </p>
       )}
@@ -58,7 +58,7 @@ function ClaimControl({ busy, onClaim }) {
             type="button"
             onClick={() => setSize(n)}
             aria-pressed={size === n}
-            className={`min-h-11 min-w-11 rounded-full px-3 py-1 text-sm transition-colors sm:min-h-0 sm:min-w-0 sm:text-xs ${size === n ? "bg-gold text-navy-deep" : "text-paper/70 hover:text-paper"}`}
+            className={`min-h-11 min-w-11 rounded-full px-3 py-1 text-sm transition-colors sm:min-h-0 sm:min-w-0 sm:text-xs ${size === n ? "bg-gold text-navy-deep" : "text-paper/85 hover:text-paper"}`}
           >
             {n}
           </button>
@@ -229,11 +229,11 @@ function VerifyPage() {
       <section className="bg-navy text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-5 px-5 pb-6 pt-5 sm:gap-8 sm:px-8 sm:pb-10 sm:pt-10">
           <div className="max-w-xl">
-            <Link href="/alumni" className="hit text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
+            <Link href="/alumni" className="hit font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm hover:text-paper">
               ← Alumni
             </Link>
             <h1 className="mt-1 font-display text-xl uppercase tracking-[0.12em] sm:mt-2 sm:text-3xl">LinkedIn check</h1>
-            <p className="mt-2 text-sm text-paper/70">
+            <p className="mt-2 text-sm text-paper/85">
               Work through the alumni nobody has looked at in a while. Open their LinkedIn, fix anything that changed, and
               mark them checked. Every save goes in the alum&apos;s history.
             </p>

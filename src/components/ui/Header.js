@@ -47,14 +47,14 @@ function AccountMenu({ user, groups, onSignOut }) {
         aria-haspopup="true"
         aria-controls="account-menu"
         aria-label="Account menu"
-        className="flex items-center gap-1.5 rounded-full p-0.5 text-paper/70 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+        className="flex items-center gap-1.5 rounded-full p-0.5 text-paper/85 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
       >
         <Avatar name={name} photoUrl={user.photoUrl} size="sm" tone="gold" className="ring-2 ring-gold" />
         <ChevronDownIcon className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div id="account-menu" className="absolute right-0 top-full mt-3 w-64 overflow-hidden rounded-3xl border border-line border-t-4 border-t-gold bg-paper py-2 text-ink shadow-xl">
+        <div id="account-menu" className="absolute right-0 top-full mt-3 w-64 overflow-hidden rounded-3xl border border-line bg-paper py-2 text-ink shadow-xl">
           <div className="flex items-center gap-3 px-5 pb-3 pt-2">
             <Avatar name={name} photoUrl={user.photoUrl} size="md" />
             <div className="min-w-0">
@@ -98,12 +98,12 @@ export default function Header() {
 
   const isCurrent = (href) => pathname === href || pathname.startsWith(`${href}/`);
   const linkClass = (href) =>
-    `${navText} w-fit border-b-2 pb-1 ${isCurrent(href) ? "border-gold text-paper" : "border-transparent text-paper/65 hover:text-paper"}`;
+    `${navText} w-fit border-b-2 pb-1 ${isCurrent(href) ? "border-gold text-paper" : "border-transparent text-paper/85 hover:text-paper"}`;
 
   const brand = (
     <>
       <span className="font-display text-xl tracking-[0.1em]">ΑΚΨ</span>
-      <span className="hidden font-display text-xs uppercase tracking-[0.3em] text-gold sm:inline">Georgia Tech</span>
+      <span className="hidden font-sans text-sm font-semibold uppercase tracking-[0.2em] text-gold-light sm:inline">Georgia Tech</span>
     </>
   );
 
@@ -134,7 +134,7 @@ export default function Header() {
     if (!signedIn) return signedOut;
     if (inOneOnOneForm) {
       return (
-        <Link href="/one-on-ones" className={`${navText} flex min-h-11 items-center px-2 text-paper/75`}>
+        <Link href="/one-on-ones" className={`${navText} flex min-h-11 items-center px-2 text-paper/85`}>
           Cancel
         </Link>
       );

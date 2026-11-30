@@ -43,7 +43,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex w-full ${width} ${phone} flex-col overflow-hidden border-t-4 border-gold bg-paper shadow-2xl sm:max-h-[92vh] sm:rounded-[30px]`}
+        className={`flex w-full ${width} ${phone} flex-col overflow-hidden bg-paper shadow-2xl sm:max-h-[92vh] sm:rounded-[30px]`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2 sm:py-3 sm:pl-6 sm:pr-4">
           <h2 className="min-w-0 truncate font-display text-lg uppercase tracking-[0.08em] text-navy">{title}</h2>

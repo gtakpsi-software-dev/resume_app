@@ -154,11 +154,11 @@ function UpdatesPage() {
       <section className="bg-navy text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div>
-            <Link href="/alumni" className="hit text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
+            <Link href="/alumni" className="hit font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm hover:text-paper">
               ← Alumni
             </Link>
             <h1 className="mt-1 font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">Updates</h1>
-            <p className="mt-2 max-w-xl text-sm text-paper/70">
+            <p className="mt-2 max-w-xl text-sm text-paper/85">
               Alumni send updates through private links. Nothing changes in the directory until you approve it.
             </p>
           </div>
@@ -178,7 +178,7 @@ function UpdatesPage() {
               }`}
             >
               {t.label}
-              {t.key in counts && <span className={tab === t.key ? " text-paper/60" : " text-muted"}> {counts[t.key]}</span>}
+              {t.key in counts && <span className={tab === t.key ? " text-paper/85" : " text-muted"}> {counts[t.key]}</span>}
             </button>
           ))}
         </div>

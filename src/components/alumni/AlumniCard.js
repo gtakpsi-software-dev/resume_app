@@ -31,7 +31,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit }) {
         className="group flex h-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-gold hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
       >
         <div className="flex w-full items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm tracking-[0.08em] text-gold">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm tracking-[0.08em] text-gold-light">
             {initials(name)}
           </span>
           <div className="min-w-0 flex-1">

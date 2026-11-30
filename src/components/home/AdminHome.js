@@ -11,7 +11,7 @@ const STEPS = (data) => [
 
 export default function AdminHome({ data }) {
   return (
-    <DashCard eyebrow="Admin" title="Semester routine" action={{ href: "/admin/people", label: "People" }}>
+    <DashCard title="Semester routine" action={{ href: "/admin/people", label: "People" }}>
       <ol className="space-y-3">
         {STEPS(data).map((step, i) => (
           <li key={step.title} className="flex items-start gap-3">

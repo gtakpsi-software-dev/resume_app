@@ -103,7 +103,7 @@ function ProfilePage() {
       <section className="bg-navy text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.3em] text-gold">
+            <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">
               {[ROLE_LABELS[user.role] || "Member", user.pledgeClass && `PC ${pledgeClassLabel(user.pledgeClass)}`, user.standing]
                 .filter(Boolean)
                 .join(" · ")}
@@ -111,7 +111,7 @@ function ProfilePage() {
             <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">
               {user.firstName} {user.lastName}
             </h1>
-            <p className="mt-2 break-all text-sm text-paper/70">{user.email}</p>
+            <p className="mt-2 break-all text-sm text-paper/85">{user.email}</p>
           </div>
           <PhotoPicker name={`${user.firstName} ${user.lastName}`} photoUrl={user.photoUrl} onChange={changePhoto} onNotice={setNotice} />
         </div>

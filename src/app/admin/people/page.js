@@ -146,7 +146,7 @@ function PeoplePage() {
         <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-gold">Admin</p>
+              <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Admin</p>
               <h1 className="mt-2 font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -160,7 +160,7 @@ function PeoplePage() {
             {ACCESS.map(([role, access]) => (
               <div key={role} className="rounded-2xl border border-paper/15 px-4 py-3">
                 <dt className="font-display uppercase tracking-[0.12em]">{role}</dt>
-                <dd className="text-paper/60">{access}</dd>
+                <dd className="text-paper/85">{access}</dd>
               </div>
             ))}
           </dl>
@@ -178,7 +178,7 @@ function PeoplePage() {
                 view === v.key ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
-              {v.label} <span className={view === v.key ? "text-paper/60" : "text-muted"}>{counts[v.key] ?? 0}</span>
+              {v.label} <span className={view === v.key ? "text-paper/85" : "text-muted"}>{counts[v.key] ?? 0}</span>
             </button>
           ))}
           <label className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-line px-4 py-2 focus-within:border-navy">
@@ -205,7 +205,7 @@ function PeoplePage() {
                 {action.label}
               </Button>
             ))}
-            <button type="button" onClick={() => setSelected(new Set())} className="text-sm text-paper/60 hover:text-paper">
+            <button type="button" onClick={() => setSelected(new Set())} className="text-sm text-paper/85 hover:text-paper">
               Clear
             </button>
           </div>

@@ -43,7 +43,7 @@ Fields added by the import:
 ## Privacy rules
 
 - **Members** see every member-visible field above. Restricted fields are not sent to their browser at all.
-- **Email and phone** go to admins and alumni editors only by default. Setting `ALUMNI_CONTACT_ACCESS=members` on the backend sends them to all signed-in members. When contacts are hidden and the alum has one on file, members see "Ask an officer to connect you".
+- **Email and phone** go to every signed-in member by default. Setting `ALUMNI_CONTACT_ACCESS=editors` on the backend limits them to admins and alumni editors. When contacts are hidden that way and the alum has one on file, members see "Ask an officer to connect you".
 - **Deceased alumni** are hidden from members and still visible to admins and alumni editors so the data can be corrected.
 - **Archived alumni** are hidden from everyone's directory. Editors find them under the Archived filter and can restore them.
 - **The spreadsheet** must never be committed. The import reads it from a path you pass in.

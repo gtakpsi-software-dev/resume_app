@@ -48,7 +48,7 @@ function MeSheet({ user, groups, onClose, onSignOut }) {
         role="dialog"
         aria-modal="true"
         aria-label="Your account"
-        className="max-h-[88dvh] w-full overflow-y-auto overscroll-contain rounded-t-[28px] border-t-4 border-gold bg-paper pb-safe focus:outline-none"
+        className="max-h-[88dvh] w-full overflow-y-auto overscroll-contain rounded-t-[28px] bg-paper pb-safe focus:outline-none"
       >
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line" aria-hidden />
         <div className="flex items-center gap-3 px-5 pb-4 pt-4">
@@ -107,8 +107,8 @@ export default function TabBar() {
   };
 
   const tabClass = (active) =>
-    `flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium tracking-[0.04em] transition-colors ${
-      active ? "text-gold" : "text-paper/70 active:text-paper"
+    `flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold tracking-[0.04em] transition-colors ${
+      active ? "text-gold-light" : "text-paper/85 active:text-paper"
     }`;
 
   return (

@@ -73,8 +73,8 @@ UPLOAD_LIMIT=10
 # Optional: needed for AI semantic search (resume embeddings). Requires an Atlas Vector Search index named vector_index on resumes.embedding.
 # VOYAGE_API_KEY=your_voyage_api_key_here
 
-# Optional: set to "members" to show alumni email and phone to all signed-in members. Defaults to admins only.
-# ALUMNI_CONTACT_ACCESS=admins
+# Optional: alumni email and phone show to every signed-in member by default. Set to "editors" to limit them to admins and alumni editors.
+# ALUMNI_CONTACT_ACCESS=editors
 
 # Optional: extra frontend origins allowed to call the API, comma-separated. Use this for a Vercel preview URL.
 # CORS_ORIGINS=https://your-preview.vercel.app
