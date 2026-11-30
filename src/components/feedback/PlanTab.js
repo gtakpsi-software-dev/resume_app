@@ -6,7 +6,6 @@ import { feedbackAPI } from "@/lib/api";
 import { errorMessage, formatDay, formatDeadline } from "@/lib/feedbackFormat";
 import Button from "@/components/ui/Button";
 import Notice from "@/components/ui/Notice";
-import BulkWeeks from "./BulkWeeks";
 import { quotaText } from "./QuotaInputs";
 import TermForm from "./TermForm";
 import WeekModal from "./WeekModal";
@@ -108,7 +107,7 @@ export default function PlanTab({ term, weeks, onChanged }) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
           <h2 className="font-display text-sm uppercase tracking-[0.18em] text-ink">Weeks</h2>
-          <Button size="sm" variant="outline" onClick={() => setEditing("new")}>Add one week</Button>
+          <Button size="sm" variant="outline" onClick={() => setEditing("new")}>Add week</Button>
         </div>
         <Notice tone="error">{error}</Notice>
         {weeks.length > 0 && (
@@ -118,13 +117,18 @@ export default function PlanTab({ term, weeks, onChanged }) {
             ))}
           </ul>
         )}
-        <BulkWeeks key={weeks.length} onSaved={onChanged} nextLabel={nextChapterNumber(weeks)} />
+        {weeks.length === 0 && (
+          <p className="rounded-[24px] border border-dashed border-line px-5 py-6 text-center text-sm text-muted">
+            No weeks yet. Add each chapter week with its deadline and 1:1 requirements.
+          </p>
+        )}
       </section>
       {isAdmin && <Purge term={term} onDone={onChanged} />}
       <WeekModal
         open={Boolean(editing)}
         week={editing === "new" ? null : editing}
         term={term}
+        nextLabel={`Chapter ${nextChapterNumber(weeks)}`}
         onClose={() => setEditing(null)}
         onSaved={saved}
       />

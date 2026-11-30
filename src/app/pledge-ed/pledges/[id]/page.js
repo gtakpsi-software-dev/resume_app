@@ -43,7 +43,7 @@ function PledgeLens() {
       </section>
       <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-5 py-8 sm:px-8">
         <Notice tone="error">{error}</Notice>
-        {data ? <ProgressView data={data} /> : <Spinner />}
+        {data ? <ProgressView data={data} showHabits /> : <Spinner />}
       </div>
     </>
   );

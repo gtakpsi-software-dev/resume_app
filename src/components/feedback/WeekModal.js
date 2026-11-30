@@ -21,8 +21,8 @@ const localDateTime = (value) => {
   return `${localDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-function WeekForm({ week, term, onSaved, onClose }) {
-  const [label, setLabel] = useState(week?.label || "");
+function WeekForm({ week, term, nextLabel, onSaved, onClose }) {
+  const [label, setLabel] = useState(week?.label || nextLabel || "");
   const [chapterDate, setChapterDate] = useState(localDate(week?.chapterDate));
   const [deadline, setDeadline] = useState(localDateTime(week?.deadline));
   const [override, setOverride] = useState(Boolean(week?.quota));
@@ -86,10 +86,10 @@ function WeekForm({ week, term, onSaved, onClose }) {
   );
 }
 
-export default function WeekModal({ open, week, term, onClose, onSaved }) {
+export default function WeekModal({ open, week, term, nextLabel, onClose, onSaved }) {
   return (
     <Modal open={open} onClose={onClose} title={week ? `Edit ${week.label}` : "Add a week"} size="wide">
-      {open && <WeekForm key={week?.id || "new"} week={week} term={term} onSaved={onSaved} onClose={onClose} />}
+      {open && <WeekForm key={week?.id || "new"} week={week} term={term} nextLabel={nextLabel} onSaved={onSaved} onClose={onClose} />}
     </Modal>
   );
 }

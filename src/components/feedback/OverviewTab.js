@@ -19,12 +19,12 @@ function Cell({ cell, onClick, label }) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`flex min-w-[4.5rem] flex-col items-center rounded-2xl px-2 py-1.5 text-xs transition hover:ring-2 hover:ring-ink/20 focus-visible:outline-2 focus-visible:outline-ink ${status.className}`}
+      className={`mx-auto flex w-[5.5rem] flex-col items-center rounded-2xl px-2 py-1.5 text-xs transition hover:ring-2 hover:ring-ink/20 focus-visible:outline-2 focus-visible:outline-ink ${status.className}`}
     >
       <span className="font-display text-sm">
         {totalOf(cell.counted)}/{totalOf(cell.required)}
       </span>
-      <span className="text-[0.65rem] opacity-80">
+      <span className="w-full truncate text-[0.65rem] opacity-80">
         {cell.adjusted && cell.status !== "excused" ? `Adjusted · ${status.label.toLowerCase()}` : status.label}
         {pending > 0 && ` · ${pending}?`}
       </span>
@@ -92,18 +92,27 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
   return (
     <div className="space-y-10">
       <div ref={scroller} className="overflow-x-auto rounded-[30px] border border-line bg-paper">
-        <table className="w-full min-w-max border-collapse text-sm">
+        <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `${15 + weeks.length * 7}rem` }}>
+          <colgroup>
+            <col className="w-36 sm:w-60" />
+            {weeks.map((w) => (
+              <col key={w.id} className="w-28" />
+            ))}
+          </colgroup>
           <thead>
             <tr className="border-b border-line bg-mist text-xs uppercase tracking-[0.12em] text-muted">
-              <th scope="col" className="sticky left-0 z-10 bg-mist px-5 py-3 text-left font-normal">Pledge</th>
+              <th scope="col" className="sticky left-0 z-10 bg-mist px-3 py-3 text-left align-bottom font-normal sm:px-5">Pledge</th>
               {weeks.map((w) => (
                 <th
                   key={w.id}
                   scope="col"
                   data-current={String(w.id) === currentId ? "" : undefined}
-                  className={`px-2 py-3 text-center font-normal ${String(w.id) === currentId ? "text-ink" : ""}`}
+                  className={`px-2 py-3 text-center align-bottom font-normal ${String(w.id) === currentId ? "bg-ink/5 text-ink" : ""}`}
                 >
-                  <span className="block text-ink-soft">{w.label}{String(w.id) === currentId && " · now"}</span>
+                  {String(w.id) === currentId && (
+                    <span className="mb-1 block text-[0.6rem] tracking-[0.2em] text-ink">Now</span>
+                  )}
+                  <span className="block truncate text-ink-soft">{w.label}</span>
                   <span className="block normal-case tracking-normal">{formatDay(w.deadline)}</span>
                 </th>
               ))}
@@ -112,17 +121,17 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
           <tbody className="divide-y divide-line">
             {pledges.map((p) => (
               <tr key={p.id}>
-                <th scope="row" className="sticky left-0 z-10 bg-paper px-5 py-3 text-left font-normal">
-                  <Link href={`/pledge-ed/pledges/${p.id}`} className="flex items-center gap-3 hover:underline">
-                    <Avatar name={p.name} photoUrl={p.photoUrl} size="sm" />
+                <th scope="row" className="sticky left-0 z-10 bg-paper px-3 py-3 text-left font-normal sm:px-5 shadow-[1px_0_0_var(--color-line,#e4e4e0)]">
+                  <Link href={`/pledge-ed/pledges/${p.id}`} className="flex min-w-0 items-center gap-2 hover:underline sm:gap-3">
+                    <span className="hidden sm:block"><Avatar name={p.name} photoUrl={p.photoUrl} size="sm" /></span>
                     <span className="min-w-0">
-                      <span className="block max-w-[10rem] truncate text-ink">{p.name}</span>
+                      <span className="block truncate text-ink">{p.name}</span>
                       <Averages averages={p.averages?.semester} />
                     </span>
                   </Link>
                 </th>
                 {weeks.map((w) => (
-                  <td key={w.id} className="px-2 py-3 text-center">
+                  <td key={w.id} className={`px-2 py-3 text-center align-middle ${String(w.id) === currentId ? "bg-ink/5" : ""}`}>
                     <Cell
                       cell={p.weeks?.[w.id]}
                       label={`${p.name}, ${w.label}: adjust requirement`}

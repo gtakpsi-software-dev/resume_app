@@ -53,7 +53,7 @@ function WeekList({ weeks }) {
   );
 }
 
-export default function ProgressView({ data }) {
+export default function ProgressView({ data, showHabits = false }) {
   const weeks = data?.weeks || [];
   const week = currentWeek(weeks, data?.currentWeekId);
   return (
@@ -63,10 +63,12 @@ export default function ProgressView({ data }) {
         <Heading>Averages this semester</Heading>
         <SectionAverages averages={data?.averages?.semester} />
       </section>
-      <section>
-        <Heading>Habits</Heading>
-        <Rates rates={data?.rates} />
-      </section>
+      {showHabits && (
+        <section>
+          <Heading>Habits</Heading>
+          <Rates rates={data?.rates} />
+        </section>
+      )}
       <section>
         <Heading>Feedback summaries</Heading>
         <Summaries summaries={data?.summaries} weeks={weeks} />
