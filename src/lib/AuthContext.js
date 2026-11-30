@@ -70,6 +70,8 @@ export function AuthProvider({ children }) {
 
   const signOut = () => startSession(null);
 
+  const setPhotoUrl = useCallback((photoUrl) => setUser((current) => current && { ...current, photoUrl }), []);
+
   const value = {
     user,
     isLoading,
@@ -81,6 +83,7 @@ export function AuthProvider({ children }) {
     signUp,
     resetPassword,
     signOut,
+    setPhotoUrl,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

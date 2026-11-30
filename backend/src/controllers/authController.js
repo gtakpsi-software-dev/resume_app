@@ -4,6 +4,7 @@ const { User, EmailCode } = require('../models');
 const { generateToken } = require('../utils/jwt');
 const { EMAIL } = require('../utils/roster');
 const { canSend, sendCode } = require('../utils/mailer');
+const { photoUrl } = require('../utils/photoUrl');
 
 const DUMMY_HASH = bcrypt.hashSync('timing-equalizer', 10);
 const MAX_PASSWORD_BYTES = 72;
@@ -30,7 +31,8 @@ const account = (user) => ({
   firstName: user.firstName,
   lastName: user.lastName,
   role: user.role,
-  canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor)
+  canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor),
+  photoUrl: photoUrl(user)
 });
 
 const session = (user) => ({
