@@ -15,20 +15,19 @@ import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 
 const MAJOR = { key: "major", label: "Major", facet: "majors" };
-const COMPANY = { key: "company", label: "Company", facet: "companies" };
 const PLEDGE_CLASS = { key: "pledgeClass", label: "PC", facet: "pledgeClasses" };
 const GRAD_CLASS = { key: "graduationYear", label: "Class", facet: "graduationYears" };
 
 const GROUPS = {
   brothers: {
     title: "Brothers",
-    filters: [MAJOR, COMPANY, PLEDGE_CLASS, GRAD_CLASS],
+    filters: [MAJOR, PLEDGE_CLASS, GRAD_CLASS],
     empty: "No brother resumes yet",
     emptyHint: "Brothers add theirs from their profile.",
   },
   pledges: {
     title: "Pledges",
-    filters: [MAJOR, COMPANY],
+    filters: [MAJOR],
     empty: "No pledge resumes yet",
     emptyHint: "Pledges add theirs from their profile, or an admin can upload them from People.",
   },
@@ -36,13 +35,20 @@ const GROUPS = {
 
 const PAGE_SIZE = 24;
 
+const SORTS = ["name", "pc", "graduation"];
+const sortValue = (sort, q) => {
+  const named = sort === "class" ? "graduation" : sort;
+  if (SORTS.includes(named) || (named === "relevance" && q)) return named;
+  return q ? "relevance" : "name";
+};
+
 const QUERY_KEYS = ["q", "sort"];
 
 const searchParams = (params, group) => {
   const keys = [...QUERY_KEYS, ...GROUPS[group].filters.map(({ key }) => key)];
   return { ...Object.fromEntries(keys.filter((key) => params.get(key)).map((key) => [key, params.get(key)])), group };
 };
-const emptyFacets = { majors: [], companies: [], graduationYears: [], pledgeClasses: [] };
+const emptyFacets = { majors: [], graduationYears: [], pledgeClasses: [] };
 
 function Directory({ group }) {
   const config = GROUPS[group];
@@ -147,14 +153,15 @@ function Directory({ group }) {
           ))}
 
           <PillSelect
-            value={sort || (q ? "relevance" : "name")}
+            value={sortValue(sort, q)}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
             className="ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
-            <option value="name">Name</option>
-            <option value="class">Class, newest</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="pc">Pledge class (newest)</option>
+            <option value="graduation">Graduation (soonest)</option>
           </PillSelect>
         </div>
       </div>

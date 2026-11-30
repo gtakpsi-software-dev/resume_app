@@ -5,6 +5,7 @@ const { extractContactInfo } = require('../utils/resumeParser');
 const { generateEmbeddings } = require('../utils/voyageService');
 const { photoUrl } = require('../utils/photoUrl');
 const { pledgeClassLabel, pledgeClassOrder } = require('../utils/pledgeClass');
+const { GRAD_TERMS, graduationOrder } = require('../utils/graduation');
 const { clean, parseYear, classStatus, keywordMatch, fuse, cosineSimilarity, countBy, byCountThenName } = require('../utils/resumeSearch');
 const mongoose = require('mongoose');
 const pdfParse = require('pdf-parse');
@@ -67,6 +68,16 @@ const pledgeClassFacet = (resumes) => {
   return countBy(resumes, (r) => [r.pledgeClass || '']).sort((a, b) => (order.get(b.value) || 0) - (order.get(a.value) || 0));
 };
 
+const SORTS = ['relevance', 'name', 'pc', 'graduation'];
+
+const graduationSortKey = (graduation, resumeYear) => {
+  const exact = graduationOrder(graduation);
+  if (exact) return exact;
+  return resumeYear ? resumeYear * GRAD_TERMS.length + 0.5 : 0;
+};
+
+const missingLast = (a, b) => (a ? 0 : 1) - (b ? 0 : 1);
+
 const listParam = (value) => new Set(String(value || '').split(',').map((v) => v.trim()).filter(Boolean));
 
 const searchResumes = async (req, res) => {
@@ -74,18 +85,18 @@ const searchResumes = async (req, res) => {
     const q = String(req.query.q || '').trim().slice(0, 200);
     const filters = {
       major: listParam(req.query.major),
-      company: listParam(req.query.company),
       graduationYear: listParam(req.query.graduationYear),
       pledgeClass: listParam(req.query.pledgeClass),
     };
-    const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
+    const requestedSort = req.query.sort === 'class' ? 'graduation' : req.query.sort;
+    const sort = SORTS.includes(requestedSort) && (requestedSort !== 'relevance' || q) ? requestedSort : q ? 'relevance' : 'name';
     const group = GROUPS.includes(req.query.group) ? req.query.group : 'brothers';
 
     const docs = await Resume.find({ isActive: true, ...(await groupFilter(group)) })
       .select('-rawText -embedding')
       .populate('companies', 'name')
       .populate('keywords', 'name')
-      .populate('owner', 'photo isActive pledgeClass standing')
+      .populate('owner', 'photo isActive pledgeClass standing graduation')
       .lean();
 
     const now = new Date();
@@ -100,6 +111,7 @@ const searchResumes = async (req, res) => {
         year,
         pledgeClass: pledgeClassLabel(doc.owner?.pledgeClass),
         pcOrder: pledgeClassOrder(doc.owner?.pledgeClass),
+        gradOrder: graduationSortKey(doc.owner?.graduation, year),
         standing: doc.owner?.standing || null,
         companies: (doc.companies || []).map((c) => clean(c.name)).filter(Boolean),
         keywords: (doc.keywords || []).map((k) => clean(k.name)).filter(Boolean),
@@ -131,13 +143,11 @@ const searchResumes = async (req, res) => {
 
     const passes = (r, except) =>
       (except === 'major' || !filters.major.size || filters.major.has(r.major)) &&
-      (except === 'company' || !filters.company.size || r.companies.some((c) => filters.company.has(c))) &&
       (except === 'graduationYear' || !filters.graduationYear.size || filters.graduationYear.has(String(r.year))) &&
       (except === 'pledgeClass' || !filters.pledgeClass.size || filters.pledgeClass.has(r.pledgeClass));
 
     const facets = {
       majors: countBy(candidates.filter((r) => passes(r, 'major')), (r) => [r.major]).sort(byCountThenName),
-      companies: countBy(candidates.filter((r) => passes(r, 'company')), (r) => r.companies).sort(byCountThenName),
       graduationYears: countBy(candidates.filter((r) => passes(r, 'graduationYear')), (r) => [r.year ? String(r.year) : ''])
         .sort((a, b) => b.value.localeCompare(a.value)),
       pledgeClasses: pledgeClassFacet(candidates.filter((r) => passes(r, 'pledgeClass'))),
@@ -147,14 +157,15 @@ const searchResumes = async (req, res) => {
     const comparators = {
       relevance: (a, b) => (scores.get(b.id) || 0) - (scores.get(a.id) || 0) || byName(a, b),
       name: byName,
-      class: (a, b) => (b.year || 0) - (a.year || 0) || byName(a, b),
+      pc: (a, b) => missingLast(a.pcOrder, b.pcOrder) || (b.pcOrder || 0) - (a.pcOrder || 0) || byName(a, b),
+      graduation: (a, b) => missingLast(a.gradOrder, b.gradOrder) || (a.gradOrder || 0) - (b.gradOrder || 0) || byName(a, b),
     };
 
     const baseUrl = `${req.protocol}://${req.get('host')}`;
     const data = candidates
       .filter((r) => passes(r))
       .sort(comparators[sort])
-      .map(({ year, pcOrder, ...r }) => {
+      .map(({ year, pcOrder, gradOrder, ...r }) => {
         const pdfUrl = `${baseUrl}/api/resumes/${r.id}/file`;
         const score = scores.get(r.id);
         return {
