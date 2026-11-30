@@ -141,11 +141,11 @@ function AlumniPage() {
 
   return (
     <>
-      <section className="bg-ink text-paper">
+      <section className="bg-navy text-paper">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Epsilon Sigma</p>
+              <p className="text-xs uppercase tracking-[0.3em] text-gold">Epsilon Sigma</p>
               <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
             </div>
             {canEdit && (
@@ -195,7 +195,7 @@ function AlumniPage() {
               type="button"
               onClick={() => update({ view: archived ? "" : "archived" })}
               className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
-                archived ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+                archived ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
               Archived
@@ -228,7 +228,7 @@ function AlumniPage() {
               key={`${key}-${value}`}
               type="button"
               onClick={() => update({ [key]: selected[key].filter((v) => v !== value) })}
-              className="flex items-center gap-1 rounded-full border border-ink px-3 py-1 text-xs text-ink hover:bg-ink hover:text-paper"
+              className="flex items-center gap-1 rounded-full border border-navy px-3 py-1 text-xs text-ink hover:bg-navy hover:text-paper"
             >
               {value}
               <XMarkIcon className="h-3.5 w-3.5" />

@@ -17,7 +17,7 @@ export default function SearchLanding() {
   };
 
   return (
-    <section className="flex flex-1 items-center bg-ink text-paper">
+    <section className="flex flex-1 items-center bg-navy text-paper">
       <div className="mx-auto w-full max-w-3xl px-5 py-24 text-center sm:px-8">
         <h1 className="font-display text-3xl uppercase tracking-[0.12em] sm:text-5xl">Find a brother</h1>
         <p className="mt-4 text-paper/70">Search every resume in the chapter by name, company, major, or what they have done.</p>
@@ -40,7 +40,7 @@ export default function SearchLanding() {
           />
           <button
             type="submit"
-            className="rounded-full bg-ink px-6 py-3 font-display text-xs uppercase tracking-[0.18em] text-paper hover:bg-ink-deep"
+            className="rounded-full bg-navy px-6 py-3 font-display text-xs uppercase tracking-[0.18em] text-paper hover:bg-navy-deep"
           >
             Search
           </button>

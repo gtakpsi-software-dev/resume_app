@@ -28,10 +28,10 @@ export default function AlumniCard({ alum, canSeeContact, onEdit }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group flex h-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-ink hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="group flex h-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-gold hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
       >
         <div className="flex w-full items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-sm tracking-[0.08em] text-paper">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm tracking-[0.08em] text-gold">
             {initials(name)}
           </span>
           <div className="min-w-0 flex-1">
@@ -49,7 +49,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit }) {
 
         <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
           <p className="truncate text-xs text-muted">{reasons.length ? reasons.join(" · ") : industry}</p>
-          <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-ink opacity-60 transition group-hover:opacity-100">
+          <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
             View
             <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </span>

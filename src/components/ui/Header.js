@@ -62,7 +62,7 @@ function AccountMenu({ user, groups, onSignOut }) {
     };
   }, [open]);
 
-  const item = "block px-5 py-2.5 text-sm text-ink-soft transition-colors hover:bg-mist hover:text-ink focus-visible:bg-mist focus-visible:outline-none";
+  const item = "block px-5 py-2.5 text-sm text-ink-soft transition-colors hover:bg-gold-soft hover:text-navy focus-visible:bg-gold-soft focus-visible:outline-none";
 
   return (
     <div ref={root} className="relative">
@@ -76,12 +76,12 @@ function AccountMenu({ user, groups, onSignOut }) {
         aria-label="Account menu"
         className="flex items-center gap-1.5 rounded-full p-0.5 text-paper/70 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
       >
-        <Avatar name={name} photoUrl={user.photoUrl} size="sm" tone="paper" />
+        <Avatar name={name} photoUrl={user.photoUrl} size="sm" tone="gold" className="ring-2 ring-gold" />
         <ChevronDownIcon className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div id="account-menu" className="absolute right-0 top-full mt-3 w-64 overflow-hidden rounded-3xl border border-line bg-paper py-2 text-ink shadow-xl">
+        <div id="account-menu" className="absolute right-0 top-full mt-3 w-64 overflow-hidden rounded-3xl border border-line border-t-4 border-t-gold bg-paper py-2 text-ink shadow-xl">
           <div className="flex items-center gap-3 px-5 pb-3 pt-2">
             <Avatar name={name} photoUrl={user.photoUrl} size="md" />
             <div className="min-w-0">
@@ -114,7 +114,7 @@ function MobileAccount({ user, groups, linkClass, onSignOut }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <Avatar name={name} photoUrl={user.photoUrl} size="md" tone="paper" />
+        <Avatar name={name} photoUrl={user.photoUrl} size="md" tone="gold" className="ring-2 ring-gold" />
         <div className="min-w-0">
           <p className="truncate font-display text-sm uppercase tracking-[0.12em]">{name}</p>
           <p className="truncate text-xs text-paper/60">{user.email}</p>
@@ -155,18 +155,19 @@ export default function Header() {
   };
 
   const isCurrent = (href) => pathname === href || pathname.startsWith(`${href}/`);
-  const linkClass = (href) => `${navText} ${isCurrent(href) ? "text-paper" : "text-paper/60 hover:text-paper"}`;
+  const linkClass = (href) =>
+    `${navText} w-fit border-b-2 pb-1 ${isCurrent(href) ? "border-gold text-paper" : "border-transparent text-paper/65 hover:text-paper"}`;
 
   const brand = (
     <>
       <span className="font-display text-xl tracking-[0.1em]">ΑΚΨ</span>
-      <span className="hidden font-display text-xs uppercase tracking-[0.3em] text-paper/60 sm:inline">Georgia Tech</span>
+      <span className="hidden font-display text-xs uppercase tracking-[0.3em] text-gold sm:inline">Georgia Tech</span>
     </>
   );
 
   if (isPublicForm) {
     return (
-      <header className="bg-ink text-paper">
+      <header className="bg-navy text-paper">
         <div className="mx-auto flex h-16 max-w-6xl items-baseline gap-2 px-5 pt-5 sm:px-8">{brand}</div>
       </header>
     );
@@ -179,7 +180,7 @@ export default function Header() {
       </Link>
       <Link
         href="/auth/register"
-        className={`${navText} rounded-full border border-paper/70 px-4 py-1.5 text-paper hover:bg-paper hover:text-ink`}
+        className={`${navText} rounded-full bg-gold px-4 py-1.5 text-navy-deep hover:bg-gold-bright`}
       >
         Join
       </Link>
@@ -195,7 +196,7 @@ export default function Header() {
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-ink text-paper">
+    <header className="sticky top-0 z-40 border-b border-gold/40 bg-navy text-paper">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8" aria-label="Main">
         <Link href="/" className="flex items-baseline gap-2">
           {brand}

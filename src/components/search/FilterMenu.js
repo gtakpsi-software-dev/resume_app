@@ -36,7 +36,7 @@ export default function FilterMenu({ label, options, selected, onChange }) {
         }}
         aria-expanded={open}
         className={`flex items-center gap-1.5 rounded-full border px-4 py-2 font-display text-xs uppercase tracking-[0.15em] transition-colors ${
-          active ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink hover:border-ink"
+          active ? "border-navy bg-navy text-paper" : "border-line bg-paper text-ink hover:border-navy"
         }`}
       >
         {label}
@@ -46,7 +46,7 @@ export default function FilterMenu({ label, options, selected, onChange }) {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40 bg-ink-deep/40 sm:hidden" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-40 bg-navy-deep/40 sm:hidden" onClick={() => setOpen(false)} />
           <div className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] rounded-t-[30px] border border-line bg-paper p-4 shadow-2xl sm:absolute sm:inset-auto sm:left-0 sm:top-full sm:mt-2 sm:w-72 sm:rounded-[24px]">
             <p className="mb-3 px-1 font-display text-xs uppercase tracking-[0.2em] text-muted sm:hidden">{label}</p>
             {options.length > 8 && (
@@ -55,7 +55,7 @@ export default function FilterMenu({ label, options, selected, onChange }) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={`Find ${label.toLowerCase()}`}
                 autoFocus
-                className="mb-2 w-full rounded-xl border border-line px-3 py-2 text-sm focus:border-ink focus:outline-none"
+                className="mb-2 w-full rounded-xl border border-line px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             )}
             <div className="max-h-72 overflow-y-auto">
@@ -69,7 +69,7 @@ export default function FilterMenu({ label, options, selected, onChange }) {
                       !count && !checked ? "text-muted/60" : "text-ink"
                     }`}
                   >
-                    <input type="checkbox" checked={checked} onChange={() => toggle(value)} className="h-4 w-4 accent-ink" />
+                    <input type="checkbox" checked={checked} onChange={() => toggle(value)} className="h-4 w-4 accent-navy" />
                     <span className="flex-1 truncate">{value}</span>
                     <span className="text-xs text-muted">{count}</span>
                   </label>

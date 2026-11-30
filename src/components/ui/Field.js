@@ -1,7 +1,7 @@
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 
 const control =
-  "block w-full appearance-none rounded-2xl border border-line bg-paper bg-clip-padding text-base text-ink shadow-none transition-colors placeholder:text-muted/70 hover:border-muted/50 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10 disabled:cursor-not-allowed disabled:bg-mist disabled:opacity-70";
+  "block w-full appearance-none rounded-2xl border border-line bg-paper bg-clip-padding text-base text-ink shadow-none transition-colors placeholder:text-muted/70 hover:border-muted/50 focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold-bright/30 disabled:cursor-not-allowed disabled:bg-mist disabled:opacity-70";
 
 export const inputClass = `${control} h-12 px-4`;
 
@@ -37,7 +37,7 @@ export function PillSelect({ className = "", children, ...props }) {
   return (
     <div className={`relative shrink-0 ${className}`}>
       <select
-        className="appearance-none rounded-full border border-line bg-paper py-2 pl-4 pr-9 text-xs text-ink-soft shadow-none transition-colors hover:border-ink focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+        className="appearance-none rounded-full border border-line bg-paper py-2 pl-4 pr-9 text-xs text-ink-soft shadow-none transition-colors hover:border-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold-bright/30"
         {...props}
       >
         {children}

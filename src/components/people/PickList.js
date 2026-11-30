@@ -15,7 +15,7 @@ export default function PickList({ groups, selected, onToggle, onToggleGroup, di
                 disabled={disabled || !pickable.length}
                 onChange={() => onToggleGroup(pickable.map((p) => String(p.id)), !allOn)}
                 aria-label={`Select everyone in ${group.label}`}
-                className="h-4 w-4 accent-ink disabled:opacity-30"
+                className="h-4 w-4 accent-navy disabled:opacity-30"
               />
               <span className="font-display text-xs uppercase tracking-[0.18em] text-ink">{group.label}</span>
               <span className="ml-auto text-xs text-muted">{group.people.length}</span>
@@ -29,7 +29,7 @@ export default function PickList({ groups, selected, onToggle, onToggleGroup, di
                       checked={selected.has(String(person.id))}
                       disabled={disabled || person.locked}
                       onChange={() => onToggle(String(person.id))}
-                      className="mt-1 h-4 w-4 shrink-0 accent-ink"
+                      className="mt-1 h-4 w-4 shrink-0 accent-navy"
                     />
                     <span className="min-w-0">
                       <span className="block text-sm text-ink">{person.name}</span>

@@ -82,7 +82,7 @@ export default function MemberSettings({ user, resume, onSave }) {
             checked={resume.listed}
             disabled={saving}
             onChange={(e) => setListed(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-ink"
+            className="mt-0.5 h-4 w-4 accent-navy"
           />
           <span>
             Show my resume on the Brothers page

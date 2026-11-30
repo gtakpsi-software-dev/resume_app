@@ -82,9 +82,9 @@ export default function PhotoPicker({ name, photoUrl, onChange, onNotice }) {
         onClick={() => input.current?.click()}
         disabled={busy}
         aria-label={photoUrl ? "Change photo" : "Add photo"}
-        className="flex rounded-full ring-2 ring-paper/20 transition hover:ring-paper/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper disabled:opacity-60"
+        className="flex rounded-full ring-2 ring-gold/50 transition hover:ring-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright disabled:opacity-60"
       >
-        <Avatar name={name} photoUrl={photoUrl} size="xl" tone="paper" />
+        <Avatar name={name} photoUrl={photoUrl} size="xl" tone="gold" />
       </button>
       <div className="flex flex-col items-start gap-2">
         <button type="button" onClick={() => input.current?.click()} disabled={busy} className={action}>

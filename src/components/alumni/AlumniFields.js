@@ -28,7 +28,7 @@ export const toPayload = ({ gradTerm, gradYear, pledgeTerm, pledgeYear, ...rest 
 export function Section({ title, children }) {
   return (
     <fieldset className="space-y-4">
-      <legend className="mb-1 w-full border-b border-line pb-2 font-display text-xs uppercase tracking-[0.2em] text-ink-soft">{title}</legend>
+      <legend className="mb-1 w-full border-b-2 border-gold/50 pb-2 font-display text-xs uppercase tracking-[0.2em] text-navy">{title}</legend>
       {children}
     </fieldset>
   );

@@ -39,7 +39,7 @@ export default function ResumeDropzone({ onFile, busy, title, busyTitle = "Readi
         }}
         className={`flex cursor-pointer flex-col items-center rounded-[30px] border-2 border-dashed text-center transition-colors ${
           compact ? "px-5 py-6" : "px-6 py-14"
-        } ${dragging ? "border-ink bg-mist" : "border-line hover:border-ink-soft"} ${busy ? "pointer-events-none opacity-50" : ""}`}
+        } ${dragging ? "border-navy bg-mist" : "border-line hover:border-navy-soft"} ${busy ? "pointer-events-none opacity-50" : ""}`}
       >
         <DocumentArrowUpIcon className={compact ? "h-7 w-7 text-muted" : "h-10 w-10 text-muted"} />
         <span className="mt-3 font-display uppercase tracking-[0.12em]">{busy ? busyTitle : title}</span>

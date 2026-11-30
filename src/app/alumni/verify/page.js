@@ -22,7 +22,7 @@ function Progress({ stats }) {
   const months = Math.round(stats.freshDays / DAYS_PER_MONTH);
   return (
     <div className="w-full rounded-[30px] bg-paper/5 p-6 ring-1 ring-paper/15 sm:max-w-sm">
-      <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Up to date</p>
+      <p className="text-xs uppercase tracking-[0.3em] text-gold">Up to date</p>
       <p className="mt-2 font-display text-4xl tracking-[0.04em]">{percent}%</p>
       <div
         role="progressbar"
@@ -32,7 +32,7 @@ function Progress({ stats }) {
         aria-valuemax={100}
         className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper/15"
       >
-        <div className="h-full rounded-full bg-paper transition-[width] duration-500" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${percent}%` }} />
       </div>
       <p className="mt-3 text-sm text-paper/70">
         {stats.fresh.toLocaleString()} of {stats.total.toLocaleString()} checked in the last {months} months ·{" "}
@@ -58,7 +58,7 @@ function ClaimControl({ busy, onClaim }) {
             type="button"
             onClick={() => setSize(n)}
             aria-pressed={size === n}
-            className={`rounded-full px-3 py-1 text-xs transition-colors ${size === n ? "bg-paper text-ink" : "text-paper/70 hover:text-paper"}`}
+            className={`rounded-full px-3 py-1 text-xs transition-colors ${size === n ? "bg-gold text-navy-deep" : "text-paper/70 hover:text-paper"}`}
           >
             {n}
           </button>
@@ -225,10 +225,10 @@ function VerifyPage() {
 
   return (
     <>
-      <section className="bg-ink text-paper">
+      <section className="bg-navy text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-8 px-5 pb-10 pt-10 sm:px-8">
           <div className="max-w-xl">
-            <Link href="/alumni" className="text-xs uppercase tracking-[0.3em] text-paper/60 hover:text-paper">
+            <Link href="/alumni" className="text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
               ← Alumni
             </Link>
             <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">LinkedIn check</h1>

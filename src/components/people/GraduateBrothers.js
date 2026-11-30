@@ -270,7 +270,7 @@ export default function GraduateBrothers({ onChanged, onClose }) {
               type="checkbox"
               checked={emailLinks}
               onChange={(e) => setEmailLinks(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-ink"
+              className="mt-0.5 h-4 w-4 accent-navy"
             />
             <span>
               Email each graduate their update link
@@ -285,7 +285,7 @@ export default function GraduateBrothers({ onChanged, onClose }) {
       )}
       {canAdvance && (
         <label className="flex cursor-pointer items-start gap-3 text-sm text-ink">
-          <input type="checkbox" checked={advance} onChange={(e) => setAdvance(e.target.checked)} className="mt-0.5 h-4 w-4 accent-ink" />
+          <input type="checkbox" checked={advance} onChange={(e) => setAdvance(e.target.checked)} className="mt-0.5 h-4 w-4 accent-navy" />
           <span>
             Advance everyone&apos;s class year
             <span className="mt-0.5 block text-xs text-muted">

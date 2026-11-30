@@ -23,7 +23,7 @@ export default function Avatar({ name, photoUrl, size = "md", tone = "ink", clas
   const [failed, setFailed] = useState(null);
   const src = apiUrl(photoUrl);
   const showPhoto = src && failed !== src;
-  const toneClass = tone === "paper" ? "bg-paper text-ink" : "bg-ink text-paper";
+  const toneClass = tone === "paper" ? "bg-paper text-ink" : tone === "gold" ? "bg-gold text-navy-deep" : "bg-navy text-gold";
 
   return (
     <span

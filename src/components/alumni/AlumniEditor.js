@@ -76,7 +76,7 @@ export default function AlumniEditor({ alumId, industries, onSaved, onCancel }) 
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`rounded-full px-4 py-1.5 text-sm capitalize ${tab === key ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}
+              className={`rounded-full px-4 py-1.5 text-sm capitalize ${tab === key ? "bg-navy text-paper" : "text-ink-soft hover:text-ink"}`}
             >
               {key}
             </button>

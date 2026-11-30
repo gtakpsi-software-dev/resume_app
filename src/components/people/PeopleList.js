@@ -28,7 +28,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
         onChange={onToggle}
         disabled={isSelf}
         aria-label={`Select ${person.firstName} ${person.lastName}`}
-        className="h-4 w-4 accent-ink disabled:opacity-30"
+        className="h-4 w-4 accent-navy disabled:opacity-30"
       />
       <div className="flex min-w-0 items-center gap-3">
         <Avatar name={`${person.firstName} ${person.lastName}`} photoUrl={person.photoUrl} size="sm" />
@@ -95,7 +95,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
               checked={person.role === "admin" || person.alumniEditor}
               disabled={isSelf || busy || !person.isActive || person.role === "admin"}
               onChange={(e) => onChange({ alumniEditor: e.target.checked })}
-              className="h-4 w-4 accent-ink disabled:opacity-50"
+              className="h-4 w-4 accent-navy disabled:opacity-50"
             />
             Alumni
           </label>
@@ -105,7 +105,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
               checked={person.role === "admin" || Boolean(person.pledgeEd)}
               disabled={isSelf || busy || !person.isActive || person.role === "admin" || person.role === "pledge"}
               onChange={(e) => onChange({ pledgeEd: e.target.checked })}
-              className="h-4 w-4 accent-ink disabled:opacity-50"
+              className="h-4 w-4 accent-navy disabled:opacity-50"
             />
             Pledge ed
           </label>
@@ -117,7 +117,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
             onClick={onResume}
             aria-label={`${person.resume ? "View" : "Add"} resume for ${person.firstName} ${person.lastName}`}
             className={`w-fit rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-40 ${
-              person.resume ? "border-ink text-ink hover:bg-ink hover:text-paper" : "border-dashed border-line text-muted hover:border-ink hover:text-ink"
+              person.resume ? "border-navy text-ink hover:bg-navy hover:text-paper" : "border-dashed border-line text-muted hover:border-navy hover:text-ink"
             }`}
           >
             {person.resume ? "Resume" : "Add resume"}
@@ -154,7 +154,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
           checked={allChecked}
           onChange={() => onToggleAll(allChecked ? [] : selectable.map((p) => p.id))}
           aria-label="Select everyone shown"
-          className="h-4 w-4 accent-ink"
+          className="h-4 w-4 accent-navy"
         />
         <span>Name</span>
         <span className="hidden sm:block">Role</span>

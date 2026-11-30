@@ -123,7 +123,7 @@ export default function VerifyPanel({ alum, industries, busy, error, onCheck, on
           type="checkbox"
           checked={form.status === "retired"}
           onChange={(e) => setForm((current) => ({ ...current, status: e.target.checked ? "retired" : "active" }))}
-          className="h-4 w-4 accent-ink"
+          className="h-4 w-4 accent-navy"
         />
         Retired
         {changed.includes("status") && <span className="text-xs text-muted">Changed</span>}

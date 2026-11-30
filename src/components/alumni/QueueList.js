@@ -4,8 +4,8 @@ const when = (date) => new Date(date).toLocaleDateString(undefined, { month: "sh
 
 const kind = (s) => {
   if (s.match) return { label: "Update", className: "border border-line text-ink-soft" };
-  if (s.candidates.length) return { label: "Check match", className: "border border-ink text-ink" };
-  return { label: "New", className: "bg-ink text-paper" };
+  if (s.candidates.length) return { label: "Check match", className: "border border-navy text-ink" };
+  return { label: "New", className: "bg-navy text-paper" };
 };
 
 export default function QueueList({ submissions, selected, onSelect }) {
@@ -21,7 +21,7 @@ export default function QueueList({ submissions, selected, onSelect }) {
               onClick={() => onSelect(index)}
               aria-current={active ? "true" : undefined}
               className={`block w-full border-l-2 px-5 py-4 text-left transition-colors ${
-                active ? "border-ink bg-mist" : "border-transparent hover:bg-mist/60"
+                active ? "border-navy bg-mist" : "border-transparent hover:bg-mist/60"
               }`}
             >
               <span className="flex items-center justify-between gap-3">

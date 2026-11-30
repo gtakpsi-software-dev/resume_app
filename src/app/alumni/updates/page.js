@@ -87,7 +87,7 @@ function Inbox({ submissions, cursor, setCursor, onDone }) {
                 onClick={() => step(delta)}
                 disabled={disabled}
                 aria-label={label}
-                className="rounded-full border border-line bg-paper p-2 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30"
+                className="rounded-full border border-line bg-paper p-2 text-ink-soft hover:border-navy hover:text-ink disabled:opacity-30"
               >
                 <Icon className="h-4 w-4" />
               </button>
@@ -151,10 +151,10 @@ function UpdatesPage() {
 
   return (
     <>
-      <section className="bg-ink text-paper">
+      <section className="bg-navy text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 pb-8 pt-10 sm:px-8">
           <div>
-            <Link href="/alumni" className="text-xs uppercase tracking-[0.3em] text-paper/60 hover:text-paper">
+            <Link href="/alumni" className="text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
               ← Alumni
             </Link>
             <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Updates</h1>
@@ -174,7 +174,7 @@ function UpdatesPage() {
               type="button"
               onClick={() => switchTab(t.key)}
               className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
-                tab === t.key ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+                tab === t.key ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
               {t.label}

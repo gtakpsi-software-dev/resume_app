@@ -12,7 +12,7 @@ const INVALID = "This link has expired or isn't valid. Ask the VP of Alumni Rela
 
 function Shell({ children }) {
   return (
-    <div className="flex flex-1 justify-center bg-ink px-5 py-12 sm:py-16">
+    <div className="flex flex-1 justify-center bg-navy px-5 py-12 sm:py-16">
       <div className="h-fit w-full max-w-2xl rounded-[30px] bg-paper p-6 sm:p-10">{children}</div>
     </div>
   );

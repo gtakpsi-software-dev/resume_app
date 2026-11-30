@@ -79,7 +79,7 @@ function Preview({ plan, group, removeMissing, setRemoveMissing }) {
           </p>
           <p className="mt-1 text-sm text-muted">{plan.notListed.map((p) => p.name).join(", ")}</p>
           <label className="mt-3 flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" checked={removeMissing} onChange={(e) => setRemoveMissing(e.target.checked)} className="h-4 w-4 accent-ink" />
+            <input type="checkbox" checked={removeMissing} onChange={(e) => setRemoveMissing(e.target.checked)} className="h-4 w-4 accent-navy" />
             Remove their access
           </label>
         </div>
@@ -165,7 +165,7 @@ export default function RosterImport({ onDone, onCancel }) {
               key={g.value}
               type="button"
               onClick={() => setGroup(g.value)}
-              className={`rounded-full px-4 py-1.5 text-sm ${group === g.value ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}
+              className={`rounded-full px-4 py-1.5 text-sm ${group === g.value ? "bg-navy text-paper" : "text-ink-soft hover:text-ink"}`}
             >
               {g.label}
             </button>

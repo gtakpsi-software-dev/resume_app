@@ -48,7 +48,7 @@ function NewLinkForm({ onCreated }) {
               key={d}
               type="button"
               onClick={() => setDays(d)}
-              className={`rounded-full border py-2 text-sm transition-colors ${days === d ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink"}`}
+              className={`rounded-full border py-2 text-sm transition-colors ${days === d ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy"}`}
             >
               {d} days
             </button>

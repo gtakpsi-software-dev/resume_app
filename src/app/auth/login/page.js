@@ -91,9 +91,9 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex flex-1 items-center justify-center bg-ink px-5 py-16">
-      <div className="w-full max-w-md rounded-[30px] bg-paper p-8 sm:p-10">
-        <p className="text-center text-xs uppercase tracking-[0.3em] text-muted">Brothers and pledges</p>
+    <div className="flex flex-1 items-center justify-center bg-navy px-5 py-16">
+      <div className="w-full max-w-md rounded-[30px] border-t-4 border-gold bg-paper p-8 shadow-2xl sm:p-10">
+        <p className="text-center text-xs uppercase tracking-[0.3em] text-gold-deep">Brothers and pledges</p>
         <h1 className="mt-2 text-center font-display text-2xl uppercase tracking-[0.08em]">Sign in</h1>
 
         <Suspense fallback={<Spinner />}>

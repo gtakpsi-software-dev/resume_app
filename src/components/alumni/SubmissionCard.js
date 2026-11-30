@@ -195,7 +195,7 @@ export default function SubmissionCard({ submission, onDone }) {
       <header className="space-y-1">
         <div className="flex flex-wrap items-center gap-3">
           <h3 className="font-display text-lg uppercase tracking-[0.08em]">{name}</h3>
-          <span className={`rounded-full px-3 py-0.5 text-xs ${isNew ? "bg-ink text-paper" : "border border-line text-ink-soft"}`}>
+          <span className={`rounded-full px-3 py-0.5 text-xs ${isNew ? "bg-navy text-paper" : "border border-line text-ink-soft"}`}>
             {isNew ? "New alum" : "Update"}
           </span>
         </div>
@@ -204,7 +204,7 @@ export default function SubmissionCard({ submission, onDone }) {
         </p>
       </header>
 
-      {submission.message && <p className="border-l-2 border-ink pl-4 text-sm text-ink-soft">{submission.message}</p>}
+      {submission.message && <p className="border-l-2 border-navy pl-4 text-sm text-ink-soft">{submission.message}</p>}
 
       <MatchLine
         submission={submission}
@@ -227,7 +227,7 @@ export default function SubmissionCard({ submission, onDone }) {
                       checked={isChecked(row)}
                       disabled={isLocked(row)}
                       onChange={(e) => setOverrides((prev) => ({ ...prev, [`${target}:${row.key}`]: e.target.checked }))}
-                      className="h-4 w-4 translate-y-0.5 accent-ink disabled:opacity-40"
+                      className="h-4 w-4 translate-y-0.5 accent-navy disabled:opacity-40"
                     />
                     <span className="text-muted">{FIELD_LABELS[row.key]}</span>
                     <span className="col-start-2 break-words sm:col-start-auto">

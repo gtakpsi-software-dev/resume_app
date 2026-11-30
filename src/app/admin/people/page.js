@@ -142,11 +142,11 @@ function PeoplePage() {
 
   return (
     <>
-      <section className="bg-ink text-paper">
+      <section className="bg-navy text-paper">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-paper/60">Admin</p>
+              <p className="text-xs uppercase tracking-[0.3em] text-gold">Admin</p>
               <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -175,13 +175,13 @@ function PeoplePage() {
               type="button"
               onClick={() => switchView(v.key)}
               className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
-                view === v.key ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+                view === v.key ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
               {v.label} <span className={view === v.key ? "text-paper/60" : "text-muted"}>{counts[v.key] ?? 0}</span>
             </button>
           ))}
-          <label className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-line px-4 py-2 focus-within:border-ink">
+          <label className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-line px-4 py-2 focus-within:border-navy">
             <MagnifyingGlassIcon className="h-4 w-4 text-muted" />
             <input
               value={query}
@@ -198,7 +198,7 @@ function PeoplePage() {
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
         {selectedIds.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-full bg-ink px-5 py-2.5 text-paper">
+          <div className="flex flex-wrap items-center gap-3 rounded-full bg-navy px-5 py-2.5 text-paper">
             <span className="mr-auto text-sm">{selectedIds.length} selected</span>
             {bulkActions.map((action) => (
               <Button key={action.label} variant="light" size="sm" disabled={busy} onClick={() => change(selectedIds, action.changes)}>

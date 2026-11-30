@@ -34,12 +34,12 @@ export default function VerifyList({ batch, selected, onSelect, onReleaseAll }) 
                 onClick={() => onSelect(index)}
                 aria-current={active ? "true" : undefined}
                 className={`block w-full border-l-2 px-5 py-4 text-left transition-colors ${
-                  active ? "border-ink bg-mist" : "border-transparent hover:bg-mist/60"
+                  active ? "border-navy bg-mist" : "border-transparent hover:bg-mist/60"
                 }`}
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="truncate text-sm text-ink">{a.name}</span>
-                  {!a.lastVerifiedAt && <span className="shrink-0 rounded-full bg-ink px-2.5 py-0.5 text-[11px] text-paper">New</span>}
+                  {!a.lastVerifiedAt && <span className="shrink-0 rounded-full bg-navy px-2.5 py-0.5 text-[11px] text-paper">New</span>}
                 </span>
                 <span className="mt-1 block truncate text-xs text-ink-soft">{work(a)}</span>
                 <span className="mt-0.5 block text-xs text-muted">{lastChecked(a.lastVerifiedAt)}</span>

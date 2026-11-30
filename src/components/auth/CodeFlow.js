@@ -69,9 +69,9 @@ export default function CodeFlow({ eyebrow, title, intro, sendCode, finish, subm
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-ink px-5 py-16">
-      <div className="w-full max-w-md rounded-[30px] bg-paper p-8 sm:p-10">
-        <p className="text-center text-xs uppercase tracking-[0.3em] text-muted">{eyebrow}</p>
+    <div className="flex flex-1 items-center justify-center bg-navy px-5 py-16">
+      <div className="w-full max-w-md rounded-[30px] border-t-4 border-gold bg-paper p-8 shadow-2xl sm:p-10">
+        <p className="text-center text-xs uppercase tracking-[0.3em] text-gold-deep">{eyebrow}</p>
         <h1 className="mt-2 text-center font-display text-2xl uppercase tracking-[0.08em]">{title}</h1>
         <p className="mt-3 text-center text-sm text-muted">
           {step === "email" ? intro : <>Enter the 6-digit code sent to <span className="text-ink">{email.trim()}</span>.</>}
