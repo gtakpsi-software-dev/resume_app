@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AlumniCard from "@/components/alumni/AlumniCard";
 import FilterMenu from "@/components/search/FilterMenu";
 import { StarredFilter } from "@/components/ui/StarToggle";
+import CardSection from "@/components/ui/CardSection";
 import Button from "@/components/ui/Button";
 import { PillSelect } from "@/components/ui/Field";
 import EmptyState from "@/components/ui/EmptyState";
@@ -47,6 +48,7 @@ function AlumniPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [total, setTotal] = useState(0);
+  const [starredCount, setStarredCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [industryOptions, setIndustryOptions] = useState([]);
@@ -86,6 +88,7 @@ function AlumniPage() {
       .then(({ data }) => {
         setAlumni(data.data || []);
         setTotal(data.count || 0);
+        setStarredCount(data.starredCount || 0);
         setFacets({ ...emptyFacets, ...data.facets });
         setCanSeeContact(Boolean(data.canSeeContact));
         setCanEdit(Boolean(data.canEdit));
@@ -109,6 +112,7 @@ function AlumniPage() {
       const { data } = await alumniAPI.list({ ...Object.fromEntries(params), limit: PAGE_SIZE, offset: alumni.length });
       setAlumni((current) => [...current, ...(data.data || [])]);
       setTotal(data.count || 0);
+      setStarredCount(data.starredCount || 0);
     } catch (err) {
       setNotice({ tone: "error", text: err.response?.data?.message || "Could not load more alumni. Try again." });
     } finally {
@@ -139,6 +143,16 @@ function AlumniPage() {
       setExporting(false);
     }
   };
+
+  const activeSort = sort || (q ? "relevance" : "starred");
+  const sectioned = activeSort === "starred" && !q && !archived;
+  const sections = [
+    { title: "Starred", count: starredCount, items: alumni.filter((alum) => alum.starred) },
+    { title: "All alumni", count: total - starredCount, items: alumni.filter((alum) => !alum.starred) },
+  ].filter(({ items }) => items.length > 0);
+  const renderCard = (alum) => (
+    <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} onEdit={canEdit ? setEditing : undefined} star={archived ? null : starFor(alum.id)} />
+  );
 
   const active = FILTERS.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
   const hasFilters = active.length > 0 || starredOnly;
@@ -208,13 +222,14 @@ function AlumniPage() {
             </button>
           )}
           <PillSelect
-            value={sort || (q ? "relevance" : "name")}
+            value={activeSort}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
             className="max-sm:order-first sm:ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
-            <option value="name">Name</option>
+            <option value="starred">Starred first</option>
+            <option value="name">Name (A–Z)</option>
             <option value="class">Most recent</option>
           </PillSelect>
         </div>
@@ -266,11 +281,17 @@ function AlumniPage() {
           />
         ) : (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {alumni.map((alum) => (
-                <AlumniCard key={alum.id} alum={alum} canSeeContact={canSeeContact} onEdit={canEdit ? setEditing : undefined} star={archived ? null : starFor(alum.id)} />
-              ))}
-            </div>
+            {sectioned ? (
+              <div className="space-y-9 sm:space-y-12">
+                {sections.map(({ title, count, items }) => (
+                  <CardSection key={title} title={title} count={count}>
+                    {items.map(renderCard)}
+                  </CardSection>
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{alumni.map(renderCard)}</div>
+            )}
             {alumni.length < total && (
               <div className="mt-10 text-center">
                 <Button variant="outline" onClick={showMore} disabled={loadingMore}>

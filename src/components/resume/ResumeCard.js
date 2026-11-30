@@ -17,6 +17,9 @@ import ResumeOwner from "./ResumeOwner";
 
 const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: () => <Spinner /> });
 
+const MET_SURFACE =
+  "border-[color-mix(in_srgb,var(--color-success)_28%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-success)_6%,var(--color-paper))]";
+
 const known = (value) => value && value !== "Unspecified";
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
@@ -55,7 +58,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition group-hover:-translate-y-0.5 group-hover:border-gold group-hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
+          className={`flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border p-6 text-left transition group-hover:-translate-y-0.5 group-hover:border-gold group-hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright ${met ? MET_SURFACE : "border-line bg-paper"}`}
         >
           <div className="flex w-full items-start gap-4">
             <span className="relative shrink-0">

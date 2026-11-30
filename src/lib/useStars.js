@@ -14,6 +14,7 @@ export default function useStars(kind, enabled) {
   const [ids, setIds] = useState(() => new Set());
   const [busy, setBusy] = useState(() => new Set());
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -21,7 +22,8 @@ export default function useStars(kind, enabled) {
     starAPI
       .list(kind)
       .then(({ data }) => !cancelled && setIds(new Set(data.data?.ids || [])))
-      .catch(() => !cancelled && setError("Couldn't load your stars."));
+      .catch(() => !cancelled && setError("Couldn't load your stars."))
+      .finally(() => !cancelled && setLoaded(true));
     return () => {
       cancelled = true;
     };
@@ -54,5 +56,5 @@ export default function useStars(kind, enabled) {
     [ids, busy, toggle]
   );
 
-  return { ids, starFor, error, clearError: () => setError("") };
+  return { ids, loaded, starFor, error, clearError: () => setError("") };
 }

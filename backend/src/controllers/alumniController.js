@@ -92,7 +92,7 @@ const listAlumni = async (req, res) => {
       location: listParam(req.query.location),
       decade: listParam(req.query.decade),
     };
-    const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
+    const sort = ['relevance', 'starred', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'starred';
 
     const starred = new Set((await Star.distinct('target', { user: req.user.id, kind: 'alum' })).map(String));
     const starredOnly = req.query.starred === '1';
@@ -133,8 +133,9 @@ const listAlumni = async (req, res) => {
     const limit = intParam(req.query.limit, PAGE_SIZE, MAX_PAGE_SIZE) || PAGE_SIZE;
     const offset = intParam(req.query.offset, 0, Number.MAX_SAFE_INTEGER);
     const starredFirst = (a, b) => Number(starred.has(b.view.id)) - Number(starred.has(a.view.id));
-    const order = sort === 'relevance' ? sorters.relevance : (a, b) => starredFirst(a, b) || sorters[sort](a, b);
+    const order = sort === 'starred' ? (a, b) => starredFirst(a, b) || byName(a, b) : sorters[sort];
     const results = matched.filter((m) => passes(m)).sort(order);
+    const starredCount = results.filter(({ view }) => starred.has(view.id)).length;
     const data = results.slice(offset, offset + limit).map(({ entry, view }) => ({
       ...view,
       starred: starred.has(view.id),
@@ -146,6 +147,7 @@ const listAlumni = async (req, res) => {
     res.status(200).json({
       error: false,
       count: results.length,
+      starredCount,
       ...(searching && { mode: ranking.mode }),
       canSeeContact,
       canEdit,

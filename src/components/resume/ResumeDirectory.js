@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { feedbackAPI, resumeAPI } from "@/lib/api";
@@ -9,6 +9,7 @@ import useStars from "@/lib/useStars";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ResumeCard from "@/components/resume/ResumeCard";
 import { StarredFilter } from "@/components/ui/StarToggle";
+import CardSection from "@/components/ui/CardSection";
 import FilterMenu from "@/components/search/FilterMenu";
 import Button from "@/components/ui/Button";
 import { PillSelect } from "@/components/ui/Field";
@@ -54,6 +55,8 @@ const suggestedRank = (resume, starIds, metIds) => {
   return metIds.has(owner) ? 2 : 1;
 };
 
+const SECTIONS = ["Starred", "Brothers", "Already met"];
+
 const searchParams = (params, group) => {
   const keys = [...QUERY_KEYS, ...GROUPS[group].filters.map(({ key }) => key)];
   const values = Object.fromEntries(keys.filter((key) => params.get(key)).map((key) => [key, params.get(key)]));
@@ -70,7 +73,13 @@ function Directory({ group }) {
   const canStar = group === "brothers" && user?.role === "pledge";
   const showMet = canLogOneOnOne || canStar;
   const [metIds, setMetIds] = useState(() => new Set());
-  const { ids: starIds, starFor, error: starError } = useStars("brother", canStar);
+  const { ids: starIds, loaded: starsLoaded, starFor, error: starError } = useStars("brother", canStar);
+  const starsRef = useRef(starIds);
+  const [layoutStars, setLayoutStars] = useState(() => new Set());
+
+  useEffect(() => {
+    starsRef.current = starIds;
+  }, [starIds]);
 
   useEffect(() => {
     if (!showMet) return undefined;
@@ -149,14 +158,37 @@ function Directory({ group }) {
   const hasFilters = active.length > 0 || starredOnly;
   const clearAll = () => update({ ...Object.fromEntries(filters.map(({ key }) => [key, ""])), starred: "" });
 
-  const shown = useMemo(() => {
-    const list = starredOnly ? resumes.filter((r) => starIds.has(String(r.ownerId || ""))) : resumes;
-    if (activeSort !== "suggested") return list;
-    return list
-      .map((resume, index) => ({ resume, index, rank: suggestedRank(resume, starIds, metIds) }))
-      .sort((a, b) => a.rank - b.rank || a.index - b.index)
-      .map(({ resume }) => resume);
-  }, [resumes, starredOnly, activeSort, starIds, metIds]);
+  useEffect(() => {
+    setLayoutStars(new Set(starsRef.current));
+  }, [resumes, starredOnly, activeSort, starsLoaded]);
+
+  const ranked = useMemo(() => {
+    const list = resumes.map((resume, index) => ({ resume, index, rank: suggestedRank(resume, layoutStars, metIds) }));
+    const kept = starredOnly ? list.filter(({ rank }) => rank === 0) : list;
+    return activeSort === "suggested" ? [...kept].sort((a, b) => a.rank - b.rank || a.index - b.index) : kept;
+  }, [resumes, starredOnly, activeSort, layoutStars, metIds]);
+  const shown = useMemo(() => ranked.map(({ resume }) => resume), [ranked]);
+
+  const sectioned = canStar && activeSort === "suggested" && !q;
+  const sections = useMemo(() => {
+    const page = ranked.slice(0, visible);
+    return SECTIONS.map((title, rank) => ({
+      title,
+      count: ranked.filter((item) => item.rank === rank).length,
+      items: page.filter((item) => item.rank === rank).map(({ resume }) => resume),
+    })).filter(({ items }) => items.length > 0);
+  }, [ranked, visible]);
+
+  const renderCard = (resume) => (
+    <ResumeCard
+      key={resume.id}
+      resume={resume}
+      logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
+      met={showMet && Boolean(resume.ownerId) && metIds.has(String(resume.ownerId))}
+      star={canStar && resume.ownerId ? starFor(resume.ownerId) : null}
+      onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
+    />
+  );
 
   return (
     <>
@@ -261,18 +293,17 @@ function Directory({ group }) {
           />
         ) : (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {shown.slice(0, visible).map((resume) => (
-                <ResumeCard
-                  key={resume.id}
-                  resume={resume}
-                  logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
-                  met={showMet && Boolean(resume.ownerId) && metIds.has(String(resume.ownerId))}
-                  star={canStar && resume.ownerId ? starFor(resume.ownerId) : null}
-                  onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
-                />
-              ))}
-            </div>
+            {sectioned ? (
+              <div className="space-y-9 sm:space-y-12">
+                {sections.map(({ title, count, items }) => (
+                  <CardSection key={title} title={title} count={count}>
+                    {items.map(renderCard)}
+                  </CardSection>
+                ))}
+              </div>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.slice(0, visible).map(renderCard)}</div>
+            )}
             {visible < shown.length && (
               <div className="mt-10 text-center">
                 <Button variant="outline" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
