@@ -45,6 +45,9 @@ const alumniSchema = new mongoose.Schema(
     lastVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     lastVerifiedByName: String,
     checkout: { type: checkout, default: null },
+    embedding: { type: [Number], select: false, default: undefined },
+    embeddingKey: { type: String, select: false },
+    embeddedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -53,5 +56,6 @@ alumniSchema.index({ status: 1, name: 1 });
 alumniSchema.index({ updatedAt: -1 });
 alumniSchema.index({ lastVerifiedAt: 1, name: 1 });
 alumniSchema.index({ 'checkout.by': 1 });
+alumniSchema.index({ embeddedAt: -1 });
 
 module.exports = mongoose.model('Alumni', alumniSchema);

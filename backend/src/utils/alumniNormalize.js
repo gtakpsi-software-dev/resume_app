@@ -193,4 +193,5 @@ module.exports = {
   text,
   INDUSTRIES,
   TERMS,
+  US_STATES,
 };

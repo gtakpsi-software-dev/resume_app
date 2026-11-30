@@ -10,6 +10,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AlumniCard from "@/components/alumni/AlumniCard";
 import FilterMenu from "@/components/search/FilterMenu";
 import Button from "@/components/ui/Button";
+import { PillSelect } from "@/components/ui/Field";
 import EmptyState from "@/components/ui/EmptyState";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
@@ -165,7 +166,7 @@ function AlumniPage() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Name, company, role, or city"
+              placeholder="Name, company, role, city — or describe who you need"
               aria-label="Search alumni"
               className="min-w-0 flex-1 bg-transparent py-4 placeholder:text-muted/70 focus:outline-none"
             />
@@ -200,16 +201,16 @@ function AlumniPage() {
               Archived
             </button>
           )}
-          <select
+          <PillSelect
             value={sort || (q ? "relevance" : "name")}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
-            className="ml-auto shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs text-ink-soft focus:border-ink focus:outline-none"
+            className="ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
             <option value="name">Name</option>
             <option value="class">Most recent</option>
-          </select>
+          </PillSelect>
         </div>
       </div>
 

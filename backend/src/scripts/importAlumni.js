@@ -7,6 +7,7 @@ const { parse } = require('csv-parse/sync');
 const connectDB = require('../config/database');
 const { Alumni, AlumniChange } = require('../models');
 const { normalizeRow } = require('../utils/alumniNormalize');
+const { embedMissing, isEnabled } = require('../utils/alumniEmbedding');
 
 const EXPECTED = [
   'First Name', 'Last Name', 'Industry', 'Company/School Name', 'Current Position', 'Email Address',
@@ -71,6 +72,9 @@ const run = async () => {
     : { upsertedCount: 0, matchedCount: 0 };
   console.log(`New alumni: ${result.upsertedCount}, already present and refreshed: ${result.matchedCount}`);
   console.log(`Skipped because they were edited in the app: ${unique.size - toWrite.length}`);
+  if (!isEnabled()) return console.log('VOYAGE_API_KEY is not set, so search embeddings were not updated.');
+  const { stale, embedded } = await embedMissing();
+  console.log(`Search embeddings updated: ${embedded} of ${stale} that changed`);
 };
 
 run()

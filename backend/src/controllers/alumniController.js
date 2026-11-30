@@ -1,30 +1,10 @@
 const { Alumni, AlumniSubmission } = require('../models');
 const { INDUSTRIES } = require('../utils/alumniNormalize');
-
-const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'for', 'with', 'at', 'to', 'on', 'or']);
+const { parseQuery, searchFields, rankAlumni, classLabel } = require('../utils/alumniSearch');
+const { queryEmbedding } = require('../utils/alumniEmbedding');
 
 const PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 100;
-
-const fold = (value) => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-const isWordChar = (c) => /[\p{L}\p{N}+#]/u.test(c);
-
-const trimToken = (token) => {
-  let start = 0;
-  let end = token.length;
-  while (start < end && !isWordChar(token[start])) start += 1;
-  while (end > start && !isWordChar(token[end - 1])) end -= 1;
-  return token.slice(start, end);
-};
-
-const tokenize = (q) =>
-  fold(q)
-    .split(/\s+/)
-    .map(trimToken)
-    .filter((t) => t && !STOPWORDS.has(t));
-
-const words = (value) => fold(value).split(/[\s,/&()-]+/).filter(Boolean);
 
 const listParam = (value) => new Set(String(value || '').split(',').map((v) => v.trim()).filter(Boolean));
 
@@ -34,22 +14,6 @@ const intParam = (value, fallback, max) => {
 };
 
 const decadeOf = (year) => (year ? `${Math.floor(year / 10) * 10}s` : null);
-
-const classLabel = (a) => {
-  if (a.graduation?.year) return `Class of ${a.graduation.year}`;
-  if (a.pledgeClass?.year) return `Pledged ${[a.pledgeClass.term, a.pledgeClass.year].filter(Boolean).join(' ')}`;
-  return '';
-};
-
-const score = (fields, tokens) => {
-  let total = 0;
-  for (const token of tokens) {
-    const hit = fields.find((f) => f.words.some((w) => w.startsWith(token)));
-    if (!hit) return 0;
-    total += hit.weight;
-  }
-  return total;
-};
 
 const prepare = (a) => {
   const year = a.graduation?.year || a.pledgeClass?.year || null;
@@ -76,27 +40,33 @@ const prepare = (a) => {
       chapterRoles: a.chapterRoles || null,
       hasContact: Boolean(a.email || a.phone),
     },
-    fields: [
-      { weight: 5, words: words(a.name) },
-      { weight: 4, words: words(a.company) },
-      { weight: 3, words: [...words(a.position), ...words(a.industry)] },
-      { weight: 2, words: [...words(a.major), ...words(a.chapterRoles)] },
-      { weight: 1, words: [...words(a.city), ...words(a.region), ...words(label)] },
-    ],
+    embedding: a.embedding?.length ? Float32Array.from(a.embedding) : null,
+    fields: searchFields({
+      name: a.name,
+      company: a.company,
+      position: a.position,
+      industry: a.industry,
+      major: a.major,
+      chapterRoles: a.chapterRoles,
+      city: a.city,
+      region: a.region,
+      classLabel: label,
+    }),
   };
 };
 
 let directory = { stamp: null, entries: null };
 
 const loadDirectory = async () => {
-  const [latest, total] = await Promise.all([
+  const [latest, embedded, total] = await Promise.all([
     Alumni.findOne().sort({ updatedAt: -1 }).select('updatedAt').lean(),
+    Alumni.findOne().sort({ embeddedAt: -1 }).select('embeddedAt').lean(),
     Alumni.estimatedDocumentCount(),
   ]);
-  const stamp = `${latest?.updatedAt?.getTime() || 0}:${total}`;
+  const stamp = `${latest?.updatedAt?.getTime() || 0}:${embedded?.embeddedAt?.getTime() || 0}:${total}`;
   if (directory.stamp !== stamp) {
     const entries = Alumni.find()
-      .select('-industryRaw -majorRaw -importKey -resume')
+      .select('-industryRaw -majorRaw -importKey -resume +embedding')
       .lean()
       .then((docs) => docs.map(prepare));
     directory = { stamp, entries };
@@ -115,7 +85,7 @@ const listAlumni = async (req, res) => {
     const canSeeContact = canEdit || process.env.ALUMNI_CONTACT_ACCESS === 'members';
     const archived = canEdit && req.query.view === 'archived';
     const q = String(req.query.q || '').trim().slice(0, 200);
-    const tokens = tokenize(q);
+    const terms = parseQuery(q);
     const filters = {
       industry: listParam(req.query.industry),
       location: listParam(req.query.location),
@@ -124,9 +94,11 @@ const listAlumni = async (req, res) => {
     const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
 
     const visible = (await loadDirectory()).filter((e) => e.archived === archived && (canEdit || !e.deceased));
+    const searching = terms.length > 0;
+    const ranking = searching && rankAlumni(visible, terms, await queryEmbedding(q));
     const matched = visible
-      .map((entry) => ({ entry, view: entry.view, score: tokens.length ? score(entry.fields, tokens) : 0 }))
-      .filter((m) => !tokens.length || m.score > 0);
+      .filter((entry) => !searching || ranking.scores.has(entry.view.id))
+      .map((entry) => ({ entry, view: entry.view, score: searching ? ranking.scores.get(entry.view.id) : 0 }));
 
     const passes = ({ view }, except) =>
       (except === 'industry' || !filters.industry.size || filters.industry.has(view.industry)) &&
@@ -158,6 +130,7 @@ const listAlumni = async (req, res) => {
     const results = matched.filter((m) => passes(m)).sort(sorters[sort]);
     const data = results.slice(offset, offset + limit).map(({ entry, view }) => ({
       ...view,
+      ...(searching && { reasons: ranking.reasons.get(view.id) || [] }),
       ...(canSeeContact && entry.contact),
       ...(canEdit && entry.editorOnly),
     }));
@@ -165,6 +138,7 @@ const listAlumni = async (req, res) => {
     res.status(200).json({
       error: false,
       count: results.length,
+      ...(searching && { mode: ranking.mode }),
       canSeeContact,
       canEdit,
       ...(canEdit && {

@@ -8,6 +8,7 @@
     "backfill:contacts": "node src/scripts/backfillResumeContacts.js",
     "embeddings:generate": "node src/scripts/generateEmbeddings.js",
     "alumni:import": "node src/scripts/importAlumni.js",
+    "alumni:embed": "node src/scripts/embedAlumni.js",
     "users": "node src/scripts/users.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

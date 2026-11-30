@@ -19,7 +19,7 @@ const role = ({ position, company }) => [position, company].filter(Boolean).join
 
 export default function AlumniCard({ alum, canSeeContact, onEdit }) {
   const [open, setOpen] = useState(false);
-  const { name, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact, status } = alum;
+  const { name, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact, status, reasons = [] } = alum;
   const work = role(alum);
   const meta = [classLabel, location].filter(Boolean);
 
@@ -48,7 +48,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit }) {
         )}
 
         <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
-          <p className="truncate text-xs text-muted">{industry}</p>
+          <p className="truncate text-xs text-muted">{reasons.length ? reasons.join(" · ") : industry}</p>
           <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-ink opacity-60 transition group-hover:opacity-100">
             View
             <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
