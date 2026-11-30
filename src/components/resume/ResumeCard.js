@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, LinkIcon, PhoneIcon } from "@heroicons/react/24/outline";
+import Link from "next/link";
+import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, LinkIcon, PhoneIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { useAuth } from "@/lib/AuthContext";
 import { resumeAPI } from "@/lib/api";
@@ -61,15 +62,15 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
 
   return (
     <>
-      <div className="group relative h-full">
+      <div className="group relative h-full min-w-0">
         <button
           type="button"
           onClick={() => setOpen(true)}
           className={`flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border p-6 text-left transition group-hover:-translate-y-0.5 group-hover:border-gold group-hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright ${met ? MET_SURFACE : "border-line bg-paper"}`}
         >
           <div className="flex w-full items-start gap-4">
-            <span className="relative shrink-0">
-              <Avatar name={name} photoUrl={photoUrl} />
+            <span className="relative flex shrink-0">
+              <Avatar name={name} photoUrl={photoUrl} size="lg" />
               {met && (
                 <span
                   role="img"
@@ -82,10 +83,9 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <CardName name={name} />
-              {known(major) && <p className="mt-1 text-sm text-muted">{major}</p>}
+              <CardName name={name} reserve={logOneOnOne ? "pr-[4.5rem]" : star ? "pr-7" : ""} reserveBoth={Boolean(logOneOnOne)} />
+              <p className="mt-1 h-5 truncate text-sm text-muted">{known(major) ? major : ""}</p>
             </div>
-            {star && <span className="w-5 shrink-0" aria-hidden="true" />}
           </div>
 
           {shownCompanies.length > 0 && (
@@ -113,12 +113,17 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             )}
             <ArrowRightIcon className="mb-1 h-4 w-4 shrink-0 text-navy opacity-50 transition group-hover:translate-x-0.5 group-hover:text-gold-deep group-hover:opacity-100" aria-hidden="true" />
           </div>
-          {logOneOnOne && <div className="min-h-[3.375rem]" aria-hidden="true" />}
         </button>
         {logOneOnOne && (
-          <Button href={logOneOnOne} size="sm" variant="outline" className="absolute bottom-6 left-6">
-            Log 1:1
-          </Button>
+          <Link
+            href={logOneOnOne}
+            aria-label={`Log a 1:1 with ${name}`}
+            title="Log a 1:1"
+            className="absolute right-[25px] top-[19px] inline-flex h-8 items-center gap-1 rounded-full border border-navy bg-paper px-3 font-display text-[0.7rem] uppercase tracking-[0.14em] text-navy transition before:absolute before:-inset-1.5 before:content-[''] hover:bg-navy hover:text-paper group-hover:-translate-y-0.5"
+          >
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            1:1
+          </Link>
         )}
         {star && <StarCorner star={star} name={name} className="right-[13px] top-[13px]" />}
       </div>

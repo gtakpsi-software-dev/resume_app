@@ -28,21 +28,20 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
 
   return (
     <>
-      <div className="group relative h-full">
+      <div className="group relative h-full min-w-0">
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition group-hover:-translate-y-0.5 group-hover:border-gold group-hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
         >
           <div className="flex w-full items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm tracking-[0.08em] text-gold-light">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-navy font-display text-lg tracking-[0.08em] text-gold-light">
               {initials(name)}
             </span>
             <div className="min-w-0 flex-1">
-              <CardName name={name} />
-              {meta.length > 0 && <p className="mt-1 text-sm text-muted">{meta.join(" · ")}</p>}
+              <CardName name={name} reserve={star ? "pr-7" : ""} />
+              <p className="mt-1 h-5 truncate text-sm text-muted">{meta.join(" · ")}</p>
             </div>
-            {star && <span className="w-5 shrink-0" aria-hidden="true" />}
           </div>
 
           {work && (
