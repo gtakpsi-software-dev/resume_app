@@ -134,6 +134,34 @@ export const publicAPI = {
   submitUpdate: (token, update) => api.post('/public/alumni-update', { ...update, token }),
 };
 
+export const feedbackAPI = {
+  pledges: () => api.get('/feedback/pledges'),
+  currentWeek: () => api.get('/feedback/week'),
+  create: (oneOnOne) => api.post('/feedback', oneOnOne),
+  mine: () => api.get('/feedback/mine'),
+  update: (id, oneOnOne) => api.put(`/feedback/${id}`, oneOnOne),
+  remove: (id) => api.delete(`/feedback/${id}`),
+  me: () => api.get('/feedback/me'),
+  terms: () => api.get('/feedback/terms'),
+  createTerm: (term) => api.post('/feedback/terms', term),
+  updateTerm: (id, term) => api.put(`/feedback/terms/${id}`, term),
+  activateTerm: (id) => api.post(`/feedback/terms/${id}/activate`),
+  purgeTerm: (id) => api.post(`/feedback/terms/${id}/purge`),
+  weeks: () => api.get('/feedback/weeks'),
+  createWeeks: (body) => api.post('/feedback/weeks', body),
+  updateWeek: (id, week) => api.put(`/feedback/weeks/${id}`, week),
+  removeWeek: (id) => api.delete(`/feedback/weeks/${id}`),
+  adjust: (weekId, pledgeId, quota, note) => api.put('/feedback/adjustments', { weekId, pledgeId, quota, note }),
+  dashboard: () => api.get('/feedback/dashboard'),
+  pledge: (id) => api.get(`/feedback/pledges/${id}`),
+  virtual: () => api.get('/feedback/virtual'),
+  decideVirtual: (id, approve) => api.post(`/feedback/virtual/${id}`, { approve }),
+  alumni: () => api.get('/feedback/alumni'),
+  logAlumni: (entry) => api.post('/feedback/alumni', entry),
+  removeAlumni: (id) => api.delete(`/feedback/alumni/${id}`),
+  runSummaries: (weekId) => api.post('/feedback/summaries/run', weekId ? { weekId } : {}),
+};
+
 export const experienceAPI = {
   create: (data) => api.post('/experiences', data),
   getMyExperiences: () => api.get('/experiences'),

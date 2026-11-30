@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { resumeAPI } from "@/lib/api";
+import { useAuth } from "@/lib/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ResumeCard from "@/components/resume/ResumeCard";
 import FilterMenu from "@/components/search/FilterMenu";
@@ -46,6 +47,8 @@ const emptyFacets = { majors: [], companies: [], graduationYears: [], pledgeClas
 function Directory({ group }) {
   const config = GROUPS[group];
   const { filters } = config;
+  const { isBrother } = useAuth();
+  const canLogOneOnOne = group === "pledges" && isBrother;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -202,7 +205,12 @@ function Directory({ group }) {
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {resumes.slice(0, visible).map((resume) => (
-                <ResumeCard key={resume.id} resume={resume} onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))} />
+                <ResumeCard
+                  key={resume.id}
+                  resume={resume}
+                  logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
+                  onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
+                />
               ))}
             </div>
             {visible < resumes.length && (

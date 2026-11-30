@@ -31,6 +31,7 @@ const ACCESS = [
   ["Brother", "Same pages. Listed on Brothers and can hide their resume from it."],
   ["Admin", "Plus this page: roster, roles, crossover, graduation and anyone's resume"],
   ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
+  ["Pledge ed", "Sets 1:1 weeks and quotas, approves virtual 1:1s and sees pledge averages and summaries. Never individual feedback."],
 ];
 
 const matches = (person, q) =>

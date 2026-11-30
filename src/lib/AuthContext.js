@@ -79,6 +79,7 @@ export function AuthProvider({ children }) {
     isBrother: hasRole(user, 'brother'),
     isAdmin: hasRole(user, 'admin'),
     canEditAlumni: Boolean(user?.canEditAlumni),
+    canPledgeEd: Boolean(user?.canPledgeEd ?? (user?.role === 'admin' || user?.pledgeEd)),
     signIn,
     signUp,
     resetPassword,

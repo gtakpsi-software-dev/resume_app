@@ -20,13 +20,27 @@ const LOCKED = {
     title: 'Alumni editors only',
     description: 'Ask an admin to give you alumni editing on the People page.',
   },
+  pledgeEd: {
+    title: 'Pledge eds only',
+    description: 'Ask an admin to make you a pledge ed on the People page.',
+  },
+  pledgeOnly: {
+    title: 'Pledges only',
+    description: 'This page shows a pledge their own 1:1 progress.',
+  },
   default: {
     title: 'No access yet',
     description: "Your account doesn't have a role yet. Ask an admin to set one on the People page.",
   },
 };
 
-const allowed = (user, role) => (role === 'alumniEditor' ? Boolean(user.canEditAlumni) : hasRole(user, role));
+const SPECIAL = {
+  alumniEditor: (user) => Boolean(user.canEditAlumni),
+  pledgeEd: (user) => Boolean(user.canPledgeEd ?? (user.role === 'admin' || user.pledgeEd)),
+  pledgeOnly: (user) => user.role === 'pledge',
+};
+
+const allowed = (user, role) => (SPECIAL[role] ? SPECIAL[role](user) : hasRole(user, role));
 
 export default function ProtectedRoute({ children, role = 'pledge' }) {
   const { user, isLoading } = useAuth();

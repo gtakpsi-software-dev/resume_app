@@ -15,9 +15,21 @@ const LINKS = [
 
 const navText = "font-display text-sm uppercase tracking-[0.18em] transition-colors";
 
-const accountGroups = ({ isAdmin, canEditAlumni }) =>
+const oneOnOneLinks = ({ isBrother, isPledge }) => {
+  if (isBrother) {
+    return [
+      { href: "/one-on-ones/new", label: "Log a 1:1" },
+      { href: "/one-on-ones", label: "My 1:1s" },
+    ];
+  }
+  return isPledge ? [{ href: "/my-one-on-ones", label: "My 1:1s" }] : null;
+};
+
+const accountGroups = ({ isAdmin, isBrother, isPledge, canEditAlumni, canPledgeEd }) =>
   [
     [{ href: "/profile", label: "Profile" }],
+    oneOnOneLinks({ isBrother, isPledge }),
+    canPledgeEd && [{ href: "/pledge-ed", label: "Pledge ed" }],
     isAdmin && [{ href: "/admin/people", label: "People" }],
     canEditAlumni && [
       { href: "/alumni/updates", label: "Alumni updates" },
@@ -129,12 +141,12 @@ function MobileAccount({ user, groups, linkClass, onSignOut }) {
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading: loading, isSignedIn: signedIn, isAdmin, canEditAlumni, signOut } = useAuth();
+  const { user, isLoading: loading, isSignedIn: signedIn, isBrother, isAdmin, canEditAlumni, canPledgeEd, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
-  const groups = accountGroups({ isAdmin, canEditAlumni });
+  const groups = accountGroups({ isAdmin, isBrother, isPledge: user?.role === "pledge", canEditAlumni, canPledgeEd });
   const isPublicForm = pathname.startsWith("/alumni-update");
 
   const handleSignOut = () => {

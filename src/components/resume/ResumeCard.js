@@ -18,7 +18,7 @@ const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: ()
 const known = (value) => value && value !== "Unspecified";
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
-export default function ResumeCard({ resume, onDelete }) {
+export default function ResumeCard({ resume, onDelete, logOneOnOne }) {
   const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -47,47 +47,55 @@ export default function ResumeCard({ resume, onDelete }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="group flex h-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-ink hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-      >
-        <div className="flex w-full items-start gap-4">
-          <Avatar name={name} photoUrl={photoUrl} />
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
-            {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
-          </div>
-          {(pledgeClass || standing) && (
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              {pledgeClass && (
-                <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft" title="Pledge class">
-                  {pledgeClass}
-                </span>
-              )}
-              {standing && <span className="text-xs text-muted">{standing}</span>}
+      <div className="relative h-full">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="group flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-ink hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          <div className="flex w-full items-start gap-4">
+            <Avatar name={name} photoUrl={photoUrl} />
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
+              {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
             </div>
+            {(pledgeClass || standing) && (
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                {pledgeClass && (
+                  <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft" title="Pledge class">
+                    {pledgeClass}
+                  </span>
+                )}
+                {standing && <span className="text-xs text-muted">{standing}</span>}
+              </div>
+            )}
+          </div>
+
+          {shownCompanies.length > 0 && (
+            <p className="mt-5 flex items-center gap-2 text-sm text-ink-soft">
+              <BriefcaseIcon className="h-4 w-4 shrink-0 text-muted" />
+              <span className="truncate">
+                {shownCompanies.join(" · ")}
+                {companies.length > 2 && <span className="text-muted"> +{companies.length - 2}</span>}
+              </span>
+            </p>
           )}
-        </div>
 
-        {shownCompanies.length > 0 && (
-          <p className="mt-5 flex items-center gap-2 text-sm text-ink-soft">
-            <BriefcaseIcon className="h-4 w-4 shrink-0 text-muted" />
-            <span className="truncate">
-              {shownCompanies.join(" · ")}
-              {companies.length > 2 && <span className="text-muted"> +{companies.length - 2}</span>}
+          {logOneOnOne && reasons.length > 0 && <p className="mt-4 truncate text-xs text-muted">{reasons.join(" · ")}</p>}
+          <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${logOneOnOne ? "min-h-[3.375rem] items-center" : "items-end"}`}>
+            <p className="truncate text-xs text-muted">{logOneOnOne ? "" : reasons.join(" · ")}</p>
+            <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-ink opacity-60 transition group-hover:opacity-100">
+              View
+              <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
-          </p>
+          </div>
+        </button>
+        {logOneOnOne && (
+          <Button href={logOneOnOne} size="sm" variant="outline" className="absolute bottom-6 left-6">
+            Log 1:1
+          </Button>
         )}
-
-        <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
-          <p className="truncate text-xs text-muted">{reasons.join(" · ")}</p>
-          <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-ink opacity-60 transition group-hover:opacity-100">
-            View
-            <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </div>
-      </button>
+      </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name} size="document">
         <div className="grid gap-6 p-6 lg:grid-cols-[260px_1fr]">
@@ -147,6 +155,12 @@ export default function ResumeCard({ resume, onDelete }) {
                   ))}
                 </div>
               </div>
+            )}
+
+            {logOneOnOne && (
+              <Button href={logOneOnOne} size="sm" className="w-full">
+                Log a 1:1 with {name.split(" ")[0]}
+              </Button>
             )}
 
             {isAdmin && (

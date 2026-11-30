@@ -1,0 +1,152 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { SECTIONS } from "@/lib/feedbackRubric";
+import { formatDay, formatScore } from "@/lib/feedbackFormat";
+import Avatar from "@/components/ui/Avatar";
+import EmptyState from "@/components/ui/EmptyState";
+import Button from "@/components/ui/Button";
+import AdjustModal from "./AdjustModal";
+import { statusOf, totalOf } from "./progressBits";
+
+function Cell({ cell, onClick, label }) {
+  if (!cell) return <span className="text-xs text-muted">—</span>;
+  const status = statusOf(cell.status);
+  const pending = totalOf(cell.pending);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={`flex min-w-[4.5rem] flex-col items-center rounded-2xl px-2 py-1.5 text-xs transition hover:ring-2 hover:ring-ink/20 focus-visible:outline-2 focus-visible:outline-ink ${status.className}`}
+    >
+      <span className="font-display text-sm">
+        {totalOf(cell.counted)}/{totalOf(cell.required)}
+      </span>
+      <span className="text-[0.65rem] opacity-80">
+        {cell.adjusted && cell.status !== "excused" ? `Adjusted · ${status.label.toLowerCase()}` : status.label}
+        {pending > 0 && ` · ${pending}?`}
+      </span>
+    </button>
+  );
+}
+
+function Averages({ averages }) {
+  return (
+    <div className="flex gap-3 text-xs text-ink-soft">
+      {SECTIONS.map((s) => (
+        <span key={s.key} title={`${s.label} average`}>
+          <span className="text-muted">{s.label[0]}</span> {formatScore(averages?.[s.key]?.avg)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Brothers({ brothers }) {
+  if (!brothers?.length) return null;
+  return (
+    <section>
+      <h2 className="mb-3 px-1 font-display text-sm uppercase tracking-[0.18em] text-ink">Brothers logging 1:1s</h2>
+      <ul className="flex flex-wrap gap-2">
+        {brothers.map((b) => (
+          <li key={b.id} className="rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-soft">
+            {b.name} <span className="text-muted">· {b.count}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function OverviewTab({ data, onChanged, goToPlan }) {
+  const [target, setTarget] = useState(null);
+  const scroller = useRef(null);
+  const weeks = data?.weeks || [];
+  const currentId = data?.currentWeekId ? String(data.currentWeekId) : null;
+
+  useEffect(() => {
+    const box = scroller.current;
+    const column = box?.querySelector("[data-current]");
+    if (box && column) box.scrollLeft = Math.max(0, column.offsetLeft - box.clientWidth / 2 + column.offsetWidth / 2);
+  }, [currentId, weeks.length]);
+  const pledges = data?.pledges || [];
+
+  if (!data?.term) {
+    return (
+      <EmptyState
+        title="No semester plan yet"
+        description="Set up this semester's weeks and quotas first. Brothers can't log 1:1s until a week is open."
+        action={<Button onClick={goToPlan}>Set up the plan</Button>}
+      />
+    );
+  }
+  if (!weeks.length) {
+    return <EmptyState title="No weeks yet" description="Add this semester's weeks on the Plan tab." action={<Button onClick={goToPlan}>Add weeks</Button>} />;
+  }
+  if (!pledges.length) {
+    return <EmptyState title="No active pledges" description="Pledges show up here once an admin adds them on the People page." />;
+  }
+
+  return (
+    <div className="space-y-10">
+      <div ref={scroller} className="overflow-x-auto rounded-[30px] border border-line bg-paper">
+        <table className="w-full min-w-max border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-line bg-mist text-xs uppercase tracking-[0.12em] text-muted">
+              <th scope="col" className="sticky left-0 z-10 bg-mist px-5 py-3 text-left font-normal">Pledge</th>
+              {weeks.map((w) => (
+                <th
+                  key={w.id}
+                  scope="col"
+                  data-current={String(w.id) === currentId ? "" : undefined}
+                  className={`px-2 py-3 text-center font-normal ${String(w.id) === currentId ? "text-ink" : ""}`}
+                >
+                  <span className="block text-ink-soft">{w.label}{String(w.id) === currentId && " · now"}</span>
+                  <span className="block normal-case tracking-normal">{formatDay(w.deadline)}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {pledges.map((p) => (
+              <tr key={p.id}>
+                <th scope="row" className="sticky left-0 z-10 bg-paper px-5 py-3 text-left font-normal">
+                  <Link href={`/pledge-ed/pledges/${p.id}`} className="flex items-center gap-3 hover:underline">
+                    <Avatar name={p.name} photoUrl={p.photoUrl} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block max-w-[10rem] truncate text-ink">{p.name}</span>
+                      <Averages averages={p.averages?.semester} />
+                    </span>
+                  </Link>
+                </th>
+                {weeks.map((w) => (
+                  <td key={w.id} className="px-2 py-3 text-center">
+                    <Cell
+                      cell={p.weeks?.[w.id]}
+                      label={`${p.name}, ${w.label}: adjust requirement`}
+                      onClick={() => setTarget({ pledge: p, week: w, cell: p.weeks?.[w.id] })}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="px-1 text-xs text-muted">
+        Cells show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval. Tap a cell to lower or excuse that week for one pledge. E, C, D are section averages (shown after 3 networking 1:1s).
+      </p>
+      <Brothers brothers={data.brothers} />
+      <AdjustModal
+        target={target}
+        onClose={() => setTarget(null)}
+        onSaved={(message) => {
+          setTarget(null);
+          onChanged(message);
+        }}
+      />
+    </div>
+  );
+}

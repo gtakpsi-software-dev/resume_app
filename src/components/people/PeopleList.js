@@ -21,7 +21,7 @@ const status = (person) => {
 function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePhoto, busy }) {
   const badge = status(person);
   return (
-    <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6rem_6rem_7.5rem_5rem]">
+    <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6.5rem_6rem_7.5rem_5rem]">
       <input
         type="checkbox"
         checked={checked}
@@ -88,16 +88,28 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
             className="w-fit"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-ink-soft">
-          <input
-            type="checkbox"
-            checked={person.role === "admin" || person.alumniEditor}
-            disabled={isSelf || busy || !person.isActive || person.role === "admin"}
-            onChange={(e) => onChange({ alumniEditor: e.target.checked })}
-            className="h-4 w-4 accent-ink disabled:opacity-50"
-          />
-          <span className="sm:sr-only">Edits alumni</span>
-        </label>
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 sm:flex-col">
+          <label className="flex items-center gap-2 text-xs text-ink-soft">
+            <input
+              type="checkbox"
+              checked={person.role === "admin" || person.alumniEditor}
+              disabled={isSelf || busy || !person.isActive || person.role === "admin"}
+              onChange={(e) => onChange({ alumniEditor: e.target.checked })}
+              className="h-4 w-4 accent-ink disabled:opacity-50"
+            />
+            Alumni
+          </label>
+          <label className="flex items-center gap-2 text-xs text-ink-soft">
+            <input
+              type="checkbox"
+              checked={person.role === "admin" || Boolean(person.pledgeEd)}
+              disabled={isSelf || busy || !person.isActive || person.role === "admin" || person.role === "pledge"}
+              onChange={(e) => onChange({ pledgeEd: e.target.checked })}
+              className="h-4 w-4 accent-ink disabled:opacity-50"
+            />
+            Pledge ed
+          </label>
+        </div>
         <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-0.5">
           <button
             type="button"
@@ -136,7 +148,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
 
   return (
     <div className="overflow-hidden rounded-[30px] border border-line bg-paper">
-      <div className="flex items-center gap-4 border-b border-line bg-mist px-5 py-3 text-xs uppercase tracking-[0.15em] text-muted sm:grid sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6rem_6rem_7.5rem_5rem]">
+      <div className="flex items-center gap-4 border-b border-line bg-mist px-5 py-3 text-xs uppercase tracking-[0.15em] text-muted sm:grid sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6.5rem_6rem_7.5rem_5rem]">
         <input
           type="checkbox"
           checked={allChecked}
@@ -148,7 +160,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
         <span className="hidden sm:block">Role</span>
         <span className="hidden sm:block">PC</span>
         <span className="hidden sm:block" title="Undergraduate graduation and class standing">Grad / Year</span>
-        <span className="hidden sm:block">Edits alumni</span>
+        <span className="hidden sm:block" title="Alumni editor and pledge ed access">Access</span>
         <span className="hidden sm:block">Resume</span>
         <span className="hidden sm:block">Status</span>
         <span className="hidden sm:block" />
