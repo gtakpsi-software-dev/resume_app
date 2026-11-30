@@ -1,340 +1,13 @@
-const { Resume } = require('../models');
+const { Resume, User } = require('../models');
 const { findOrCreateCompanies, findOrCreateKeywords } = require('../utils/resumeIngest');
-const {
-  uploadFile: uploadToGridFS,
-  deleteFile: deleteFromGridFS,
-  streamFileToResponse,
-  readFileToBuffer,
-} = require('../utils/gridfs');
-const { parseResume, extractContactInfo } = require('../utils/resumeParser');
+const { streamFileToResponse, readFileToBuffer } = require('../utils/gridfs');
+const { extractContactInfo } = require('../utils/resumeParser');
 const { generateEmbeddings } = require('../utils/voyageService');
+const { photoUrl } = require('../utils/photoUrl');
+const { pledgeClassLabel, pledgeClassOrder } = require('../utils/pledgeClass');
 const { clean, parseYear, classStatus, keywordMatch, fuse, cosineSimilarity, countBy, byCountThenName } = require('../utils/resumeSearch');
 const mongoose = require('mongoose');
 const pdfParse = require('pdf-parse');
-
-// Upload a new resume
-const uploadResume = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-  let gridfsFileId = null;
-  let currentStep = 'initialization';
-  const originalFilename = req.file?.originalname || 'Unnamed file';
-
-  try {
-    // Log request details for debugging
-    console.log(`[${originalFilename}] Starting resume upload. Size: ${req.file?.size || 'unknown'} bytes`);
-
-    currentStep = 'validation';
-    if (!req.file) {
-      console.error(`[${originalFilename}] Validation failed: No PDF file uploaded.`);
-      await session.abortTransaction();
-      await session.endSession();
-      return res.status(400).json({ error: true, message: 'No PDF file uploaded.' });
-    }
-
-    // Check if file buffer is valid
-    if (!req.file.buffer || req.file.buffer.length === 0) {
-      console.error(`[${originalFilename}] Validation failed: Empty file content.`);
-      await session.abortTransaction();
-      await session.endSession();
-      return res.status(400).json({ error: true, message: 'Empty file content.' });
-    }
-
-    // Check if file is too large (>10MB)
-    if (req.file.buffer.length > 10 * 1024 * 1024) {
-      console.error(`[${originalFilename}] Validation failed: File too large (${req.file.buffer.length} bytes).`);
-      await session.abortTransaction();
-      await session.endSession();
-      return res.status(400).json({ error: true, message: 'File too large. Maximum file size is 10MB.' });
-    }
-
-    // Check PDF header - most PDFs start with %PDF
-    const header = req.file.buffer.slice(0, 4).toString();
-    if (header !== '%PDF') {
-      console.error(`[${originalFilename}] Validation failed: Invalid PDF header "${header}".`);
-      await session.abortTransaction();
-      await session.endSession();
-      return res.status(400).json({ error: true, message: 'Invalid PDF file format.' });
-    }
-    console.log(`[${originalFilename}] Validation successful.`);
-
-    // Parse the resume to extract information
-    console.log(`[${originalFilename}] Parsing resume...`);
-    currentStep = 'resume_parsing';
-
-    // Extract the filename without extension as a fallback name
-    const filenameWithoutExt = req.file.originalname
-      ? req.file.originalname.replace(/\.[^/.]+$/, "") // Remove file extension
-      : `Resume_${Date.now()}`;
-
-    let parsedData;
-    let parsingErrorMessage = null;
-    try {
-      // Parse the resume (filename used as fallback)
-      parsedData = await parseResume(req.file.buffer, filenameWithoutExt);
-      console.log(`[${originalFilename}] Parsing successful. Extracted name: ${parsedData?.name}`);
-    } catch (parseError) {
-      parsingErrorMessage = parseError.message || "Unknown parsing error";
-      console.error(`[${originalFilename}] Error during resume parsing: ${parsingErrorMessage}. Using fallback data.`, parseError);
-      // Use fallback data structure
-      parsedData = {
-        name: filenameWithoutExt, // Use filename as fallback name
-        major: 'Unspecified',
-        graduationYear: 'Unspecified',
-        email: '',
-        phone: '',
-        linkedin: '',
-        companies: [],
-        keywords: [],
-        rawText: ''
-      };
-    }
-
-    currentStep = 'data_processing';
-    console.log(`[${originalFilename}] Processing extracted/fallback data...`);
-
-    // Get name from form or extract from PDF filename
-    let name = req.body.name;
-
-    // If name is not provided in the form, use the parsed name or filename
-    if (!name) {
-      // First, check if we have a name in the parsed data
-      if (parsedData.name && parsedData.name.trim() !== '') {
-        name = parsedData.name;
-        console.log(`[${originalFilename}] Using parsed name: ${name}`);
-      } else {
-        // Use filename as last resort
-        name = filenameWithoutExt;
-        console.log(`[${originalFilename}] Using filename as fallback name: ${name}`);
-      }
-    } else {
-      console.log(`[${originalFilename}] Using provided name from form: ${name}`);
-    }
-
-    // Ensure name is not empty and properly formatted
-    if (!name || name.trim() === '') {
-      name = `Unknown_Resume_${Date.now()}`;
-      console.warn(`[${originalFilename}] Name was empty, defaulted to: ${name}`);
-    }
-
-    // Truncate name if it's too long for the database
-    if (name.length > 255) {
-      console.warn(`[${originalFilename}] Name too long (${name.length} chars), truncating.`);
-      name = name.substring(0, 252) + '...';
-    }
-
-    // Get data from parsed resume or form inputs (fallback)
-    let major = req.body.major || parsedData.major || '';
-    let graduationYear = req.body.graduationYear || parsedData.graduationYear || '';
-    const email = req.body.email || parsedData.email || '';
-    const phone = req.body.phone || parsedData.phone || '';
-    const linkedin = req.body.linkedin || parsedData.linkedin || '';
-
-    // Validate major - don't allow empty values
-    if (!major || major.trim() === '') {
-      console.warn(`[${originalFilename}] Major was empty, defaulting to 'Unspecified'. Parsed value was: "${parsedData.major}"`);
-      major = 'Unspecified';
-    }
-
-    // Truncate major if it's too long
-    if (major.length > 255) {
-      console.warn(`[${originalFilename}] Major too long (${major.length} chars), truncating.`);
-      major = major.substring(0, 252) + '...';
-    }
-
-    // If graduation year is invalid, use a placeholder
-    if (!graduationYear || graduationYear.trim() === '') {
-      console.warn(`[${originalFilename}] Graduation year was empty, defaulting to 'Unspecified'. Parsed value was: "${parsedData.graduationYear}"`);
-      graduationYear = 'Unspecified';
-    }
-
-    // Truncate graduation year if needed
-    if (graduationYear.length > 255) {
-      console.warn(`[${originalFilename}] Graduation year too long (${graduationYear.length} chars), defaulting to 'Unspecified'.`);
-      graduationYear = 'Unspecified'; // Default instead of truncating potentially meaningless year
-    }
-
-    // Get companies and keywords from parsed data (if not provided)
-    let companyList = req.body.companies
-      ? req.body.companies.split(',').map(c => c.trim()).filter(Boolean)
-      : parsedData.companies || [];
-
-    let keywordList = req.body.keywords
-      ? req.body.keywords.split(',').map(k => k.trim()).filter(Boolean)
-      : parsedData.keywords || [];
-
-    // Ensure company and keyword lists don't exceed reasonable limits
-    if (companyList.length > 100) {
-      console.warn(`[${originalFilename}] Truncating company list from ${companyList.length} to 100 items`);
-      companyList = companyList.slice(0, 100);
-    }
-
-    if (keywordList.length > 100) {
-      console.warn(`[${originalFilename}] Truncating keyword list from ${keywordList.length} to 100 items`);
-      keywordList = keywordList.slice(0, 100);
-    }
-
-    // --- Deduplicate Company and Keyword Lists --- 
-    const uniqueCompanyList = [...new Set(companyList)];
-    const uniqueKeywordList = [...new Set(keywordList)];
-
-    console.log(`[${originalFilename}] Data processed. Name: "${name}", Major: "${major}", GradYear: "${graduationYear}", Unique Companies: ${uniqueCompanyList.length}, Unique Keywords: ${uniqueKeywordList.length}`);
-
-    // Upload file to GridFS
-    currentStep = 'gridfs_upload';
-    try {
-      const timestamp = Date.now();
-      const safeFilename = (originalFilename || `resume_${timestamp}.pdf`).replace(/[^a-zA-Z0-9._-]/g, '_');
-      console.log(`[${originalFilename}] Uploading file to GridFS as: ${safeFilename}`);
-      const { fileId } = await uploadToGridFS(req.file.buffer, safeFilename, 'application/pdf');
-      gridfsFileId = fileId;
-      console.log(`[${originalFilename}] GridFS upload successful. fileId: ${fileId}`);
-    } catch (gridfsError) {
-      console.error(`[${originalFilename}] CRITICAL GridFS upload error:`, gridfsError);
-      await session.abortTransaction();
-      await session.endSession();
-      throw new Error(`File storage failed: ${gridfsError.message}`);
-    }
-
-    // Find or create companies and keywords
-    currentStep = 'associate_companies';
-    let companyIds = [];
-    let keywordIds = [];
-
-    try {
-      if (uniqueCompanyList.length > 0) {
-        console.log(`[${originalFilename}] Finding/creating ${uniqueCompanyList.length} unique companies...`);
-        const companyObjects = await findOrCreateCompanies(uniqueCompanyList);
-        companyIds = companyObjects.map(c => c._id);
-        console.log(`[${originalFilename}] Companies processed successfully.`);
-      } else {
-        console.log(`[${originalFilename}] No companies to process.`);
-      }
-    } catch (companyError) {
-      console.error(`[${originalFilename}] Error processing companies: ${companyError.message}. Continuing transaction.`, companyError);
-    }
-
-    currentStep = 'associate_keywords';
-    try {
-      if (uniqueKeywordList.length > 0) {
-        console.log(`[${originalFilename}] Finding/creating ${uniqueKeywordList.length} unique keywords...`);
-        const keywordObjects = await findOrCreateKeywords(uniqueKeywordList);
-        keywordIds = keywordObjects.map(k => k._id);
-        console.log(`[${originalFilename}] Keywords processed successfully.`);
-      } else {
-        console.log(`[${originalFilename}] No keywords to process.`);
-      }
-    } catch (keywordError) {
-      console.error(`[${originalFilename}] Error processing keywords: ${keywordError.message}. Continuing transaction.`, keywordError);
-    }
-
-    // Generate embeddings if raw text is available
-    let embedding = [];
-    if (parsedData.rawText && parsedData.rawText.trim() !== '') {
-      try {
-        console.log(`[${originalFilename}] Generating embeddings...`);
-        const embeddings = await generateEmbeddings(parsedData.rawText);
-        if (embeddings && embeddings.length > 0) {
-          embedding = embeddings[0];
-          console.log(`[${originalFilename}] Embeddings generated successfully.`);
-        }
-      } catch (embeddingError) {
-        console.error(`[${originalFilename}] Error generating embeddings: ${embeddingError.message}. Continuing without vector features.`);
-      }
-    }
-
-    // Create resume record
-    currentStep = 'database_create';
-    console.log(`[${originalFilename}] Creating database record...`);
-
-    let resume;
-    try {
-      resume = await Resume.create([{
-        name,
-        major,
-        graduationYear,
-        email,
-        phone,
-        linkedin,
-        fileId: gridfsFileId,
-        uploadedBy: req.user.id || 'admin',
-        companies: companyIds,
-        keywords: keywordIds,
-        rawText: parsedData.rawText,
-        embedding: embedding
-      }], { session });
-      resume = resume[0];
-      console.log(`[${originalFilename}] Database record created successfully. ID: ${resume._id}`);
-    } catch (dbError) {
-      console.error(`[${originalFilename}] Database create error:`, dbError);
-      await session.abortTransaction();
-      await session.endSession();
-      throw new Error(`Database create failed: ${dbError.message}`);
-    }
-
-    // Commit transaction
-    currentStep = 'transaction_commit';
-    console.log(`[${originalFilename}] Committing transaction...`);
-    await session.commitTransaction();
-    await session.endSession();
-    console.log(`[${originalFilename}] Transaction committed. Upload complete.`);
-
-    res.status(201).json({
-      error: false,
-      message: `Resume "${originalFilename}" uploaded successfully.`,
-      data: {
-        id: resume._id,
-        name: resume.name,
-        major: resume.major,
-        graduationYear: resume.graduationYear,
-        email: resume.email || '',
-        phone: resume.phone || '',
-        linkedin: resume.linkedin || '',
-        parsingWarning: parsingErrorMessage,
-        companies: uniqueCompanyList,
-        keywords: uniqueKeywordList
-      }
-    });
-  } catch (error) {
-    console.error(`[${originalFilename}] Upload failed at step: ${currentStep}. Error: ${error.message}`);
-
-    if (session.inTransaction()) {
-      try {
-        await session.abortTransaction();
-      } catch (abortError) {
-        console.error(`[${originalFilename}] CRITICAL: Error aborting transaction:`, abortError);
-      }
-    }
-    await session.endSession();
-
-    // Clean up GridFS file if we uploaded but DB failed after
-    const errorAfterGridFS = ['associate_companies', 'associate_keywords', 'database_create', 'transaction_commit'].includes(currentStep);
-    if (gridfsFileId && errorAfterGridFS) {
-      try {
-        await deleteFromGridFS(gridfsFileId);
-      } catch (deleteError) {
-        console.error(`[${originalFilename}] Error cleaning up GridFS file after failed upload:`, deleteError);
-      }
-    }
-
-    console.error(`[${originalFilename}] Full error details:`, error.message);
-
-    let userMessage = `Error uploading resume "${originalFilename}" during step: ${currentStep}.`;
-    if (currentStep === 'resume_parsing') {
-      userMessage = `Failed to parse resume content for "${originalFilename}". Please check if the PDF is valid and not password-protected.`;
-    } else if (currentStep === 'database_create' && error.message.includes('null')) {
-      userMessage = `Failed to save resume "${originalFilename}" due to missing required data. Check PDF content.`;
-    } else if (error.name === 'MongoServerError' && error.code === 11000) {
-      userMessage = `A resume similar to "${originalFilename}" might already exist.`;
-    } else if (currentStep === 'gridfs_upload' || error.message.includes('storage')) {
-      userMessage = `Error storing the file for resume "${originalFilename}". Please try again.`;
-    } else {
-      userMessage = `An unexpected error occurred while processing "${originalFilename}": ${error.message}`;
-    }
-
-    res.status(500).json({ error: true, message: userMessage });
-  }
-};
 
 const VECTOR_HITS = 30;
 const VECTOR_SCORE_GAP = 0.05;
@@ -377,6 +50,23 @@ const vectorRanking = async (q) => {
   );
 };
 
+const GROUPS = ['brothers', 'pledges'];
+
+const GROUP_ROLES = { brothers: ['brother', 'admin'], pledges: ['pledge'] };
+
+const groupFilter = async (group) => {
+  const owners = await User.find({ isActive: true, role: { $in: GROUP_ROLES[group] } }).distinct('_id');
+  if (group === 'pledges') return { owner: { $in: owners } };
+  return { $or: [{ owner: { $in: owners }, listed: { $ne: false } }, { owner: null }] };
+};
+
+const inGroup = (group, doc, status) => group === 'pledges' || Boolean(doc.owner) || status === 'student';
+
+const pledgeClassFacet = (resumes) => {
+  const order = new Map(resumes.filter((r) => r.pledgeClass).map((r) => [r.pledgeClass, r.pcOrder]));
+  return countBy(resumes, (r) => [r.pledgeClass || '']).sort((a, b) => (order.get(b.value) || 0) - (order.get(a.value) || 0));
+};
+
 const listParam = (value) => new Set(String(value || '').split(',').map((v) => v.trim()).filter(Boolean));
 
 const searchResumes = async (req, res) => {
@@ -386,33 +76,37 @@ const searchResumes = async (req, res) => {
       major: listParam(req.query.major),
       company: listParam(req.query.company),
       graduationYear: listParam(req.query.graduationYear),
-      status: ['student', 'alumni'].includes(req.query.status) ? req.query.status : null,
+      pledgeClass: listParam(req.query.pledgeClass),
     };
     const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
+    const group = GROUPS.includes(req.query.group) ? req.query.group : 'brothers';
 
-    const docs = await Resume.find({ isActive: true })
+    const docs = await Resume.find({ isActive: true, ...(await groupFilter(group)) })
       .select('-rawText -embedding')
       .populate('companies', 'name')
       .populate('keywords', 'name')
+      .populate('owner', 'photo isActive pledgeClass')
       .lean();
 
     const now = new Date();
-    const resumes = docs.map((doc) => {
-      const year = parseYear(doc.graduationYear);
-      return {
+    const resumes = docs
+      .map((doc) => ({ doc, year: parseYear(doc.graduationYear) }))
+      .filter(({ doc, year }) => inGroup(group, doc, classStatus(year, now)))
+      .map(({ doc, year }) => ({
         id: String(doc._id),
         name: doc.name,
         major: clean(doc.major),
         graduationYear: clean(doc.graduationYear),
         year,
-        status: classStatus(year, now),
+        pledgeClass: pledgeClassLabel(doc.owner?.pledgeClass),
+        pcOrder: pledgeClassOrder(doc.owner?.pledgeClass),
         companies: (doc.companies || []).map((c) => clean(c.name)).filter(Boolean),
         keywords: (doc.keywords || []).map((k) => clean(k.name)).filter(Boolean),
         email: doc.email || '',
         phone: doc.phone || '',
         linkedin: doc.linkedin || '',
-      };
-    });
+        photoUrl: doc.owner?.isActive ? photoUrl(doc.owner) : null,
+      }));
 
     let mode = 'browse';
     let candidates = resumes;
@@ -437,16 +131,14 @@ const searchResumes = async (req, res) => {
       (except === 'major' || !filters.major.size || filters.major.has(r.major)) &&
       (except === 'company' || !filters.company.size || r.companies.some((c) => filters.company.has(c))) &&
       (except === 'graduationYear' || !filters.graduationYear.size || filters.graduationYear.has(String(r.year))) &&
-      (except === 'status' || !filters.status || r.status === filters.status);
+      (except === 'pledgeClass' || !filters.pledgeClass.size || filters.pledgeClass.has(r.pledgeClass));
 
     const facets = {
       majors: countBy(candidates.filter((r) => passes(r, 'major')), (r) => [r.major]).sort(byCountThenName),
       companies: countBy(candidates.filter((r) => passes(r, 'company')), (r) => r.companies).sort(byCountThenName),
       graduationYears: countBy(candidates.filter((r) => passes(r, 'graduationYear')), (r) => [r.year ? String(r.year) : ''])
         .sort((a, b) => b.value.localeCompare(a.value)),
-      status: candidates
-        .filter((r) => passes(r, 'status'))
-        .reduce((acc, r) => (r.status ? { ...acc, [r.status]: acc[r.status] + 1 } : acc), { student: 0, alumni: 0 }),
+      pledgeClasses: pledgeClassFacet(candidates.filter((r) => passes(r, 'pledgeClass'))),
     };
 
     const byName = (a, b) => a.name.localeCompare(b.name);
@@ -460,7 +152,7 @@ const searchResumes = async (req, res) => {
     const data = candidates
       .filter((r) => passes(r))
       .sort(comparators[sort])
-      .map(({ year, ...r }) => {
+      .map(({ year, pcOrder, ...r }) => {
         const pdfUrl = `${baseUrl}/api/resumes/${r.id}/file`;
         const score = scores.get(r.id);
         return {
@@ -472,7 +164,7 @@ const searchResumes = async (req, res) => {
         };
       });
 
-    res.status(200).json({ error: false, count: data.length, mode, data, facets });
+    res.status(200).json({ error: false, count: data.length, group, mode, data, facets });
   } catch (error) {
     console.error('Resume search error:', error);
     res.status(500).json({ error: true, message: 'Error searching resumes.' });
@@ -698,27 +390,6 @@ const deleteResume = async (req, res) => {
   }
 };
 
-const deleteAllResumes = async (req, res) => {
-  try {
-    const { modifiedCount } = await Resume.updateMany(
-      { isActive: true },
-      { isActive: false, deletedAt: new Date() }
-    );
-
-    if (!modifiedCount) {
-      return res.status(404).json({ error: true, message: 'No active resumes found to delete.' });
-    }
-
-    res.status(200).json({
-      error: false,
-      message: `Successfully deleted ${modifiedCount} resumes.`
-    });
-  } catch (error) {
-    console.error('Delete all resumes error:', error);
-    res.status(500).json({ error: true, message: 'Error deleting all resumes.' });
-  }
-};
-
 const backfillResumeContacts = async (req, res) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
@@ -785,12 +456,10 @@ const backfillResumeContacts = async (req, res) => {
 };
 
 module.exports = {
-  uploadResume,
   searchResumes,
   getResumeById,
   getResumeFile,
   updateResume,
   deleteResume,
-  deleteAllResumes,
   backfillResumeContacts,
 };

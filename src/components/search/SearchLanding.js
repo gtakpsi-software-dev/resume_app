@@ -13,7 +13,7 @@ export default function SearchLanding() {
 
   const search = (value) => {
     const q = value.trim();
-    router.push(q ? `/resumes?q=${encodeURIComponent(q)}` : "/resumes");
+    router.push(q ? `/brothers?q=${encodeURIComponent(q)}` : "/brothers");
   };
 
   return (
@@ -33,8 +33,8 @@ export default function SearchLanding() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Name, company, or describe who you need"
-            aria-label="Search resumes"
+            placeholder="Name, company, or what they do"
+            aria-label="Search brothers"
             autoFocus
             className="min-w-0 flex-1 bg-transparent py-2 placeholder:text-muted/70 focus:outline-none"
           />
@@ -61,10 +61,10 @@ export default function SearchLanding() {
         </div>
 
         <Link
-          href="/resumes"
+          href="/brothers"
           className="mt-10 inline-block font-display text-xs uppercase tracking-[0.2em] text-paper/80 underline underline-offset-8 hover:text-paper"
         >
-          View all resumes &rarr;
+          View all brothers &rarr;
         </Link>
       </div>
     </section>

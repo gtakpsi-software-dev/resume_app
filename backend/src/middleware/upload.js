@@ -30,4 +30,12 @@ const upload = multer({
   fileFilter: fileFilter
 });
 
-module.exports = upload; 
+const singlePdf = (req, res, next) =>
+  upload.single('file')(req, res, (error) => {
+    if (!error) return next();
+    const message = error.code === 'LIMIT_FILE_SIZE' ? 'That file is too big.' : 'Choose a single PDF to upload.';
+    res.status(400).json({ error: true, message });
+  });
+
+module.exports = upload;
+module.exports.singlePdf = singlePdf;

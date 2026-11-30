@@ -2,7 +2,7 @@
 
 ## Upload flow (high level)
 
-1. **Admin** selects PDF(s) on the upload page and submits. The frontend sends **only the file** (no manual tags in the form).
+1. A **member** uploads a PDF from their profile, or an **admin** uploads one for them from the People page. The frontend sends **only the file** (no manual tags in the form).
 2. **Backend** receives the PDF and:
    - Extracts text from the PDF (`pdf-parse`).
    - Runs **AI parsing** (Google Gemini) on that text to get **name, major, graduation year, companies, and keywords**.
@@ -16,12 +16,12 @@ So **tags (companies and keywords) are filled only by the backend parser**. The 
 ## Where tags come from (code path)
 
 ```
-Upload page:  resumeAPI.create({}, file)   →  only the file is sent
+Profile page:  profileAPI.uploadResume(file)        →  POST /profile/resume
+People page:   usersAPI.uploadResume(id, file)     →  POST /users/:id/resume
        ↓
-resumeController.uploadResume:
-  parsedData = await parseResume(req.file.buffer, filename)
-  companyList = req.body.companies || parsedData.companies   ← body is empty, so parsedData only
-  keywordList = req.body.keywords || parsedData.keywords    ← same
+profileController.storeResume  →  resumeIngest.ingestPdf:
+  parsed = await parseResume(file.buffer, filename)
+  companies / keywords come from parsed only
        ↓
 resumeParser.parseResume():
   1. extractTextFromPdf(buffer)  →  raw text from PDF
@@ -60,9 +60,6 @@ So the most common case is: **no tags because GEMINI_API_KEY is missing or inval
 
 2. **Add tags after upload**  
    - You can edit a resume later (if the app has an edit flow) and set companies/keywords manually. The backend supports `PUT /resumes/:id` with `companies` and `keywords` in the body (e.g. comma‑separated).
-
-3. **Optional: manual tags on upload (future)**  
-   - The backend already accepts `req.body.companies` and `req.body.keywords`. You could add optional fields on the upload form and pass them into `resumeAPI.create({ companies: '...', keywords: '...' }, file)` so tags don’t rely only on the parser.
 
 ---
 

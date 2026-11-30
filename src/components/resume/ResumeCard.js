@@ -9,19 +9,13 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
+import Avatar from "@/components/ui/Avatar";
 import Tag from "@/components/ui/Tag";
 import ResumeOwner from "./ResumeOwner";
 
 const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: () => <Spinner /> });
 
 const known = (value) => value && value !== "Unspecified";
-const initials = (name = "") =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
 export default function ResumeCard({ resume, onDelete }) {
@@ -31,7 +25,7 @@ export default function ResumeCard({ resume, onDelete }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const { id, name, major, graduationYear, status, signedPdfUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
+  const { id, name, major, graduationYear, pledgeClass, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
   const details = [known(major) && major, known(graduationYear) && `Class of ${graduationYear}`].filter(Boolean);
   const shownCompanies = companies.slice(0, 2);
   const linkedinUrl = safeUrl(linkedin);
@@ -59,16 +53,14 @@ export default function ResumeCard({ resume, onDelete }) {
         className="group flex h-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-ink hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <div className="flex w-full items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-sm tracking-[0.08em] text-paper">
-            {initials(name)}
-          </span>
+          <Avatar name={name} photoUrl={photoUrl} />
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
             {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
           </div>
-          {status && (
-            <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft">
-              {status === "alumni" ? "Alum" : "Student"}
+          {pledgeClass && (
+            <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft" title="Pledge class">
+              {pledgeClass}
             </span>
           )}
         </div>
@@ -95,7 +87,13 @@ export default function ResumeCard({ resume, onDelete }) {
       <Modal open={open} onClose={() => setOpen(false)} title={name} size="document">
         <div className="grid gap-6 p-6 lg:grid-cols-[260px_1fr]">
           <div className="space-y-6">
-            {details.length > 0 && <p className="text-ink-soft">{details.join(" · ")}</p>}
+            <div className="flex items-center gap-4">
+              <Avatar name={name} photoUrl={photoUrl} size="lg" />
+              <div className="min-w-0 text-ink-soft">
+                {pledgeClass && <p className="text-xs uppercase tracking-[0.15em] text-muted">PC {pledgeClass}</p>}
+                {details.length > 0 && <p>{details.join(" · ")}</p>}
+              </div>
+            </div>
 
             {(email || phone || linkedinUrl) && (
               <div className="space-y-2 text-sm">

@@ -27,15 +27,15 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `layout.js` | Root layout: fonts, `AuthProvider`, `Header`, main content |
 | `page.js` | Home page |
 | `globals.css` | Global styles |
-| `admin/upload/page.js` | Admin resume upload (protected) |
+| `brothers/page.js`, `pledges/page.js` | Resume book, split by the owner's role (`components/resume/ResumeDirectory.js`) |
 | `profile/page.js` | Member profile: upload, replace or remove your own resume and edit its details |
-| `admin/people/page.js` | Admin roster: roles, access, roster import |
+| `admin/people/page.js` | Admin roster: roles, access, roster import, and each person's resume |
 | `alumni/updates/page.js` | Alumni editors: update links and the review queue |
 | `alumni-update/page.js` | Public alumni update form, reached only through a link code |
 | `auth/login/page.js` | Sign in for everyone (email/password → backend JWT) |
 | `auth/register/page.js` | Sign-up for roster emails: email, then emailed code + password |
 | `auth/forgot-password/page.js` | Password reset with an emailed code |
-| `search/page.js` | Resume search/filter (member-only via `ProtectedRoute`) |
+| `search/page.js` | Redirects old search links to `/brothers` |
 
 ### Components (`src/components/`)
 
@@ -87,11 +87,11 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 |------|--------|
 | `index.js` | Mounts `/auth` and `/resumes` under `/api` |
 | `authRoutes.js` | `POST /register/start`, `/register/finish`, `/password/start`, `/password/finish`, `/login`, `GET /me` |
-| `userRoutes.js` | Admin-only roster: `GET /`, `POST /`, `POST /import`, `PATCH /` |
+| `userRoutes.js` | Admin-only roster: `GET /`, `POST /`, `POST /import`, `PATCH /`, `POST /:id/resume`, `DELETE /:id/resume` |
 | `alumniRoutes.js` | Directory for everyone signed in; add, edit, archive, history, export, links and review queue for alumni editors |
 | `publicRoutes.js` | Rate-limited, no sign-in: the alumni update form |
 | `profileRoutes.js` | Pledges and up: `GET /`, `PUT /` (details), `POST /resume` (upload or replace own PDF), `DELETE /resume` |
-| `resumeRoutes.js` | `GET /search`, `GET /filters`, `GET /:id/file` (stream PDF), `GET /:id`, `POST /` (upload), `PUT /:id`, `DELETE /:id`, `DELETE /all/delete`, `PUT /:id/owner` (admin) |
+| `resumeRoutes.js` | `GET /search`, `GET /filters`, `GET /:id/file` (stream PDF), `GET /:id`, `PUT /:id`, `DELETE /:id`, `PUT /:id/owner` (admin) |
 
 ### Controllers (`backend/src/controllers/`)
 
@@ -103,8 +103,8 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `alumniEditController.js` | Add, edit, archive, restore, change history, CSV export |
 | `alumniReviewController.js` | Update links and the review queue for form responses |
 | `alumniFormController.js` | Public update form: check a link, send a response |
-| `profileController.js` | Member profile, own resume upload/replace/remove, claiming a resume by email, admin linking |
-| `resumeController.js` | Upload (parse PDF, GridFS, MongoDB), search, getById, getResumeFile (stream PDF), update, delete, deleteAll, getFilters (Mongoose + GridFS) |
+| `profileController.js` | Member profile, own resume upload/replace/remove, admin upload/remove for any member, claiming a resume by email, admin linking |
+| `resumeController.js` | Search (with brothers/pledges group), getById, getResumeFile (stream PDF), update, delete, contact backfill |
 
 ### Models (`backend/src/models/`) – Mongoose
 

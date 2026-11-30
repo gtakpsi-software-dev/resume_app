@@ -51,6 +51,10 @@ const resumeSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    listed: {
+      type: Boolean,
+      default: true,
+    },
     companies: [
       {
         type: mongoose.Schema.Types.ObjectId,

@@ -8,36 +8,53 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import ResumeCard from "@/components/resume/ResumeCard";
 import FilterMenu from "@/components/search/FilterMenu";
 import Button from "@/components/ui/Button";
+import { PillSelect } from "@/components/ui/Field";
 import EmptyState from "@/components/ui/EmptyState";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 
-const FILTERS = [
-  { key: "major", label: "Major", facet: "majors" },
-  { key: "company", label: "Company", facet: "companies" },
-  { key: "graduationYear", label: "Class", facet: "graduationYears" },
-];
+const MAJOR = { key: "major", label: "Major", facet: "majors" };
+const COMPANY = { key: "company", label: "Company", facet: "companies" };
+const PLEDGE_CLASS = { key: "pledgeClass", label: "PC", facet: "pledgeClasses" };
+const GRAD_CLASS = { key: "graduationYear", label: "Class", facet: "graduationYears" };
 
-const STATUSES = [
-  { value: "", label: "Everyone" },
-  { value: "student", label: "Students" },
-  { value: "alumni", label: "Alumni" },
-];
+const GROUPS = {
+  brothers: {
+    title: "Brothers",
+    filters: [MAJOR, COMPANY, PLEDGE_CLASS, GRAD_CLASS],
+    empty: "No brother resumes yet",
+    emptyHint: "Brothers add theirs from their profile.",
+  },
+  pledges: {
+    title: "Pledges",
+    filters: [MAJOR, COMPANY],
+    empty: "No pledge resumes yet",
+    emptyHint: "Pledges add theirs from their profile, or an admin can upload them from People.",
+  },
+};
 
 const PAGE_SIZE = 24;
-const emptyFacets = { majors: [], companies: [], graduationYears: [], status: { student: 0, alumni: 0 } };
 
-function ResumesPage() {
+const QUERY_KEYS = ["q", "sort"];
+
+const searchParams = (params, group) => {
+  const keys = [...QUERY_KEYS, ...GROUPS[group].filters.map(({ key }) => key)];
+  return { ...Object.fromEntries(keys.filter((key) => params.get(key)).map((key) => [key, params.get(key)])), group };
+};
+const emptyFacets = { majors: [], companies: [], graduationYears: [], pledgeClasses: [] };
+
+function Directory({ group }) {
+  const config = GROUPS[group];
+  const { filters } = config;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
 
   const q = params.get("q") || "";
-  const status = params.get("status") || "";
   const sort = params.get("sort") || "";
   const selected = useMemo(
-    () => Object.fromEntries(FILTERS.map(({ key }) => [key, params.get(key)?.split(",").filter(Boolean) || []])),
-    [params]
+    () => Object.fromEntries(filters.map(({ key }) => [key, params.get(key)?.split(",").filter(Boolean) || []])),
+    [params, filters]
   );
 
   const [input, setInput] = useState(q);
@@ -71,7 +88,7 @@ function ResumesPage() {
     setLoading(true);
     setError("");
     resumeAPI
-      .search(Object.fromEntries(params), { signal: controller.signal })
+      .search(searchParams(params, group), { signal: controller.signal })
       .then(({ data }) => {
         setResumes(data.data || []);
         setFacets({ ...emptyFacets, ...data.facets });
@@ -85,24 +102,24 @@ function ResumesPage() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [params]);
+  }, [params, group]);
 
-  const active = FILTERS.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
-  const hasFilters = active.length > 0 || status;
-  const clearAll = () => update({ major: "", company: "", graduationYear: "", status: "" });
+  const active = filters.flatMap(({ key }) => selected[key].map((value) => ({ key, value })));
+  const hasFilters = active.length > 0;
+  const clearAll = () => update(Object.fromEntries(filters.map(({ key }) => [key, ""])));
 
   return (
     <>
       <section className="bg-ink text-paper">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
-          <h1 className="font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Resumes</h1>
+          <h1 className="font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">{config.title}</h1>
           <div className="mt-6 flex items-center gap-3 rounded-full bg-paper px-5 text-ink">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Name, company, or describe who you need"
-              aria-label="Search resumes"
+              placeholder="Name, company, or what they do"
+              aria-label={`Search ${config.title.toLowerCase()}`}
               className="min-w-0 flex-1 bg-transparent py-4 placeholder:text-muted/70 focus:outline-none"
             />
             {input && (
@@ -116,7 +133,7 @@ function ResumesPage() {
 
       <div className="sticky top-16 z-30 border-b border-line bg-paper">
         <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-3 sm:overflow-visible sm:px-8">
-          {FILTERS.map(({ key, label, facet }) => (
+          {filters.map(({ key, label, facet }) => (
             <FilterMenu
               key={key}
               label={label}
@@ -126,33 +143,16 @@ function ResumesPage() {
             />
           ))}
 
-          <div className="ml-1 flex shrink-0 rounded-full border border-line p-0.5">
-            {STATUSES.map(({ value, label }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => update({ status: value })}
-                aria-pressed={status === value}
-                className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
-                  status === value ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"
-                }`}
-              >
-                {label}
-                {value && <span className={`ml-1 ${status === value ? "text-paper/60" : "text-muted"}`}>{facets.status?.[value] ?? 0}</span>}
-              </button>
-            ))}
-          </div>
-
-          <select
+          <PillSelect
             value={sort || (q ? "relevance" : "name")}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
-            className="ml-auto shrink-0 rounded-full border border-line bg-paper px-4 py-2 text-xs text-ink-soft focus:border-ink focus:outline-none"
+            className="ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
             <option value="name">Name</option>
             <option value="class">Class, newest</option>
-          </select>
+          </PillSelect>
         </div>
       </div>
 
@@ -188,8 +188,14 @@ function ResumesPage() {
           <Notice tone="error">{error}</Notice>
         ) : resumes.length === 0 ? (
           <EmptyState
-            title="No resumes found"
-            description={q ? "Try fewer words, a company name, or describe the experience instead." : "Try loosening your filters."}
+            title={q || hasFilters ? "No resumes found" : config.empty}
+            description={
+              q
+                ? "Try fewer words, a company name, or describe the experience instead."
+                : hasFilters
+                  ? "Try loosening your filters."
+                  : config.emptyHint
+            }
             action={hasFilters && <Button variant="outline" size="sm" onClick={clearAll}>Clear filters</Button>}
           />
         ) : (
@@ -213,11 +219,11 @@ function ResumesPage() {
   );
 }
 
-export default function Resumes() {
+export default function ResumeDirectory({ group }) {
   return (
     <ProtectedRoute>
       <Suspense fallback={<Spinner />}>
-        <ResumesPage />
+        <Directory group={group} />
       </Suspense>
     </ProtectedRoute>
   );

@@ -4,10 +4,10 @@ A web application for managing and searching through a collection of member resu
 
 ## Features
 
-- **Resume Search**: Search for resumes by name, major, companies, or keywords
+- **Brothers and Pledges**: Search resumes by name, major, companies, or keywords, split into brothers and pledges
 - **Filtering**: Filter resumes by major, company, and graduation year
 - **PDF Viewing**: View and download resumes directly in the browser
-- **Admin Upload**: Secure admin portal for uploading new resumes with metadata
+- **Profiles**: Members upload and manage their own resume; admins can manage anyone's from the People page
 - **Authentication**: Basic authentication to protect the admin area
 
 ## Tech Stack
@@ -32,7 +32,7 @@ A web application for managing and searching through a collection of member resu
 
 ### User Access
 
-- Visit the homepage and click "Search Resumes" to browse the resume database
+- Open Brothers or Pledges to browse the resume book
 - Use the search bar to find specific resumes
 - Apply filters to narrow down results
 - Click "View PDF" to view a resume directly in the browser
@@ -40,4 +40,4 @@ A web application for managing and searching through a collection of member resu
 ### Admin Access
 
 - Admins sign in on the same page as everyone else. An existing admin can make you one on the People page; see [SETUP.md](./docs/SETUP.md) for the first admin.
-- Once signed in as an admin, you can upload resumes and manage the roster.
+- Once signed in as an admin, you can manage the roster and anyone's resume from the People page.

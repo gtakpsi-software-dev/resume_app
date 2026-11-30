@@ -5,8 +5,8 @@ import HomeGate from "@/components/home/HomeGate";
 
 const sections = [
   {
-    title: "Resumes",
-    href: "/resumes",
+    title: "Brothers",
+    href: "/brothers",
     body: "Search every brother's resume by name, major, company, or skill, or describe who you are looking for and let AI search find them.",
   },
   {
@@ -15,10 +15,15 @@ const sections = [
     body: "See where Epsilon Sigma brothers went after Georgia Tech and reach out to alumni in the industries you are aiming for.",
   },
   {
-    title: "Experiences",
-    href: "/dashboard",
-    body: "Read and share interview, internship, and research write-ups from brothers who have already been through the process.",
+    title: "Pledges",
+    href: "/pledges",
+    body: "Every pledge's resume in one place, so you can prep for coffee chats and get to know the class.",
   },
+  // {
+  //   title: "Experiences",
+  //   href: "/dashboard",
+  //   body: "Read and share interview, internship, and research write-ups from brothers who have already been through the process.",
+  // },
 ];
 
 export default function Home() {
@@ -40,7 +45,7 @@ export default function Home() {
             The Epsilon Sigma Chapter&apos;s resume book and alumni network.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Button href="/resumes" variant="inverse" size="lg">
+            <Button href="/brothers" variant="inverse" size="lg">
               Search resumes
             </Button>
             <Button href="/alumni" variant="light" size="lg">

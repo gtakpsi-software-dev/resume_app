@@ -46,7 +46,7 @@ export default function ProtectedRoute({ children, role = 'pledge' }) {
   if (!allowed(user, role)) {
     return (
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 py-16 sm:px-8">
-        <EmptyState {...(LOCKED[role] || LOCKED.default)} action={<Button href="/resumes" variant="outline">Browse resumes</Button>} />
+        <EmptyState {...(LOCKED[role] || LOCKED.default)} action={<Button href="/brothers" variant="outline">Browse brothers</Button>} />
       </div>
     );
   }
