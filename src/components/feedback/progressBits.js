@@ -1,9 +1,9 @@
 import { TYPES } from "@/lib/feedbackRubric";
 
 export const STATUS = {
-  met: { label: "Met", className: "bg-success/10 text-success" },
+  met: { label: "Met", className: "bg-success/15 text-success" },
   behind: { label: "Behind", className: "bg-danger/10 text-danger" },
-  open: { label: "In progress", className: "bg-mist text-ink-soft" },
+  open: { label: "In progress", className: "bg-gold-soft text-gold-deep" },
   excused: { label: "Excused", className: "border border-line text-muted" },
   upcoming: { label: "Upcoming", className: "border border-line text-muted" },
 };
@@ -25,12 +25,3 @@ export const typeRows = (week) =>
     carryIn: perType(week.carriedIn || week.carryIn, t.key),
     pending: perType(week.pending, t.key),
   })).filter((row) => row.required > 0 || row.counted > 0 || row.pending > 0);
-
-export const metricAvg = (value) => (value && typeof value === "object" ? value.avg : value);
-
-export const currentWeek = (weeks = [], currentId = null) =>
-  weeks.find((w) => currentId && String(w.id) === String(currentId)) ||
-  weeks.find((w) => w.status === "open") ||
-  [...weeks].reverse().find((w) => new Date(w.deadline) < new Date()) ||
-  weeks[0] ||
-  null;

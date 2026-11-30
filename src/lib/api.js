@@ -134,6 +134,10 @@ export const publicAPI = {
   submitUpdate: (token, update) => api.post('/public/alumni-update', { ...update, token }),
 };
 
+export const dashboardAPI = {
+  home: () => api.get('/dashboard'),
+};
+
 export const feedbackAPI = {
   pledges: () => api.get('/feedback/pledges'),
   currentWeek: () => api.get('/feedback/week'),
@@ -142,13 +146,13 @@ export const feedbackAPI = {
   update: (id, oneOnOne) => api.put(`/feedback/${id}`, oneOnOne),
   remove: (id) => api.delete(`/feedback/${id}`),
   me: () => api.get('/feedback/me'),
+  met: () => api.get('/feedback/met'),
   terms: () => api.get('/feedback/terms'),
   createTerm: (term) => api.post('/feedback/terms', term),
   updateTerm: (id, term) => api.put(`/feedback/terms/${id}`, term),
   activateTerm: (id) => api.post(`/feedback/terms/${id}/activate`),
-  purgeTerm: (id) => api.post(`/feedback/terms/${id}/purge`),
   weeks: () => api.get('/feedback/weeks'),
-  createWeeks: (body) => api.post('/feedback/weeks', body),
+  createWeek: (body) => api.post('/feedback/weeks', body),
   updateWeek: (id, week) => api.put(`/feedback/weeks/${id}`, week),
   removeWeek: (id) => api.delete(`/feedback/weeks/${id}`),
   adjust: (weekId, pledgeId, quota, note) => api.put('/feedback/adjustments', { weekId, pledgeId, quota, note }),

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, LinkIcon, PhoneIcon } from "@heroicons/react/24/outline";
+import { CheckIcon } from "@heroicons/react/24/solid";
 import { useAuth } from "@/lib/AuthContext";
 import { resumeAPI } from "@/lib/api";
 import Button from "@/components/ui/Button";
@@ -18,7 +19,7 @@ const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: ()
 const known = (value) => value && value !== "Unspecified";
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
-export default function ResumeCard({ resume, onDelete, logOneOnOne }) {
+export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false }) {
   const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -51,10 +52,22 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="group flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-ink hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="group flex h-full w-full min-w-0 flex-col break-words rounded-[30px] border border-line bg-paper p-6 text-left transition hover:-translate-y-0.5 hover:border-gold hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright"
         >
           <div className="flex w-full items-start gap-4">
-            <Avatar name={name} photoUrl={photoUrl} />
+            <span className="relative shrink-0">
+              <Avatar name={name} photoUrl={photoUrl} />
+              {met && (
+                <span
+                  role="img"
+                  aria-label="You've had a 1:1 with them"
+                  title="You've had a 1:1 with them"
+                  className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-success text-paper ring-2 ring-paper"
+                >
+                  <CheckIcon className="h-3 w-3" aria-hidden="true" />
+                </span>
+              )}
+            </span>
             <div className="min-w-0 flex-1">
               <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
               {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
@@ -62,7 +75,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne }) {
             {(pledgeClass || standing) && (
               <div className="flex shrink-0 flex-col items-end gap-1">
                 {pledgeClass && (
-                  <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft" title="Pledge class">
+                  <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-medium text-gold" title="Pledge class">
                     {pledgeClass}
                   </span>
                 )}
@@ -84,7 +97,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne }) {
           {logOneOnOne && reasons.length > 0 && <p className="mt-4 truncate text-xs text-muted">{reasons.join(" · ")}</p>}
           <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${logOneOnOne ? "min-h-[3.375rem] items-center" : "items-end"}`}>
             <p className="truncate text-xs text-muted">{logOneOnOne ? "" : reasons.join(" · ")}</p>
-            <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-ink opacity-60 transition group-hover:opacity-100">
+            <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
               View
               <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>

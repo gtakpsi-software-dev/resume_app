@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SECTIONS } from "@/lib/feedbackRubric";
-import { formatDay, formatScore } from "@/lib/feedbackFormat";
+import { formatDay } from "@/lib/feedbackFormat";
 import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
 import AdjustModal from "./AdjustModal";
 import { statusOf, totalOf } from "./progressBits";
+import ScorePill from "./score/ScorePill";
 
 function Cell({ cell, onClick, label }) {
   if (!cell) return <span className="text-xs text-muted">—</span>;
@@ -19,7 +20,7 @@ function Cell({ cell, onClick, label }) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`mx-auto flex w-[5.5rem] flex-col items-center rounded-2xl px-2 py-1.5 text-xs transition hover:ring-2 hover:ring-ink/20 focus-visible:outline-2 focus-visible:outline-ink ${status.className}`}
+      className={`mx-auto flex w-[5.5rem] flex-col items-center rounded-2xl px-2 py-1.5 text-xs transition hover:ring-2 hover:ring-navy/25 ${status.className}`}
     >
       <span className="font-display text-sm">
         {totalOf(cell.counted)}/{totalOf(cell.required)}
@@ -32,15 +33,13 @@ function Cell({ cell, onClick, label }) {
   );
 }
 
-function Averages({ averages }) {
+function Latest({ latest }) {
   return (
-    <div className="flex gap-3 text-xs text-ink-soft">
+    <span className="mt-1 flex flex-wrap items-center gap-1" title={latest ? `Scores from ${latest.label}` : "No finalized scores yet"}>
       {SECTIONS.map((s) => (
-        <span key={s.key} title={`${s.label} average`}>
-          <span className="text-muted">{s.label[0]}</span> {formatScore(averages?.[s.key]?.avg)}
-        </span>
+        <ScorePill key={s.key} letter={s.label[0]} label={`${s.label}${latest ? `, ${latest.label}` : ""}`} value={latest?.[s.key] ?? null} />
       ))}
-    </div>
+    </span>
   );
 }
 
@@ -107,10 +106,10 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
                   key={w.id}
                   scope="col"
                   data-current={String(w.id) === currentId ? "" : undefined}
-                  className={`px-2 py-3 text-center align-bottom font-normal ${String(w.id) === currentId ? "bg-ink/5 text-ink" : ""}`}
+                  className={`px-2 py-3 text-center align-bottom font-normal ${String(w.id) === currentId ? "bg-gold-soft/60 text-ink" : ""}`}
                 >
                   {String(w.id) === currentId && (
-                    <span className="mb-1 block text-[0.6rem] tracking-[0.2em] text-ink">Now</span>
+                    <span className="mb-1 block text-[0.6rem] tracking-[0.2em] text-gold-deep">Now</span>
                   )}
                   <span className="block truncate text-ink-soft">{w.label}</span>
                   <span className="block normal-case tracking-normal">{formatDay(w.deadline)}</span>
@@ -126,12 +125,12 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
                     <span className="hidden sm:block"><Avatar name={p.name} photoUrl={p.photoUrl} size="sm" /></span>
                     <span className="min-w-0">
                       <span className="block truncate text-ink">{p.name}</span>
-                      <Averages averages={p.averages?.semester} />
+                      <Latest latest={p.latest} />
                     </span>
                   </Link>
                 </th>
                 {weeks.map((w) => (
-                  <td key={w.id} className={`px-2 py-3 text-center align-middle ${String(w.id) === currentId ? "bg-ink/5" : ""}`}>
+                  <td key={w.id} className={`px-2 py-3 text-center align-middle ${String(w.id) === currentId ? "bg-gold-soft/40" : ""}`}>
                     <Cell
                       cell={p.weeks?.[w.id]}
                       label={`${p.name}, ${w.label}: adjust requirement`}
@@ -145,7 +144,7 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
         </table>
       </div>
       <p className="px-1 text-xs text-muted">
-        Cells show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval. Tap a cell to lower or excuse that week for one pledge. E, C, D are section averages (shown after 3 networking 1:1s).
+        Cells show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval. Tap a cell to lower or excuse that week for one pledge. E, C, D are Email, Content and Delivery scores from the last week that closed with at least 3 networking 1:1s.
       </p>
       <Brothers brothers={data.brothers} />
       <AdjustModal

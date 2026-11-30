@@ -31,7 +31,7 @@ function Progress({ steps, index }) {
     <div>
       <div className="flex gap-1.5" aria-hidden="true">
         {steps.map((s, i) => (
-          <span key={s.key} className={`h-1.5 flex-1 rounded-full ${i <= index ? "bg-ink" : "bg-line"}`} />
+          <span key={s.key} className={`h-1.5 flex-1 rounded-full ${i <= index ? "bg-navy" : "bg-line"}`} />
         ))}
       </div>
       <p className="mt-2 text-xs uppercase tracking-[0.15em] text-muted">

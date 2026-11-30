@@ -19,7 +19,7 @@ function TypeRow({ row, carryOver }) {
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-mist" aria-hidden="true">
-        <div className={`h-full rounded-full ${met ? "bg-success" : "bg-ink"}`} style={{ width: `${width}%` }} />
+        <div className={`h-full rounded-full ${met ? "bg-success" : "bg-navy"}`} style={{ width: `${width}%` }} />
       </div>
       {notes.length > 0 && <p className="text-xs text-muted">{notes.join(" · ")}</p>}
     </li>

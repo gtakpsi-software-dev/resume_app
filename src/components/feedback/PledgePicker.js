@@ -43,7 +43,7 @@ export default function PledgePicker({ pledges, selectedId, onSelect }) {
                   onClick={() => onSelect(pledge)}
                   aria-pressed={selected}
                   className={`flex w-full flex-col items-center gap-2 rounded-[24px] border p-4 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                    selected ? "border-ink bg-ink text-paper" : "border-line bg-paper hover:border-ink"
+                    selected ? "border-navy bg-navy text-paper" : "border-line bg-paper hover:border-navy"
                   }`}
                 >
                   <Avatar name={pledge.name} photoUrl={pledge.photoUrl} size="lg" tone={selected ? "paper" : "ink"} />

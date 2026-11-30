@@ -10,7 +10,7 @@ export default function Tabs({ tabs, value, onChange }) {
             aria-selected={value === t.key}
             onClick={() => onChange(t.key)}
             className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
-              value === t.key ? "border-ink bg-ink text-paper" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+              value === t.key ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-navy"
             }`}
           >
             {t.label}

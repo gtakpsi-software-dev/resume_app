@@ -29,11 +29,11 @@ function PledgeLens() {
   const pledge = data?.pledge;
   return (
     <>
-      <section className="bg-ink text-paper">
+      <section className="bg-navy text-paper">
         <div className="mx-auto flex max-w-4xl items-end gap-4 px-5 pb-8 pt-10 sm:px-8">
           {pledge && <Avatar name={pledge.name} photoUrl={pledge.photoUrl} size="lg" tone="paper" />}
           <div className="min-w-0">
-            <Link href="/pledge-ed" className="text-xs uppercase tracking-[0.3em] text-paper/60 hover:text-paper">
+            <Link href="/pledge-ed" className="text-xs uppercase tracking-[0.3em] text-gold hover:text-gold-bright">
               ← Pledge ed
             </Link>
             <h1 className="mt-2 truncate font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">{pledge?.name || "Pledge"}</h1>

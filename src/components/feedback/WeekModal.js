@@ -21,12 +21,11 @@ const localDateTime = (value) => {
   return `${localDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-function WeekForm({ week, term, nextLabel, onSaved, onClose }) {
+function WeekForm({ week, prefill, nextLabel, onSaved, onClose }) {
   const [label, setLabel] = useState(week?.label || nextLabel || "");
   const [chapterDate, setChapterDate] = useState(localDate(week?.chapterDate));
   const [deadline, setDeadline] = useState(localDateTime(week?.deadline));
-  const [override, setOverride] = useState(Boolean(week?.quota));
-  const [quota, setQuota] = useState(() => toQuota(week?.quota || term?.defaultQuota));
+  const [quota, setQuota] = useState(() => toQuota(week?.quota || prefill));
   const [note, setNote] = useState(week?.note || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,12 +38,12 @@ function WeekForm({ week, term, nextLabel, onSaved, onClose }) {
       label: label.trim(),
       chapterDate: chapterDate || null,
       ...(deadline && { deadline: new Date(deadline).toISOString() }),
-      quota: override ? toQuota(quota) : null,
+      quota: toQuota(quota),
       note: note.trim(),
     };
     try {
       if (week) await feedbackAPI.updateWeek(week.id, body);
-      else await feedbackAPI.createWeeks(body);
+      else await feedbackAPI.createWeek(body);
       onSaved(week ? `Saved ${body.label}.` : `Added ${body.label}.`);
     } catch (err) {
       setError(errorMessage(err, "Couldn't save that week."));
@@ -68,11 +67,11 @@ function WeekForm({ week, term, nextLabel, onSaved, onClose }) {
           <Input id="week-deadline" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} disabled={busy} />
         </div>
       </div>
-      <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
-        <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} disabled={busy} className="h-4 w-4 accent-ink" />
-        Different quota this week (holidays, hell week)
-      </label>
-      {override && <QuotaInputs idPrefix="week-quota" value={quota} onChange={setQuota} disabled={busy} />}
+      <div>
+        <p className="mb-1 text-sm text-ink">1:1s required this week</p>
+        <p className="mb-3 text-xs text-muted">{week ? "Changing this updates every pledge's requirement for the week." : "Filled in from the last week. Change it for holidays or hell week."}</p>
+        <QuotaInputs idPrefix="week-quota" value={quota} onChange={setQuota} disabled={busy} />
+      </div>
       <div>
         <Label htmlFor="week-note" hint="Optional">Note</Label>
         <Input id="week-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Thanksgiving week" disabled={busy} />
@@ -86,10 +85,10 @@ function WeekForm({ week, term, nextLabel, onSaved, onClose }) {
   );
 }
 
-export default function WeekModal({ open, week, term, nextLabel, onClose, onSaved }) {
+export default function WeekModal({ open, week, prefill, nextLabel, onClose, onSaved }) {
   return (
     <Modal open={open} onClose={onClose} title={week ? `Edit ${week.label}` : "Add a week"} size="wide">
-      {open && <WeekForm key={week?.id || "new"} week={week} term={term} nextLabel={nextLabel} onSaved={onSaved} onClose={onClose} />}
+      {open && <WeekForm key={week?.id || "new"} week={week} prefill={prefill} nextLabel={nextLabel} onSaved={onSaved} onClose={onClose} />}
     </Modal>
   );
 }

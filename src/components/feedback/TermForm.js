@@ -6,7 +6,6 @@ import { errorMessage } from "@/lib/feedbackFormat";
 import Button from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
-import QuotaInputs, { toQuota } from "./QuotaInputs";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -20,12 +19,11 @@ const initial = (term) =>
     ? {
         term: term.term,
         year: term.year,
-        defaultQuota: toQuota(term.defaultQuota),
         carryOver: Boolean(term.carryOver),
         deadlineWeekday: term.deadlineWeekday ?? 4,
         deadlineTime: term.deadlineTime || "12:00",
       }
-    : { ...currentTerm(), defaultQuota: { networking: 3, brotherhood: 2, alumni: 0 }, carryOver: false, deadlineWeekday: 4, deadlineTime: "12:00" };
+    : { ...currentTerm(), carryOver: false, deadlineWeekday: 4, deadlineTime: "12:00" };
 
 export default function TermForm({ term, onSaved }) {
   const [form, setForm] = useState(() => initial(term));
@@ -37,7 +35,7 @@ export default function TermForm({ term, onSaved }) {
     event.preventDefault();
     setBusy(true);
     setError("");
-    const body = { ...form, year: Number(form.year), deadlineWeekday: Number(form.deadlineWeekday), defaultQuota: toQuota(form.defaultQuota) };
+    const body = { ...form, year: Number(form.year), deadlineWeekday: Number(form.deadlineWeekday) };
     try {
       if (term) await feedbackAPI.updateTerm(term.id, body);
       else await feedbackAPI.createTerm(body);
@@ -53,7 +51,7 @@ export default function TermForm({ term, onSaved }) {
     <form onSubmit={submit} className="space-y-6 rounded-[30px] border border-line bg-paper p-6">
       <div>
         <h2 className="font-display text-base uppercase tracking-[0.12em] text-ink">{term ? "Semester settings" : "Start this semester's plan"}</h2>
-        <p className="mt-1 text-sm text-muted">The default quota applies to every week unless you override a week below.</p>
+        <p className="mt-1 text-sm text-muted">Each week&apos;s 1:1 requirement is set when you add that week below.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -67,10 +65,6 @@ export default function TermForm({ term, onSaved }) {
           <Label htmlFor="term-year">Year</Label>
           <Input id="term-year" type="number" inputMode="numeric" value={form.year} onChange={(e) => set({ year: e.target.value })} disabled={Boolean(term) || busy} />
         </div>
-      </div>
-      <div>
-        <p className="mb-3 text-sm text-ink-soft">Default 1:1s per week</p>
-        <QuotaInputs idPrefix="term-quota" value={form.defaultQuota} onChange={(defaultQuota) => set({ defaultQuota })} disabled={busy} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -92,7 +86,7 @@ export default function TermForm({ term, onSaved }) {
           checked={form.carryOver}
           onChange={(e) => set({ carryOver: e.target.checked })}
           disabled={busy}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-ink"
+          className="mt-0.5 h-4 w-4 shrink-0 accent-navy"
         />
         <span>
           <span className="block text-ink">Extra 1:1s carry over</span>

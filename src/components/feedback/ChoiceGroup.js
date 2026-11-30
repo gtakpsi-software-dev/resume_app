@@ -34,7 +34,7 @@ export default function ChoiceGroup({ label, labelId, options, value, onChange, 
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKey(event, index)}
             className={`min-h-12 flex-1 rounded-2xl border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-              checked ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:border-ink hover:text-ink"
+              checked ? "border-navy bg-navy text-paper" : "border-line bg-paper text-ink-soft hover:border-navy hover:text-navy"
             } ${optionClassName}`}
           >
             {renderOption ? renderOption(option, checked) : option.label}

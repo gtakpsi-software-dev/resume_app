@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@/lib/AuthContext";
 import { feedbackAPI } from "@/lib/api";
 import { errorMessage, formatDay, formatDeadline } from "@/lib/feedbackFormat";
 import Button from "@/components/ui/Button";
@@ -13,7 +12,7 @@ import WeekModal from "./WeekModal";
 const nextChapterNumber = (weeks) =>
   weeks.reduce((max, week) => Math.max(max, Number(/(\d+)\s*$/.exec(week.label)?.[1]) || 0), 0) + 1;
 
-function WeekRow({ week, term, onEdit, onDelete }) {
+function WeekRow({ week, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-sm">
@@ -23,7 +22,8 @@ function WeekRow({ week, term, onEdit, onDelete }) {
           {week.chapterDate && <span className="ml-2 text-xs text-muted">meets {formatDay(week.chapterDate)}</span>}
         </p>
         <p className="text-xs text-muted">
-          Due {formatDeadline(week.deadline)} · {week.quota ? <span className="text-ink-soft">{quotaText(week.quota)} (custom)</span> : quotaText(term.defaultQuota)}
+          Due {formatDeadline(week.deadline)} ·{" "}
+          {week.quota ? <span className="text-ink-soft">{quotaText(week.quota)}</span> : <span className="text-danger">Set a requirement</span>}
           {week.note && ` · ${week.note}`}
         </p>
       </div>
@@ -42,45 +42,7 @@ function WeekRow({ week, term, onEdit, onDelete }) {
   );
 }
 
-function Purge({ term, onDone }) {
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const purge = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      await feedbackAPI.purgeTerm(term.id);
-      setConfirming(false);
-      onDone("Individual ratings and notes were deleted. Averages and summaries are kept.");
-    } catch (err) {
-      setError(errorMessage(err, "Couldn't delete the raw feedback."));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <section className="space-y-3 rounded-[30px] border border-danger/20 bg-paper p-6">
-      <h3 className="font-display text-sm uppercase tracking-[0.12em] text-ink">End-of-semester cleanup</h3>
-      <p className="text-sm text-muted">
-        Deletes every individual rating and note for {term.term} {term.year}. Weekly totals, averages and summaries stay. Do this a few weeks after the semester ends.
-      </p>
-      <Notice tone="error">{error}</Notice>
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-ink-soft">This can&apos;t be undone.</span>
-          <Button size="sm" variant="outline" onClick={() => setConfirming(false)} disabled={busy}>Cancel</Button>
-          <Button size="sm" variant="danger" onClick={purge} disabled={busy}>{busy ? "Deleting..." : "Delete raw feedback"}</Button>
-        </div>
-      ) : (
-        <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/5" onClick={() => setConfirming(true)}>Delete raw feedback</Button>
-      )}
-    </section>
-  );
-}
-
 export default function PlanTab({ term, weeks, onChanged }) {
-  const { isAdmin } = useAuth();
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
 
@@ -113,21 +75,20 @@ export default function PlanTab({ term, weeks, onChanged }) {
         {weeks.length > 0 && (
           <ul className="divide-y divide-line overflow-hidden rounded-[30px] border border-line bg-paper">
             {weeks.map((week) => (
-              <WeekRow key={week.id} week={week} term={term} onEdit={setEditing} onDelete={remove} />
+              <WeekRow key={week.id} week={week} onEdit={setEditing} onDelete={remove} />
             ))}
           </ul>
         )}
         {weeks.length === 0 && (
           <p className="rounded-[24px] border border-dashed border-line px-5 py-6 text-center text-sm text-muted">
-            No weeks yet. Add each chapter week with its deadline and 1:1 requirements.
+            No weeks yet. Add each chapter week with its date and how many 1:1s pledges need that week.
           </p>
         )}
       </section>
-      {isAdmin && <Purge term={term} onDone={onChanged} />}
       <WeekModal
         open={Boolean(editing)}
         week={editing === "new" ? null : editing}
-        term={term}
+        prefill={weeks[weeks.length - 1]?.quota}
         nextLabel={`Chapter ${nextChapterNumber(weeks)}`}
         onClose={() => setEditing(null)}
         onSaved={saved}

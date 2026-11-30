@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { resumeAPI } from "@/lib/api";
+import { feedbackAPI, resumeAPI } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ResumeCard from "@/components/resume/ResumeCard";
@@ -53,8 +53,22 @@ const emptyFacets = { majors: [], graduationYears: [], pledgeClasses: [] };
 function Directory({ group }) {
   const config = GROUPS[group];
   const { filters } = config;
-  const { isBrother } = useAuth();
+  const { isBrother, user } = useAuth();
   const canLogOneOnOne = group === "pledges" && isBrother;
+  const showMet = canLogOneOnOne || (group === "brothers" && user?.role === "pledge");
+  const [metIds, setMetIds] = useState(() => new Set());
+
+  useEffect(() => {
+    if (!showMet) return undefined;
+    let cancelled = false;
+    feedbackAPI
+      .met()
+      .then(({ data }) => !cancelled && setMetIds(new Set(data.data?.ids || [])))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [showMet]);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -119,7 +133,7 @@ function Directory({ group }) {
 
   return (
     <>
-      <section className="bg-ink text-paper">
+      <section className="bg-navy text-paper">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
           <h1 className="font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">{config.title}</h1>
           <div className="mt-6 flex items-center gap-3 rounded-full bg-paper px-5 text-ink">
@@ -179,7 +193,7 @@ function Directory({ group }) {
               key={`${key}-${value}`}
               type="button"
               onClick={() => update({ [key]: selected[key].filter((v) => v !== value) })}
-              className="flex items-center gap-1 rounded-full border border-ink px-3 py-1 text-xs text-ink hover:bg-ink hover:text-paper"
+              className="flex items-center gap-1 rounded-full border border-navy px-3 py-1 text-xs text-ink hover:bg-navy hover:text-paper"
             >
               {value}
               <XMarkIcon className="h-3.5 w-3.5" />
@@ -216,6 +230,7 @@ function Directory({ group }) {
                   key={resume.id}
                   resume={resume}
                   logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
+                  met={showMet && Boolean(resume.ownerId) && metIds.has(String(resume.ownerId))}
                   onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
                 />
               ))}
