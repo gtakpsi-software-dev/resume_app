@@ -143,11 +143,11 @@ function PeoplePage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
+        <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-gold">Admin</p>
-              <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
+              <h1 className="mt-2 font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
             </div>
             <div className="flex flex-wrap gap-3">
               <Button variant="light" size="sm" onClick={() => setModal("crossover")}>Cross over pledges</Button>
@@ -167,14 +167,14 @@ function PeoplePage() {
         </div>
       </section>
 
-      <div className="sticky top-16 z-30 border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-3 sm:px-8">
+      <div className="sticky top-header z-30 border-b border-line bg-paper">
+        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 sm:py-3">
           {VIEWS.map((v) => (
             <button
               key={v.key}
               type="button"
               onClick={() => switchView(v.key)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
+              className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-xs transition-colors sm:min-h-0 ${
                 view === v.key ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
@@ -188,7 +188,7 @@ function PeoplePage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"
               aria-label="Search people"
-              className="w-28 bg-transparent text-sm focus:outline-none sm:w-44"
+              className="w-28 bg-transparent text-base focus:outline-none sm:w-44 sm:text-sm"
             />
           </label>
         </div>

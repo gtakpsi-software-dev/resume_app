@@ -128,14 +128,14 @@ export default function CodeFlow({ eyebrow, title, intro, sendCode, finish, subm
               {busy ? busyLabel : submitLabel}
             </Button>
             <div className="flex items-center justify-between text-sm">
-              <button type="button" onClick={restart} className="text-muted underline underline-offset-4 hover:text-ink">
+              <button type="button" onClick={restart} className="hit text-muted underline underline-offset-4 hover:text-ink">
                 Use a different email
               </button>
               <button
                 type="button"
                 onClick={requestCode}
                 disabled={busy || cooldown > 0}
-                className="text-ink underline underline-offset-4 disabled:text-muted disabled:no-underline"
+                className="hit text-ink underline underline-offset-4 disabled:text-muted disabled:no-underline"
               >
                 {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
               </button>

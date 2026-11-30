@@ -79,7 +79,7 @@ export default function AlumniFields({ form, update, industries, requireEmail = 
           <div><Label htmlFor="email" hint={requireEmail ? "Required" : undefined}>Email</Label><Input id="email" type="email" autoComplete="email" required={requireEmail} value={form.email} onChange={update("email")} /></div>
           <div><Label htmlFor="phone">Phone</Label><Input id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={update("phone")} /></div>
         </div>
-        <div><Label htmlFor="linkedin">LinkedIn</Label><Input id="linkedin" value={form.linkedin} onChange={update("linkedin")} placeholder="linkedin.com/in/name" /></div>
+        <div><Label htmlFor="linkedin">LinkedIn</Label><Input id="linkedin" value={form.linkedin} onChange={update("linkedin")} placeholder="linkedin.com/in/name" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div>
       </Section>
 
       <Section title="Chapter">

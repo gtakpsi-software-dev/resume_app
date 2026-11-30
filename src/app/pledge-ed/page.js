@@ -86,7 +86,7 @@ function PledgeEd() {
         description="Weekly progress, averages and combined summaries for every pledge. Individual 1:1s stay with the brother who wrote them."
       />
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-4 sm:px-8 sm:py-8">
         {notice && <Notice tone="success">{notice}</Notice>}
         <Notice tone="error">{error}</Notice>
         {body}

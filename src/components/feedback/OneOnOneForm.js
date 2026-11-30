@@ -50,6 +50,7 @@ export default function OneOnOneForm({ pledges, initialPledgeId, saved, onDone }
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const top = useRef(null);
+  const [typing, setTyping] = useState(false);
   const withPicker = !preset;
 
   const steps = useMemo(() => stepsFor(form.type, withPicker), [form.type, withPicker]);
@@ -93,8 +94,13 @@ export default function OneOnOneForm({ pledges, initialPledgeId, saved, onDone }
   const next = () => (last ? submit() : goTo(index + 1));
 
   return (
-    <div ref={top} className="scroll-mt-20">
-      <div className="mx-auto w-full max-w-2xl px-5 pt-6 sm:px-8">
+    <div
+      ref={top}
+      className="scroll-mt-[calc(var(--header-h)+1rem)]"
+      onFocus={(e) => setTyping(e.target.matches("textarea, input[type=text], input:not([type])"))}
+      onBlur={() => setTyping(false)}
+    >
+      <div className="mx-auto w-full max-w-2xl px-5 pt-5 sm:px-8 sm:pt-6">
         <Progress steps={steps} index={steps.indexOf(step)} />
         {pledge && step.key !== "pledge" && (
           <div className="mt-5 flex items-center gap-3">
@@ -104,13 +110,13 @@ export default function OneOnOneForm({ pledges, initialPledgeId, saved, onDone }
               {pledge.pledgeClass && <p className="text-xs text-muted">{pledge.pledgeClass}</p>}
             </div>
             {withPicker && !editing && (
-              <button type="button" onClick={() => goTo(0)} className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+              <button type="button" onClick={() => goTo(0)} className="hit text-sm text-muted underline underline-offset-4 hover:text-ink">
                 Change
               </button>
             )}
           </div>
         )}
-        <h2 className="mt-6 font-display text-xl uppercase tracking-[0.1em] text-ink">
+        <h2 className="mt-5 font-display text-lg uppercase tracking-[0.1em] text-ink sm:mt-6 sm:text-xl">
           {step.section ? `${step.section.label} feedback` : TITLES[step.key]}
         </h2>
         <div className="mt-6 pb-8">
@@ -118,15 +124,15 @@ export default function OneOnOneForm({ pledges, initialPledgeId, saved, onDone }
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-20 border-t border-line bg-paper/95 backdrop-blur">
+      <div className={`${typing ? "max-md:static" : ""} sticky bottom-0 z-20 border-t border-line bg-paper/95 backdrop-blur`}>
         <div className="mx-auto w-full max-w-2xl px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-8">
           <Notice tone="error" className="mb-3">{error}</Notice>
           {!complete && <p className="mb-2 text-xs text-muted">{missingFor(step)}</p>}
           <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={() => goTo(index - 1)} disabled={index === 0 || submitting}>
+            <Button variant="outline" className="min-h-12 flex-1" onClick={() => goTo(index - 1)} disabled={index === 0 || submitting}>
               Back
             </Button>
-            <Button className="flex-[2]" onClick={next} disabled={!complete || submitting}>
+            <Button className="min-h-12 flex-[2]" onClick={next} disabled={!complete || submitting}>
               {last ? (submitting ? "Saving..." : editing ? "Save changes" : "Submit 1:1") : "Next"}
             </Button>
           </div>

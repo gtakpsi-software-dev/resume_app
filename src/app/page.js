@@ -58,7 +58,7 @@ export default function Home() {
             <Link key={s.href} href={s.href} className="group border-t-2 border-gold py-8">
               <h2 className="font-display text-2xl uppercase tracking-[0.08em] text-navy">{s.title}</h2>
               <p className="mt-3 text-muted">{s.body}</p>
-              <span className="mt-6 inline-block font-display text-xs uppercase tracking-[0.2em] text-gold-deep group-hover:underline underline-offset-4">
+              <span className="hit mt-6 inline-block font-display text-xs uppercase tracking-[0.2em] text-gold-deep group-hover:underline underline-offset-4">
                 Open {s.title} &rarr;
               </span>
             </Link>

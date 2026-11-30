@@ -10,6 +10,7 @@ import Button from "@/components/ui/Button";
 import AdjustModal from "./AdjustModal";
 import { statusOf, totalOf } from "./progressBits";
 import ScorePill from "./score/ScorePill";
+import WeekPicker from "./WeekPicker";
 
 function Cell({ cell, onClick, label }) {
   if (!cell) return <span className="text-xs text-muted">—</span>;
@@ -59,6 +60,53 @@ function Brothers({ brothers }) {
   );
 }
 
+
+function PhoneOverview({ weeks, pledges, currentId, onAdjust }) {
+  const [weekId, setWeekId] = useState(currentId || weeks[weeks.length - 1]?.id);
+  const week = weeks.find((w) => String(w.id) === String(weekId)) || weeks[0];
+  return (
+    <div className="space-y-4 md:hidden">
+      <WeekPicker weeks={weeks} selectedId={week.id} currentId={currentId} onSelect={setWeekId} />
+      <ul className="divide-y divide-line overflow-hidden rounded-[24px] border border-line bg-paper">
+        {pledges.map((p) => {
+          const cell = p.weeks?.[week.id];
+          const status = statusOf(cell?.status);
+          const pending = totalOf(cell?.pending);
+          return (
+            <li key={p.id} className="flex items-center gap-3 px-4 py-2">
+              <Link href={`/pledge-ed/pledges/${p.id}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3">
+                <Avatar name={p.name} photoUrl={p.photoUrl} size="sm" />
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] text-ink">{p.name}</span>
+                  <Latest latest={p.latest} />
+                </span>
+              </Link>
+              {cell ? (
+                <button
+                  type="button"
+                  onClick={() => onAdjust({ pledge: p, week, cell })}
+                  aria-label={`${p.name}, ${week.label}: ${totalOf(cell.counted)} of ${totalOf(cell.required)}, ${status.label}. Adjust requirement`}
+                  className={`flex min-h-12 w-[5.25rem] shrink-0 flex-col items-center justify-center rounded-2xl px-2 text-xs ${status.className}`}
+                >
+                  <span className="font-display text-sm">
+                    {totalOf(cell.counted)}/{totalOf(cell.required)}
+                  </span>
+                  <span className="w-full truncate text-center text-[0.65rem] opacity-80">
+                    {status.label}
+                    {pending > 0 && ` · ${pending}?`}
+                  </span>
+                </button>
+              ) : (
+                <span className="w-[5.25rem] text-center text-xs text-muted">—</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export default function OverviewTab({ data, onChanged, goToPlan }) {
   const [target, setTarget] = useState(null);
   const scroller = useRef(null);
@@ -89,8 +137,9 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
   }
 
   return (
-    <div className="space-y-10">
-      <div ref={scroller} className="overflow-x-auto rounded-[30px] border border-line bg-paper">
+    <div className="space-y-8 sm:space-y-10">
+      <PhoneOverview weeks={weeks} pledges={pledges} currentId={currentId} onAdjust={setTarget} />
+      <div ref={scroller} className="hidden overflow-x-auto rounded-[30px] border border-line bg-paper md:block">
         <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `${15 + weeks.length * 7}rem` }}>
           <colgroup>
             <col className="w-36 sm:w-60" />
@@ -144,7 +193,7 @@ export default function OverviewTab({ data, onChanged, goToPlan }) {
         </table>
       </div>
       <p className="px-1 text-xs text-muted">
-        Cells show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval. Tap a cell to lower or excuse that week for one pledge. E, C, D are Email, Content and Delivery scores from the last week that closed with at least 3 networking 1:1s.
+        <span className="md:hidden">Tap a pledge&apos;s chip to lower or excuse that week. </span>Chips show 1:1s counted / required. &ldquo;?&rdquo; is virtual 1:1s waiting for approval.<span className="hidden md:inline"> Tap a cell to lower or excuse that week for one pledge.</span> E, C, D are Email, Content and Delivery scores from the last week that closed with at least 3 networking 1:1s.
       </p>
       <Brothers brothers={data.brothers} />
       <AdjustModal

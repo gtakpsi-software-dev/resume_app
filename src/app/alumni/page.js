@@ -142,36 +142,36 @@ function AlumniPage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
+          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-gold">Epsilon Sigma</p>
-              <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
+              <p className="text-[11px] uppercase tracking-[0.3em] text-gold sm:text-xs">Epsilon Sigma</p>
+              <h1 className="mt-1 font-display sm:mt-2 text-xl uppercase tracking-[0.12em] sm:text-3xl">Alumni</h1>
             </div>
             {canEdit && (
-              <div className="flex flex-wrap gap-3">
+              <div className="no-scrollbar -mx-5 flex w-[calc(100%+2.5rem)] gap-2 overflow-x-auto px-5 sm:mx-0 sm:w-auto sm:flex-wrap sm:gap-3 sm:px-0">
                 <Button href="/alumni/updates" variant="light" size="sm">
                   Updates{pendingUpdates > 0 && ` · ${pendingUpdates}`}
                 </Button>
                 <Button href="/alumni/verify" variant="light" size="sm">LinkedIn check</Button>
-                <Button variant="light" size="sm" onClick={exportCsv} disabled={exporting}>
+                <Button variant="light" size="sm" onClick={exportCsv} disabled={exporting} className="max-sm:hidden">
                   {exporting ? "Exporting..." : "Export CSV"}
                 </Button>
                 <Button variant="inverse" size="sm" onClick={() => setEditing("new")}>Add alum</Button>
               </div>
             )}
           </div>
-          <div className="mt-6 flex items-center gap-3 rounded-full bg-paper px-5 text-ink">
+          <div className="mt-4 flex items-center gap-3 rounded-full bg-paper px-5 text-ink sm:mt-6">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Name, company, role, city — or describe who you need"
+              placeholder="Name, company, role, or city"
               aria-label="Search alumni"
-              className="min-w-0 flex-1 bg-transparent py-4 placeholder:text-muted/70 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent py-3 text-base placeholder:text-muted/70 focus:outline-none sm:py-4"
             />
             {input && (
-              <button type="button" onClick={() => setInput("")} aria-label="Clear search" className="rounded-full p-1 text-muted hover:text-ink">
+              <button type="button" onClick={() => setInput("")} aria-label="Clear search" className="-mr-3 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-ink">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             )}
@@ -179,8 +179,8 @@ function AlumniPage() {
         </div>
       </section>
 
-      <div className="sticky top-16 z-30 border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-3 sm:overflow-visible sm:px-8">
+      <div className="sticky top-header z-30 border-b border-line bg-paper">
+        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:overflow-visible sm:px-8 sm:py-3">
           {FILTERS.map(({ key, label, facet }) => (
             <FilterMenu
               key={key}
@@ -194,7 +194,7 @@ function AlumniPage() {
             <button
               type="button"
               onClick={() => update({ view: archived ? "" : "archived" })}
-              className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
+              className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-xs transition-colors sm:min-h-0 ${
                 archived ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
@@ -205,7 +205,7 @@ function AlumniPage() {
             value={sort || (q ? "relevance" : "name")}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
-            className="ml-auto"
+            className="max-sm:order-first sm:ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
             <option value="name">Name</option>
@@ -214,7 +214,7 @@ function AlumniPage() {
         </div>
       </div>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
+      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
         {notice && <Notice tone={notice.tone} className="mb-5">{notice.text}</Notice>}
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
@@ -235,7 +235,7 @@ function AlumniPage() {
             </button>
           ))}
           {active.length > 0 && (
-            <button type="button" onClick={clearAll} className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+            <button type="button" onClick={clearAll} className="hit text-xs text-muted underline underline-offset-4 hover:text-ink">
               Clear all
             </button>
           )}

@@ -37,7 +37,7 @@ export function PillSelect({ className = "", children, ...props }) {
   return (
     <div className={`relative shrink-0 ${className}`}>
       <select
-        className="appearance-none rounded-full border border-line bg-paper py-2 pl-4 pr-9 text-xs text-ink-soft shadow-none transition-colors hover:border-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold-bright/30"
+        className="min-h-11 appearance-none rounded-full border border-line bg-paper py-2 pl-4 pr-9 text-base text-ink-soft sm:min-h-0 sm:text-xs shadow-none transition-colors hover:border-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold-bright/30"
         {...props}
       >
         {children}

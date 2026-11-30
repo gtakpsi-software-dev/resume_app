@@ -58,7 +58,7 @@ export default function PledgeHome({ data }) {
       </DashCard>
       <DashCard eyebrow="Last week" title={last ? `${last.label} scores` : "Scores"} action={last ? { href: "/my-one-on-ones", label: "Details" } : null}>
         {last?.scores ? (
-          <div className="flex flex-wrap justify-around gap-4">
+          <div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:justify-around sm:gap-4">
             {SECTIONS.map((s) => (
               <ScoreGauge key={s.key} size="sm" label={s.label} value={last.scores[s.key]?.avg ?? null} caption={last.scores[s.key]?.avg == null ? "Needs 3 1:1s" : undefined} />
             ))}
@@ -68,7 +68,7 @@ export default function PledgeHome({ data }) {
         )}
         {last?.hasSummary && (
           <p className="mt-5 text-sm">
-            <Link href="/my-one-on-ones" className="text-navy underline underline-offset-4">Read what brothers said</Link>
+            <Link href="/my-one-on-ones" className="hit text-navy underline underline-offset-4">Read what brothers said</Link>
           </p>
         )}
         {!last && <Button href="/brothers" variant="outline" size="sm" className="mt-5">Find brothers to meet</Button>}

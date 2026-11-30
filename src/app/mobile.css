@@ -1,3 +1,27 @@
+:root {
+  --header-h: 3.5rem;
+  --tabbar-h: 3.75rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-h: 4rem;
+    --tabbar-h: 0px;
+  }
+}
+
+@media (display-mode: standalone) {
+  :root {
+    --header-h: calc(3.5rem + env(safe-area-inset-top));
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 768px) {
+  :root {
+    --header-h: calc(4rem + env(safe-area-inset-top));
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -16,17 +40,29 @@ body {
 .mb-safe { margin-bottom: env(safe-area-inset-bottom); }
 .bottom-safe { bottom: env(safe-area-inset-bottom); }
 
-@media (display-mode: standalone) {
-  body > header,
-  body header.sticky {
-    padding-top: env(safe-area-inset-top);
-  }
+.top-header { top: var(--header-h); }
 
-  .sticky.top-16 {
-    top: calc(4rem + env(safe-area-inset-top));
-  }
+.hit {
+  position: relative;
+}
 
-  body footer {
-    padding-bottom: env(safe-area-inset-bottom);
+.hit::after {
+  content: "";
+  position: absolute;
+  inset: -14px -10px;
+}
+
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+@media (min-width: 640px) {
+  .scroll-fade-x {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

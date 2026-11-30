@@ -44,7 +44,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
                 type="button"
                 disabled={busy}
                 onClick={onRemovePhoto}
-                className="ml-3 text-xs underline underline-offset-4 hover:text-ink disabled:opacity-50"
+                className="hit ml-3 text-xs underline underline-offset-4 hover:text-ink disabled:opacity-50"
               >
                 Remove photo
               </button>
@@ -116,7 +116,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
             disabled={!person.isActive}
             onClick={onResume}
             aria-label={`${person.resume ? "View" : "Add"} resume for ${person.firstName} ${person.lastName}`}
-            className={`w-fit rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-40 ${
+            className={`min-h-11 w-fit rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-40 sm:min-h-0 ${
               person.resume ? "border-navy text-ink hover:bg-navy hover:text-paper" : "border-dashed border-line text-muted hover:border-navy hover:text-ink"
             }`}
           >
@@ -132,7 +132,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
             type="button"
             disabled={busy}
             onClick={() => onChange({ isActive: !person.isActive })}
-            className="text-left text-sm text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50 sm:text-right"
+            className="hit text-left text-sm text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50 sm:text-right"
           >
             {person.isActive ? "Remove" : "Restore"}
           </button>

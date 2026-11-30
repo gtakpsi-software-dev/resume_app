@@ -73,7 +73,7 @@ export default function PhotoPicker({ name, photoUrl, onChange, onNotice }) {
 
   const remove = () => run(profileAPI.removePhoto, "Your photo was removed.", "Couldn't remove your photo. Try again.");
 
-  const action = "font-display text-xs uppercase tracking-[0.18em] text-paper/70 hover:text-paper disabled:opacity-50";
+  const action = "flex min-h-11 items-center font-display text-xs uppercase tracking-[0.18em] text-paper/70 hover:text-paper disabled:opacity-50 sm:min-h-0";
 
   return (
     <div className="flex items-center gap-5">

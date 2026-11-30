@@ -130,7 +130,7 @@ function ReviewBlock({ title, onEdit, children }) {
     <section className="rounded-[24px] border border-line bg-paper px-5 py-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-display text-sm uppercase tracking-[0.12em] text-ink">{title}</h3>
-        <button type="button" onClick={onEdit} className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+        <button type="button" onClick={onEdit} className="hit text-xs text-muted underline underline-offset-4 hover:text-ink">
           Edit
         </button>
       </div>

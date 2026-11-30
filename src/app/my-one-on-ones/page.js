@@ -30,7 +30,7 @@ function MyProgress() {
         title="My 1:1s"
         description="Your weekly progress and how brothers rate your 1:1s, combined. Individual feedback and names stay private."
       />
-      <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-5 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-5 py-4 sm:px-8 sm:py-8">
         <Notice tone="error">{error}</Notice>
         {data ? <ProgressView data={data} /> : <Spinner />}
       </div>

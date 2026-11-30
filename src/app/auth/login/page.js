@@ -78,7 +78,7 @@ function LoginForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <Link href="/auth/forgot-password" className="mt-2 inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
+        <Link href="/auth/forgot-password" className="hit mt-2 inline-block text-xs text-muted underline underline-offset-4 hover:text-ink">
           Forgot password?
         </Link>
       </div>
@@ -102,7 +102,7 @@ export default function LoginPage() {
 
         <p className="mt-8 text-center text-sm text-muted">
           New here?{" "}
-          <Link href="/auth/register" className="text-ink underline underline-offset-4">
+          <Link href="/auth/register" className="hit text-ink underline underline-offset-4">
             Create an account
           </Link>
         </p>

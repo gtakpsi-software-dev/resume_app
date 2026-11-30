@@ -37,7 +37,7 @@ export default function PledgeEdHome({ data }) {
       {data.lastClosed && (
         <p className="mt-5 text-xs text-muted">
           {data.lastClosed.label}: {data.lastClosed.summaries ? `${data.lastClosed.summaries} summaries written` : "no summaries yet"} ·{" "}
-          <Link href="/pledge-ed" className="text-navy underline underline-offset-4">Summaries</Link>
+          <Link href="/pledge-ed" className="hit text-navy underline underline-offset-4">Summaries</Link>
         </p>
       )}
     </DashCard>

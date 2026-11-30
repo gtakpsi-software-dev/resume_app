@@ -90,7 +90,7 @@ function MatchLine({ submission, target, record, picked, onTarget, onPick }) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-soft">
         <p>{summary}</p>
         {!changing && (
-          <button type="button" onClick={() => setChanging(true)} className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+          <button type="button" onClick={() => setChanging(true)} className="hit text-xs text-muted underline underline-offset-4 hover:text-ink">
             Change
           </button>
         )}

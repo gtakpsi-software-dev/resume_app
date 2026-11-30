@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { alumniAPI } from "@/lib/api";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -58,7 +58,7 @@ function ClaimControl({ busy, onClaim }) {
             type="button"
             onClick={() => setSize(n)}
             aria-pressed={size === n}
-            className={`rounded-full px-3 py-1 text-xs transition-colors ${size === n ? "bg-gold text-navy-deep" : "text-paper/70 hover:text-paper"}`}
+            className={`min-h-11 min-w-11 rounded-full px-3 py-1 text-sm transition-colors sm:min-h-0 sm:min-w-0 sm:text-xs ${size === n ? "bg-gold text-navy-deep" : "text-paper/70 hover:text-paper"}`}
           >
             {n}
           </button>
@@ -76,6 +76,7 @@ function VerifyPage() {
   const [stats, setStats] = useState(null);
   const [industries, setIndustries] = useState([]);
   const [selected, setSelected] = useState(0);
+  const detail = useRef(null);
   const [showDetail, setShowDetail] = useState(false);
   const [error, setError] = useState("");
   const [panelError, setPanelError] = useState("");
@@ -173,7 +174,7 @@ function VerifyPage() {
     setSelected(index);
     setPanelError("");
     setShowDetail(true);
-    if (window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0 });
+    if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: "start" }));
   };
 
   const current = batch?.[selected];
@@ -199,9 +200,9 @@ function VerifyPage() {
         <div className={`lg:sticky lg:top-24 ${showDetail ? "hidden lg:block" : ""}`}>
           <VerifyList batch={batch} selected={selected} onSelect={select} onReleaseAll={releaseAll} />
         </div>
-        <div className={`space-y-4 ${showDetail ? "" : "hidden lg:block"}`}>
+        <div ref={detail} className={`scroll-mt-[calc(var(--header-h)+0.75rem)] space-y-4 ${showDetail ? "" : "hidden lg:block"}`}>
           <div className="flex items-center justify-between gap-3 text-sm text-muted">
-            <button type="button" onClick={() => setShowDetail(false)} className="hover:text-ink lg:hidden">
+            <button type="button" onClick={() => setShowDetail(false)} className="-ml-2 min-h-11 px-2 hover:text-ink lg:hidden">
               ← All alumni
             </button>
             <span>
@@ -226,12 +227,12 @@ function VerifyPage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-8 px-5 pb-10 pt-10 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-5 px-5 pb-6 pt-5 sm:gap-8 sm:px-8 sm:pb-10 sm:pt-10">
           <div className="max-w-xl">
-            <Link href="/alumni" className="text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
+            <Link href="/alumni" className="hit text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
               ← Alumni
             </Link>
-            <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">LinkedIn check</h1>
+            <h1 className="mt-1 font-display text-xl uppercase tracking-[0.12em] sm:mt-2 sm:text-3xl">LinkedIn check</h1>
             <p className="mt-2 text-sm text-paper/70">
               Work through the alumni nobody has looked at in a while. Open their LinkedIn, fix anything that changed, and
               mark them checked. Every save goes in the alum&apos;s history.

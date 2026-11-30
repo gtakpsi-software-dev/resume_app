@@ -101,7 +101,7 @@ function ProfilePage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 pb-10 pt-12 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
           <div className="min-w-0">
             <p className="text-xs uppercase tracking-[0.3em] text-gold">
               {[ROLE_LABELS[user.role] || "Member", user.pledgeClass && `PC ${pledgeClassLabel(user.pledgeClass)}`, user.standing]

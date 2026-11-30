@@ -20,7 +20,7 @@ export default function VerifyList({ batch, selected, onSelect, onReleaseAll }) 
     <div className="overflow-hidden rounded-[30px] border border-line bg-paper">
       <div className="flex items-center justify-between border-b border-line px-5 py-3 text-xs text-muted">
         <span>{batch.length} {batch.length === 1 ? "alum" : "alumni"} to check</span>
-        <button type="button" onClick={onReleaseAll} className="underline underline-offset-4 hover:text-ink">
+        <button type="button" onClick={onReleaseAll} className="hit underline underline-offset-4 hover:text-ink">
           Release all
         </button>
       </div>

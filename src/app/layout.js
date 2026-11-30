@@ -3,6 +3,7 @@ import "./globals.css";
 import "./mobile.css";
 import Header from "@/components/ui/Header";
 import Footer from "@/components/ui/Footer";
+import TabBar from "@/components/ui/TabBar";
 import { AuthProvider } from "@/lib/AuthContext";
 import RegisterServiceWorker from "@/components/pwa/RegisterServiceWorker";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }) {
           <Header />
           <main className="flex-1 flex flex-col">{children}</main>
           <Footer />
+          <TabBar />
           <RegisterServiceWorker />
         </AuthProvider>
       </body>

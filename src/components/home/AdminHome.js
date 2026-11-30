@@ -30,7 +30,7 @@ export default function AdminHome({ data }) {
       </ol>
       <p className="mt-5 text-xs text-muted">
         {data.brothers} brothers · {data.pledges} pledges · {data.notSignedUp} not signed up yet ·{" "}
-        <Link href="/admin/people" className="text-navy underline underline-offset-4">Manage</Link>
+        <Link href="/admin/people" className="hit text-navy underline underline-offset-4">Manage</Link>
       </p>
     </DashCard>
   );

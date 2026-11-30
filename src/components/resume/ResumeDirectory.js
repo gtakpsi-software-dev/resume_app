@@ -134,19 +134,19 @@ function Directory({ group }) {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-8">
-          <h1 className="font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">{config.title}</h1>
-          <div className="mt-6 flex items-center gap-3 rounded-full bg-paper px-5 text-ink">
+        <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
+          <h1 className="font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">{config.title}</h1>
+          <div className="mt-4 flex sm:mt-6 items-center gap-3 rounded-full bg-paper px-5 text-ink">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Name, company, or what they do"
+              placeholder="Name, major, or what they do"
               aria-label={`Search ${config.title.toLowerCase()}`}
-              className="min-w-0 flex-1 bg-transparent py-4 placeholder:text-muted/70 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent py-3 text-base placeholder:text-muted/70 focus:outline-none sm:py-4"
             />
             {input && (
-              <button type="button" onClick={() => setInput("")} aria-label="Clear search" className="rounded-full p-1 text-muted hover:text-ink">
+              <button type="button" onClick={() => setInput("")} aria-label="Clear search" className="-mr-3 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-ink">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             )}
@@ -154,8 +154,8 @@ function Directory({ group }) {
         </div>
       </section>
 
-      <div className="sticky top-16 z-30 border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-3 sm:overflow-visible sm:px-8">
+      <div className="sticky top-header z-30 border-b border-line bg-paper">
+        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:overflow-visible sm:px-8 sm:py-3">
           {filters.map(({ key, label, facet }) => (
             <FilterMenu
               key={key}
@@ -170,7 +170,7 @@ function Directory({ group }) {
             value={sortValue(sort, q)}
             onChange={(e) => update({ sort: e.target.value })}
             aria-label="Sort"
-            className="ml-auto"
+            className="max-sm:order-first sm:ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
             <option value="name">Name (A–Z)</option>
@@ -180,7 +180,7 @@ function Directory({ group }) {
         </div>
       </div>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
+      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
@@ -193,14 +193,14 @@ function Directory({ group }) {
               key={`${key}-${value}`}
               type="button"
               onClick={() => update({ [key]: selected[key].filter((v) => v !== value) })}
-              className="flex items-center gap-1 rounded-full border border-navy px-3 py-1 text-xs text-ink hover:bg-navy hover:text-paper"
+              className="flex min-h-9 items-center gap-1 rounded-full border border-navy px-3 py-1 text-xs text-ink hover:bg-navy hover:text-paper"
             >
               {value}
               <XMarkIcon className="h-3.5 w-3.5" />
             </button>
           ))}
           {hasFilters && (
-            <button type="button" onClick={clearAll} className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+            <button type="button" onClick={clearAll} className="hit text-xs text-muted underline underline-offset-4 hover:text-ink">
               Clear all
             </button>
           )}

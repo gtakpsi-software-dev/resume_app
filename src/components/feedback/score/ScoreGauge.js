@@ -19,9 +19,9 @@ export default function ScoreGauge({ value, label, size = "md", caption }) {
   const fraction = ready ? Math.min(1, Math.max(0, (value - 1) / 4)) : 0;
   const level = scoreLevel(value);
   return (
-    <figure className="flex flex-col items-center text-center" aria-label={`${label}: ${ready ? `${formatScore(value)} out of 5, ${SCORE_LABELS[level]}` : "not enough 1:1s yet"}`}>
-      <div className="relative" style={{ width, height }}>
-        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    <figure className="flex min-w-0 flex-col items-center text-center" aria-label={`${label}: ${ready ? `${formatScore(value)} out of 5, ${SCORE_LABELS[level]}` : "not enough 1:1s yet"}`}>
+      <div className="relative w-full" style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}>
+        <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
           <path d={arc} fill="none" stroke="var(--color-line)" strokeWidth={stroke} strokeLinecap="round" />
           {ready && (
             <path

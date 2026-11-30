@@ -106,7 +106,7 @@ export default function AlumniEditor({ alumId, industries, onSaved, onCancel }) 
                 {record.archivedAt ? "Restore" : `Archive ${form.firstName}`}
               </Button>
             ) : (
-              <button type="button" onClick={() => setConfirmArchive(true)} className="text-sm text-muted underline underline-offset-4 hover:text-danger">
+              <button type="button" onClick={() => setConfirmArchive(true)} className="hit text-sm text-muted underline underline-offset-4 hover:text-danger">
                 Archive
               </button>
             ))}

@@ -182,7 +182,7 @@ export default function RosterImport({ onDone, onCancel }) {
           placeholder={"First Name\tLast Name\tEmail\tPC\tStanding\nGeorge\tBurdell\tgburdell3@gatech.edu\tFall 2025\tSophomore"}
           className="font-mono text-xs"
         />
-        <label className="mt-2 inline-block cursor-pointer text-sm text-muted underline underline-offset-4 hover:text-ink">
+        <label className="hit mt-2 inline-block cursor-pointer text-sm text-muted underline underline-offset-4 hover:text-ink">
           or choose a CSV file
           <input type="file" accept=".csv,.tsv,.txt,text/csv" onChange={readFile} className="sr-only" />
         </label>

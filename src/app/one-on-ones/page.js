@@ -69,7 +69,7 @@ function MyOneOnOnes() {
       >
         <Button variant="inverse" size="sm" href="/one-on-ones/new">Log a 1:1</Button>
       </Hero>
-      <div className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-5 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-5 sm:space-y-8 sm:px-8 sm:py-8">
         <Notice tone="error">{error}</Notice>
         {body}
       </div>

@@ -32,33 +32,29 @@ function SectionCard({ section, data, trend }) {
   const panelId = `breakdown-${section.key}`;
   const points = (trend || []).map((t) => ({ label: t.label, value: t[section.key] }));
   return (
-    <div className="flex flex-col items-center rounded-[30px] border border-line bg-paper p-6">
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-4 rounded-[26px] border border-line bg-paper p-4 md:flex md:flex-col md:items-center md:rounded-[30px] md:p-6">
       <ScoreGauge value={data?.avg ?? null} label={section.label} caption={ready ? undefined : `Needs 3 networking 1:1s${data?.n ? ` (${data.n})` : ""}`} />
-      {trend && (
-        <div className="mt-4 flex flex-col items-center gap-1">
-          <ScoreTrend points={points} label={section.label} />
-        </div>
-      )}
-      {ready && (
-        <>
+      <div className="flex min-w-0 flex-col items-start gap-1 md:mt-4 md:items-center">
+        {trend && <ScoreTrend points={points} label={section.label} />}
+        {ready && (
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls={panelId}
-            className="mt-4 flex items-center gap-1 text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+            className="mt-1 flex min-h-11 items-center gap-1 rounded-full pr-2 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline md:mt-0 md:min-h-0 md:pr-0 md:text-xs"
           >
             {open ? "Hide breakdown" : "See breakdown"}
-            <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+            <ChevronDownIcon className={`h-4 w-4 transition-transform md:h-3.5 md:w-3.5 ${open ? "rotate-180" : ""}`} />
           </button>
-          {open && (
-            <ul id={panelId} className="mt-4 w-full space-y-3">
-              {section.metrics.map((metric) => (
-                <MetricBar key={metric.key} label={metric.label} value={data.metrics?.[metric.key] ?? null} />
-              ))}
-            </ul>
-          )}
-        </>
+        )}
+      </div>
+      {ready && open && (
+        <ul id={panelId} className="col-span-2 mt-3 w-full space-y-3 md:mt-4">
+          {section.metrics.map((metric) => (
+            <MetricBar key={metric.key} label={metric.label} value={data.metrics?.[metric.key] ?? null} />
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -66,7 +62,7 @@ function SectionCard({ section, data, trend }) {
 
 export default function SectionScores({ scores, trend }) {
   return (
-    <div className="grid items-start gap-4 md:grid-cols-3">
+    <div className="grid items-start gap-3 md:grid-cols-3 md:gap-4">
       {SECTIONS.map((section) => (
         <SectionCard key={section.key} section={section} data={scores?.[section.key]} trend={trend} />
       ))}

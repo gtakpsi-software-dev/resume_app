@@ -190,7 +190,7 @@ function RoundRow({ round, busy, onClose }) {
             <button type="button" onClick={() => setConfirming(false)} className="text-muted hover:text-ink">Cancel</button>
           </span>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="text-sm text-muted underline underline-offset-4 hover:text-danger">
+          <button type="button" onClick={() => setConfirming(true)} className="hit text-sm text-muted underline underline-offset-4 hover:text-danger">
             Close links
           </button>
         ))}

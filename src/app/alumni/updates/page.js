@@ -70,7 +70,7 @@ function Inbox({ submissions, cursor, setCursor, onDone }) {
 
       <div className={`space-y-4 ${showDetail ? "" : "hidden lg:block"}`}>
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setShowDetail(false)} className="text-sm text-muted hover:text-ink lg:hidden">
+          <button type="button" onClick={() => setShowDetail(false)} className="-ml-2 min-h-11 px-2 text-sm text-muted hover:text-ink lg:hidden">
             ← All responses
           </button>
           <span className="text-sm text-muted lg:order-first">
@@ -87,7 +87,7 @@ function Inbox({ submissions, cursor, setCursor, onDone }) {
                 onClick={() => step(delta)}
                 disabled={disabled}
                 aria-label={label}
-                className="rounded-full border border-line bg-paper p-2 text-ink-soft hover:border-navy hover:text-ink disabled:opacity-30"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-paper text-ink-soft hover:border-navy hover:text-ink disabled:opacity-30 sm:h-auto sm:w-auto sm:p-2"
               >
                 <Icon className="h-4 w-4" />
               </button>
@@ -152,12 +152,12 @@ function UpdatesPage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 pb-8 pt-10 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div>
-            <Link href="/alumni" className="text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
+            <Link href="/alumni" className="hit text-xs uppercase tracking-[0.3em] text-gold hover:text-paper">
               ← Alumni
             </Link>
-            <h1 className="mt-2 font-display text-2xl uppercase tracking-[0.12em] sm:text-3xl">Updates</h1>
+            <h1 className="mt-1 font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">Updates</h1>
             <p className="mt-2 max-w-xl text-sm text-paper/70">
               Alumni send updates through private links. Nothing changes in the directory until you approve it.
             </p>
@@ -166,14 +166,14 @@ function UpdatesPage() {
         </div>
       </section>
 
-      <div className="sticky top-16 z-30 border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-3 sm:px-8">
+      <div className="sticky top-header z-30 border-b border-line bg-paper">
+        <div className="no-scrollbar scroll-fade-x mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-2.5 pr-8 sm:px-8 sm:py-3">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => switchTab(t.key)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${
+              className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm transition-colors sm:min-h-0 sm:text-xs ${
                 tab === t.key ? "border-navy bg-navy text-paper" : "border-line text-ink-soft hover:border-navy hover:text-ink"
               }`}
             >
@@ -184,7 +184,7 @@ function UpdatesPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-5 sm:px-8 sm:py-8">
         {notice && <Notice tone="success">{notice}</Notice>}
         <Notice tone="error">{error}</Notice>
         {body}
