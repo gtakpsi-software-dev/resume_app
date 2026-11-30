@@ -2,7 +2,7 @@
 
 import { Input, Label, Select, Textarea } from "@/components/ui/Field";
 
-const TERMS = ["Spring", "Summer", "Fall", "Winter"];
+const TERMS = ["Spring", "Fall"];
 
 export const BLANK_ALUM = {
   firstName: "", lastName: "", status: "active", industry: "", company: "", position: "",
@@ -28,7 +28,7 @@ export const toPayload = ({ gradTerm, gradYear, pledgeTerm, pledgeYear, ...rest 
 export function Section({ title, children }) {
   return (
     <fieldset className="space-y-4">
-      <legend className="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">{title}</legend>
+      <legend className="mb-1 w-full border-b border-line pb-2 font-display text-xs uppercase tracking-[0.2em] text-ink-soft">{title}</legend>
       {children}
     </fieldset>
   );
@@ -41,7 +41,7 @@ function TermYear({ id, label, term, year, onTerm, onYear }) {
       <div className="grid grid-cols-[1fr_6rem] gap-2">
         <Select id={`${id}Term`} aria-label={`${label} term`} value={term} onChange={onTerm}>
           <option value="">Term</option>
-          {TERMS.map((t) => <option key={t} value={t}>{t}</option>)}
+          {[...TERMS, ...(term && !TERMS.includes(term) ? [term] : [])].map((t) => <option key={t} value={t}>{t}</option>)}
         </Select>
         <Input id={`${id}Year`} inputMode="numeric" maxLength={4} placeholder="Year" value={year} onChange={onYear} />
       </div>
@@ -54,8 +54,8 @@ export default function AlumniFields({ form, update, industries, requireEmail = 
     <>
       <Section title="Name">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><Label htmlFor="firstName">First name</Label><Input id="firstName" autoComplete="given-name" required value={form.firstName} onChange={update("firstName")} /></div>
-          <div><Label htmlFor="lastName">Last name</Label><Input id="lastName" autoComplete="family-name" required value={form.lastName} onChange={update("lastName")} /></div>
+          <div><Label htmlFor="firstName" hint="Required">First name</Label><Input id="firstName" autoComplete="given-name" required value={form.firstName} onChange={update("firstName")} /></div>
+          <div><Label htmlFor="lastName" hint="Required">Last name</Label><Input id="lastName" autoComplete="family-name" required value={form.lastName} onChange={update("lastName")} /></div>
         </div>
         {children}
       </Section>
@@ -76,7 +76,7 @@ export default function AlumniFields({ form, update, industries, requireEmail = 
 
       <Section title="Contact">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" required={requireEmail} value={form.email} onChange={update("email")} /></div>
+          <div><Label htmlFor="email" hint={requireEmail ? "Required" : undefined}>Email</Label><Input id="email" type="email" autoComplete="email" required={requireEmail} value={form.email} onChange={update("email")} /></div>
           <div><Label htmlFor="phone">Phone</Label><Input id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={update("phone")} /></div>
         </div>
         <div><Label htmlFor="linkedin">LinkedIn</Label><Input id="linkedin" value={form.linkedin} onChange={update("linkedin")} placeholder="linkedin.com/in/name" /></div>

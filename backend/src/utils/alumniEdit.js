@@ -5,8 +5,11 @@ const {
   normalizeRegion,
   text,
   INDUSTRIES,
-  TERMS,
+  TERMS: IMPORTED_TERMS,
 } = require('./alumniNormalize');
+
+const TERMS = ['Spring', 'Fall'];
+const LEGACY_TERMS = IMPORTED_TERMS.filter((term) => !TERMS.includes(term));
 
 const STATUSES = ['active', 'retired', 'deceased'];
 const EDITABLE = [
@@ -22,7 +25,15 @@ const reader = (body, problems) => (key, label, max) => {
   return value.slice(0, max) || null;
 };
 
-const termYear = (value, label, problems) => {
+const keptTerm = (term, current, label, problems) => {
+  if (!term) return null;
+  if (TERMS.includes(term)) return term;
+  if (LEGACY_TERMS.includes(term) && current?.term === term) return term;
+  problems.push(`${label} must be a Spring or Fall semester.`);
+  return null;
+};
+
+const termYear = (value, label, problems, current) => {
   const year = Number(value?.year);
   if (!value?.year) {
     if (value?.term) problems.push(`${label} needs a year.`);
@@ -32,7 +43,7 @@ const termYear = (value, label, problems) => {
     problems.push(`${label} year must be a real year.`);
     return null;
   }
-  return { year, term: TERMS.includes(value.term) ? value.term : null };
+  return { year, term: keptTerm(value.term, current, label, problems) };
 };
 
 const checked = (normalize, message) => (read, key, label, max, problems) => {
@@ -58,28 +69,30 @@ const CLEANERS = {
   linkedin: [checked(linkedinUrl, 'LinkedIn must be a linkedin.com/in/ link.'), 'LinkedIn', LIMITS.url],
 };
 
-const cleanField = (key, body, read, problems) => {
+const cleanField = (key, body, read, problems, current) => {
   if (key === 'status') {
     if (body.status !== undefined && body.status !== null && !STATUSES.includes(body.status)) problems.push('Unknown status.');
     return STATUSES.includes(body.status) ? body.status : 'active';
   }
   if (key === 'industry') return INDUSTRIES.includes(body.industry) ? body.industry : null;
-  if (key === 'graduation') return termYear(body.graduation, 'Graduation', problems);
-  if (key === 'pledgeClass') return termYear(body.pledgeClass, 'Pledge class', problems);
+  if (key === 'graduation') return termYear(body.graduation, 'Graduation', problems, current?.graduation);
+  if (key === 'pledgeClass') return termYear(body.pledgeClass, 'Pledge class', problems, current?.pledgeClass);
   const [clean, label, max] = CLEANERS[key];
   return clean(read, key, label, max, problems);
 };
 
-const cleanFields = (body = {}, keys = EDITABLE) => {
+const cleanFields = (body = {}, keys = EDITABLE, current = null) => {
   const problems = [];
   const read = reader(body, problems);
-  const values = Object.fromEntries(keys.filter((key) => EDITABLE.includes(key)).map((key) => [key, cleanField(key, body, read, problems)]));
+  const values = Object.fromEntries(
+    keys.filter((key) => EDITABLE.includes(key)).map((key) => [key, cleanField(key, body, read, problems, current)])
+  );
   const names = ['firstName', 'lastName'].filter((key) => key in values);
   if (names.some((key) => !values[key])) problems.push('First and last name are required.');
   return { values, problems };
 };
 
-const cleanAlumInput = (body = {}) => cleanFields(body, EDITABLE);
+const cleanAlumInput = (body = {}, current = null) => cleanFields(body, EDITABLE, current);
 
 const loose = (value) => {
   if (value && typeof value === 'object') return value.year || value.term ? `${Number(value.year) || ''}|${value.term || ''}` : '';

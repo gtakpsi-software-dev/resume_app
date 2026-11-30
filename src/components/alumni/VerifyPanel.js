@@ -7,9 +7,9 @@ import { Input, Label, Select } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
 import { lastChecked } from "./VerifyList";
 
-const FIELDS = ["company", "position", "industry", "city", "region", "linkedin"];
+const FIELDS = ["company", "position", "industry", "city", "region", "linkedin", "status"];
 
-const toForm = (alum) => Object.fromEntries(FIELDS.map((key) => [key, alum[key] || ""]));
+const toForm = (alum) => ({ ...Object.fromEntries(FIELDS.map((key) => [key, alum[key] || ""])), status: alum.status || "active" });
 
 const linkedinSearch = (alum) =>
   `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${alum.name} Georgia Tech`)}`;
@@ -29,6 +29,7 @@ const onFile = (alum) =>
     [alum.position, alum.company].filter(Boolean).join(" at "),
     [alum.city, alum.region].filter(Boolean).join(", "),
     alum.industry,
+    alum.status === "retired" && "Retired",
   ].filter(Boolean);
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
@@ -41,7 +42,8 @@ export default function VerifyPanel({ alum, industries, busy, error, onCheck, on
     firstField.current?.focus({ preventScroll: true });
   }, []);
 
-  const changed = FIELDS.filter((key) => form[key].trim() !== (alum[key] || ""));
+  const saved = toForm(alum);
+  const changed = FIELDS.filter((key) => form[key].trim() !== saved[key]);
   const update = (key) => (e) => setForm((current) => ({ ...current, [key]: e.target.value }));
   const hint = (key) => (changed.includes(key) ? "Changed" : undefined);
 
@@ -115,6 +117,17 @@ export default function VerifyPanel({ alum, industries, busy, error, onCheck, on
           <Input id="verifyRegion" value={form.region} onChange={update("region")} />
         </div>
       </div>
+
+      <label className="mt-5 flex w-fit cursor-pointer items-center gap-3 text-sm text-ink">
+        <input
+          type="checkbox"
+          checked={form.status === "retired"}
+          onChange={(e) => setForm((current) => ({ ...current, status: e.target.checked ? "retired" : "active" }))}
+          className="h-4 w-4 accent-ink"
+        />
+        Retired
+        {changed.includes("status") && <span className="text-xs text-muted">Changed</span>}
+      </label>
 
       <Notice tone="error" className="mt-5">{error}</Notice>
 

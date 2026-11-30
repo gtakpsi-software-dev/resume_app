@@ -23,11 +23,11 @@ export const FIELD_LABELS = {
   region: "State",
 };
 
-const ACTIONS = { created: "Added", updated: "Edited", archived: "Archived", restored: "Restored", verified: "Checked on LinkedIn" };
+const ACTIONS = { created: "Added", updated: "Edited", archived: "Archived", restored: "Restored", verified: "Checked on LinkedIn", graduated: "Graduated" };
 
-const SOURCES = { form: " from an update form", verify: " while checking LinkedIn" };
+const SOURCES = { form: " from an update form", verify: " while checking LinkedIn", graduate: " when they graduated" };
 
-const actor = (entry) => `${entry.byName || "someone"}${(entry.action !== "verified" && SOURCES[entry.source]) || ""}`;
+const actor = (entry) => `${entry.byName || "someone"}${(!["verified", "graduated"].includes(entry.action) && SOURCES[entry.source]) || ""}`;
 
 export const formatValue = (value) => {
   if (value === null || value === undefined || value === "") return "empty";

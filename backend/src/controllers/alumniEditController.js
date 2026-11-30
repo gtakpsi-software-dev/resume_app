@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { Alumni, AlumniChange, User } = require('../models');
 const { importKey } = require('../utils/alumniNormalize');
 const { cleanAlumInput, cleanFields, changedKeys, diff, toCsv, EDITABLE } = require('../utils/alumniEdit');
+const { refreshAlumEmbedding } = require('../utils/alumniEmbedding');
 
 const HISTORY_LIMIT = 100;
 
@@ -118,6 +119,7 @@ const createAlum = handle('Adding alum', async (req, res) => {
   const { values, problems } = cleanAlumInput(req.body);
   if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
   const alum = await saveNewAlum(values, await actor(req));
+  refreshAlumEmbedding(alum._id);
   res.status(201).json({ error: false, data: editable(alum) });
 });
 
@@ -130,10 +132,11 @@ const updateAlum = handle('Saving alum', async (req, res) => {
   if (alum.archivedAt) return res.status(409).json({ error: true, message: 'Restore this alum before editing.' });
   if (expected !== alum.updatedAt.getTime()) return res.status(409).json({ error: true, message: CONFLICT });
 
-  const { values, problems } = cleanFields(req.body, changedKeys(alum.toObject(), req.body));
+  const { values, problems } = cleanFields(req.body, changedKeys(alum.toObject(), req.body), alum);
   if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
 
   const { alum: saved, changes } = await saveAlumChanges(alum, values, await actor(req));
+  if (changes.length) refreshAlumEmbedding(saved._id);
   res.status(200).json({ error: false, data: editable(saved), ...(!changes.length && { unchanged: true }) });
 });
 

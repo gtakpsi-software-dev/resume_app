@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { Alumni, AlumniChange } = require('../models');
 const { actor, handle, httpError, inTransaction, saveAlumChanges } = require('./alumniEditController');
 const { cleanFields, changedKeys, INDUSTRIES } = require('../utils/alumniEdit');
+const { refreshAlumEmbedding } = require('../utils/alumniEmbedding');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -11,7 +12,8 @@ const MIN_CLAIM = 5;
 const MAX_CLAIM = 50;
 const MAX_HELD = 50;
 const ALL_LIMIT = 500;
-const VERIFY_FIELDS = ['company', 'position', 'industry', 'city', 'region', 'linkedin'];
+const VERIFY_FIELDS = ['company', 'position', 'industry', 'city', 'region', 'linkedin', 'status'];
+const VERIFY_STATUSES = ['active', 'retired'];
 const CONFLICT = 'Someone changed this alum since you opened them. Reload to see their changes.';
 
 const IN_QUEUE = { archivedAt: null, status: { $ne: 'deceased' } };
@@ -33,6 +35,7 @@ const present = (a) => ({
   city: a.city || null,
   region: a.region || null,
   linkedin: a.linkedin || null,
+  status: a.status || 'active',
   graduation: a.graduation || null,
   pledgeClass: a.pledgeClass || null,
   lastVerifiedAt: a.lastVerifiedAt || null,
@@ -123,6 +126,9 @@ const verifyAlum = handle('Checking alum', async (req, res) => {
 
   const input = req.body.changes && typeof req.body.changes === 'object' && !Array.isArray(req.body.changes) ? req.body.changes : {};
   const keys = changedKeys(alum.toObject(), input).filter((key) => VERIFY_FIELDS.includes(key));
+  if (keys.includes('status') && !VERIFY_STATUSES.includes(input.status)) {
+    return res.status(400).json({ error: true, message: 'Mark them active or retired here. Use the full editor for anything else.' });
+  }
   const { values, problems } = cleanFields(input, keys);
   if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
 
@@ -146,6 +152,7 @@ const verifyAlum = handle('Checking alum', async (req, res) => {
     return { alum: current, changed: 0 };
   });
 
+  if (result.changed) refreshAlumEmbedding(alum._id);
   res.status(200).json({ error: false, data: { ...present(result.alum), changed: result.changed } });
 });
 

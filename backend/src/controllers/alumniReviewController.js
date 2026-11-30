@@ -3,6 +3,7 @@ const { Alumni, AlumniUpdateLink, AlumniSubmission } = require('../models');
 const { cleanFields, PUBLIC_FIELDS } = require('../utils/alumniEdit');
 const { createToken, hashToken } = require('../utils/updateLinks');
 const { editable, actor, handle, httpError, inTransaction, saveNewAlum, saveAlumChanges } = require('./alumniEditController');
+const { refreshAlumEmbedding } = require('../utils/alumniEmbedding');
 
 const LINK_DAYS = [7, 14, 30, 90];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -171,7 +172,7 @@ const approveSubmission = handle('Approving update', async (req, res) => {
     } else {
       const alum = await Alumni.findOne({ _id: target, archivedAt: null }).session(session);
       if (!alum) throw httpError(404, 'That alum no longer exists or was archived.');
-      const { values, problems } = cleanFields(picked, fields);
+      const { values, problems } = cleanFields(picked, fields, alum);
       if (problems.length) throw httpError(400, problems.join(' '));
       await saveAlumChanges(alum, values, who, { source: 'form', session });
       alumId = alum._id;
@@ -185,6 +186,7 @@ const approveSubmission = handle('Approving update', async (req, res) => {
   });
 
   if (!result) return notReviewable(res, req.params.id);
+  refreshAlumEmbedding(result.alum);
   res.status(200).json({ error: false, data: result });
 });
 

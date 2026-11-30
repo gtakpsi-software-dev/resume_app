@@ -17,11 +17,11 @@ const findLink = (token) =>
     ? AlumniUpdateLink.findOne({ tokenHash: hashToken(token), revokedAt: null, expiresAt: { $gt: new Date() } })
     : null;
 
-const cleanBasedOn = (raw) => {
+const cleanBasedOn = (raw, alum) => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   return Object.fromEntries(
     PUBLIC_FIELDS.filter((key) => key in raw).flatMap((key) => {
-      const { values, problems } = cleanFields({ [key]: raw[key] }, [key]);
+      const { values, problems } = cleanFields({ [key]: raw[key] }, [key], alum);
       return problems.length ? [] : [[key, values[key]]];
     })
   );
@@ -53,10 +53,11 @@ const submitUpdate = async (req, res) => {
     const link = await findLink(req.body.token);
     if (!link) return res.status(404).json(INVALID);
     const personal = Boolean(link.alum);
-    if (personal && !(await personalAlum(link))) return res.status(404).json(INVALID);
+    const alum = personal ? await personalAlum(link) : null;
+    if (personal && !alum) return res.status(404).json(INVALID);
     if (req.body.hp_7c2) return res.status(201).json({ error: false });
 
-    const { values, problems } = cleanAlumInput(req.body);
+    const { values, problems } = cleanAlumInput(req.body, alum);
     if (!personal && !values.email && !problems.some((p) => p.startsWith('Email'))) {
       problems.push('Email is required so the chapter can match you to your record.');
     }
@@ -66,7 +67,7 @@ const submitUpdate = async (req, res) => {
     const submission = {
       data: Object.fromEntries(PUBLIC_FIELDS.map((key) => [key, values[key]])),
       message: message || undefined,
-      ...(personal && { round: link.round, basedOn: cleanBasedOn(req.body.basedOn) }),
+      ...(personal && { round: link.round, basedOn: cleanBasedOn(req.body.basedOn, alum) }),
     };
     const filter = pendingFilter(link, values.email);
     if (await replacePending(filter, submission)) return res.status(201).json({ error: false });
