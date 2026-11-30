@@ -162,7 +162,7 @@ function UpdatesPage() {
               Alumni send updates through private links. Nothing changes in the directory until you approve it.
             </p>
           </div>
-          <Button variant="inverse" size="sm" onClick={() => setCreating(true)}>New link</Button>
+          <Button variant="inverse" size="sm" onClick={() => setCreating(true)}>New shared link</Button>
         </div>
       </section>
 

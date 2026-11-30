@@ -96,7 +96,7 @@ export function NewLinkModal({ open, onClose, onCreated }) {
   };
 
   return (
-    <Modal open={open} onClose={close} title={url ? "Link ready" : "New update link"}>
+    <Modal open={open} onClose={close} title={url ? "Shared link ready" : "New shared link"}>
       {url ? (
         <CreatedLink url={url} onDone={close} />
       ) : (
@@ -196,7 +196,7 @@ export default function UpdateLinks({ onChanged }) {
   let shared;
   if (!links) shared = error ? <Notice tone="error">{error}</Notice> : <Spinner />;
   else if (!links.length) {
-    shared = <p className="rounded-[30px] border border-dashed border-line bg-paper px-6 py-8 text-center text-sm text-muted">No shared links yet. Use New link to make one.</p>;
+    shared = <p className="rounded-[30px] border border-dashed border-line bg-paper px-6 py-8 text-center text-sm text-muted">No shared links yet. Use New shared link to make one.</p>;
   } else {
     shared = (
       <>
@@ -216,11 +216,14 @@ export default function UpdateLinks({ onChanged }) {
       <section className="space-y-4">
         <div>
           <h2 className="font-display text-sm uppercase tracking-[0.2em] text-ink">Shared links</h2>
-          <p className="mt-1 text-sm text-muted">One link anyone can use, for a group chat or newsletter. Updates are matched by email.</p>
+          <p className="mt-1 text-sm text-muted">
+            One link anyone can use, for a group chat or newsletter. Alumni type their own info, and you match each response to an
+            alum when you review it.
+          </p>
         </div>
         {shared}
       </section>
-      <p className="text-xs text-muted">Closing a link or round stops its links working right away. Rejected responses are deleted after 90 days.</p>
+      <p className="text-xs text-muted">Closing a shared link or a batch of personal links stops them working right away. Rejected responses are deleted after 90 days.</p>
     </div>
   );
 }

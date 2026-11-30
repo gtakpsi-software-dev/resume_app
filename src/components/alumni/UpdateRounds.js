@@ -80,7 +80,7 @@ function NewRoundForm({ onCreated }) {
       const file = downloadCsv(label, data.data.links);
       onCreated({ round: data.data.round, count: data.data.links.length, file });
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't start the round.");
+      setError(err.response?.data?.message || "Couldn't make the links.");
       setBusy(false);
     }
   };
@@ -125,7 +125,7 @@ function RoundReady({ created, onDone }) {
       </Notice>
       <p className="text-sm text-ink-soft">
         Keep that file somewhere safe. The links are only in it: the site stores a scrambled copy it can check but can&apos;t show
-        again. If you lose the file, close this round and start a new one.
+        again. If you lose the file, close this batch and make new links.
       </p>
       <MailMergeHelp closes={closes} />
       <Button onClick={onDone} className="w-full">Done</Button>
@@ -142,7 +142,7 @@ export function NewRoundModal({ open, onClose, onCreated }) {
   };
 
   return (
-    <Modal open={open} onClose={close} title={created ? "Round started" : "New update round"}>
+    <Modal open={open} onClose={close} title={created ? "Personal links ready" : "New personal links"}>
       {created ? (
         <RoundReady created={created} onDone={close} />
       ) : (
@@ -191,7 +191,7 @@ function RoundRow({ round, busy, onClose }) {
           </span>
         ) : (
           <button type="button" onClick={() => setConfirming(true)} className="text-sm text-muted underline underline-offset-4 hover:text-danger">
-            Close round
+            Close links
           </button>
         ))}
     </li>
@@ -210,7 +210,7 @@ export default function UpdateRounds({ onChanged }) {
       setRounds(data.data);
       setError("");
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't load update rounds.");
+      setError(err.response?.data?.message || "Couldn't load personal links.");
     }
   }, []);
 
@@ -225,7 +225,7 @@ export default function UpdateRounds({ onChanged }) {
       await load();
       onChanged();
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't close the round.");
+      setError(err.response?.data?.message || "Couldn't close those links.");
     } finally {
       setBusy(null);
     }
@@ -235,10 +235,12 @@ export default function UpdateRounds({ onChanged }) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-sm uppercase tracking-[0.2em] text-ink">Update rounds</h2>
-          <p className="mt-1 text-sm text-muted">A personal, prefilled link for every alum, sent by mail merge from the chapter Gmail.</p>
+          <h2 className="font-display text-sm uppercase tracking-[0.2em] text-ink">Personal links</h2>
+          <p className="mt-1 text-sm text-muted">
+            One prefilled link per alum, sent by mail merge from the chapter Gmail. Responses are already matched to the right alum.
+          </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setStarting(true)}>Start a round</Button>
+        <Button variant="outline" size="sm" onClick={() => setStarting(true)}>Make personal links</Button>
       </div>
       <Notice tone="error">{error}</Notice>
       {rounds?.length > 0 && (
@@ -250,7 +252,7 @@ export default function UpdateRounds({ onChanged }) {
       )}
       {rounds?.length === 0 && (
         <p className="rounded-[30px] border border-dashed border-line bg-paper px-6 py-8 text-center text-sm text-muted">
-          No rounds yet. Start one to email every alum their own link.
+          No personal links yet. Make a batch to mail-merge every alum their own link.
         </p>
       )}
       <NewRoundModal
