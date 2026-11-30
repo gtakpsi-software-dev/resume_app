@@ -10,7 +10,7 @@ import Button from '@/components/ui/Button';
 const LOCKED = {
   brother: {
     title: 'Brothers only',
-    description: "Internship experiences open up once you're initiated.",
+    description: "This page opens up once you're initiated.",
   },
   admin: {
     title: 'Admins only',

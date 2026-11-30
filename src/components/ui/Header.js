@@ -11,7 +11,6 @@ const LINKS = [
   { href: "/brothers", label: "Brothers" },
   { href: "/alumni", label: "Alumni" },
   { href: "/pledges", label: "Pledges" },
-  // { href: "/dashboard", label: "Experiences" },
 ];
 
 const navText = "font-display text-sm uppercase tracking-[0.18em] transition-colors";

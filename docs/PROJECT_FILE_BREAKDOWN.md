@@ -30,7 +30,7 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `brothers/page.js`, `pledges/page.js` | Resume book, split by the owner's role (`components/resume/ResumeDirectory.js`) |
 | `profile/page.js` | Member profile: upload, replace or remove your own resume and edit its details |
 | `admin/people/page.js` | Admin roster: roles, access, roster import, and each person's resume |
-| `alumni/updates/page.js` | Alumni editors: update links and the review queue |
+| `alumni/updates/page.js` | Alumni editors: shared and personal update links and the review queue |
 | `alumni-update/page.js` | Public alumni update form, reached only through a link code |
 | `auth/login/page.js` | Sign in for everyone (email/password → backend JWT) |
 | `auth/register/page.js` | Sign-up for roster emails: email, then emailed code + password |
@@ -48,10 +48,10 @@ Overview of all source files in the resume app (excluding `node_modules` and `.n
 | `profile/ProfileForm.js`, `profile/ResumeDropzone.js` | Profile details form and single-PDF upload |
 | `ui/Header.js` | Nav: logo, links by role, sign in/out |
 | `ui/AdminWrapper.js` | `ProtectedRoute` with `role="admin"` |
-| `people/*` | People page list, roster import, and add-person form |
+| `people/*` | People page list, roster import, add-person form, PC / graduation / class year pickers, crossover and graduate windows |
 | `alumni/AlumniFields.js` | Alumni form fields shared by the editor and the public update form |
 | `alumni/AlumniEditor.js`, `alumni/AlumniHistory.js` | Alumni edit form and change log for editors |
-| `alumni/UpdateLinks.js`, `alumni/SubmissionCard.js` | Update link manager and review card on Alumni → Updates |
+| `alumni/UpdateLinks.js`, `alumni/UpdateRounds.js`, `alumni/SubmissionCard.js` | Shared links, personal links, and the review card on Alumni → Updates |
 
 ### Lib (`src/lib/`)
 

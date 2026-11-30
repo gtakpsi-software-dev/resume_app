@@ -19,11 +19,6 @@ const sections = [
     href: "/pledges",
     body: "Every pledge's resume in one place, so you can prep for coffee chats and get to know the class.",
   },
-  // {
-  //   title: "Experiences",
-  //   href: "/dashboard",
-  //   body: "Read and share interview, internship, and research write-ups from brothers who have already been through the process.",
-  // },
 ];
 
 export default function Home() {
