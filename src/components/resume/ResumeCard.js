@@ -12,6 +12,7 @@ import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 import Avatar from "@/components/ui/Avatar";
 import Tag from "@/components/ui/Tag";
+import CardName from "@/components/ui/CardName";
 import { StarButton, StarCorner } from "@/components/ui/StarToggle";
 import ResumeOwner from "./ResumeOwner";
 
@@ -23,7 +24,9 @@ const MET_SURFACE =
 const known = (value) => value && value !== "Unspecified";
 const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
 
-const PC_BADGE = "inline-flex h-6 items-center rounded-full border border-gold bg-paper px-2.5 pt-px text-xs font-semibold leading-none text-gold-deep";
+const CHIP = "inline-flex h-6 items-center rounded-full border px-2.5 pt-px text-xs leading-none";
+const CHIP_PC = "border-gold bg-paper font-semibold text-gold-deep";
+const CHIP_PLAIN = "border-line bg-mist text-ink-soft";
 
 export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false, star = null }) {
   const { isAdmin } = useAuth();
@@ -33,11 +36,13 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
   const [deleteError, setDeleteError] = useState("");
 
   const { id, name, major, graduationYear, pledgeClass, standing, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
-  const details = [known(major) && major, known(graduationYear) && `Class of ${graduationYear}`].filter(Boolean);
+  const chips = [
+    pledgeClass && { key: "pc", label: pledgeClass, title: "Pledge class", tone: CHIP_PC },
+    known(graduationYear) && { key: "class", label: `Class of ${graduationYear}`, title: "Graduation", tone: CHIP_PLAIN },
+    standing && { key: "standing", label: standing, title: "Standing", tone: CHIP_PLAIN },
+  ].filter(Boolean);
   const shownCompanies = companies.slice(0, 2);
   const linkedinUrl = safeUrl(linkedin);
-  const footerAction = Boolean(logOneOnOne);
-  const footerRow = logOneOnOne ? "min-h-[3.375rem] items-center" : "items-end";
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -77,24 +82,14 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
-              {details.length > 0 && <p className="mt-0.5 text-sm text-muted">{details.join(" · ")}</p>}
+              <CardName name={name} />
+              {known(major) && <p className="mt-1 text-sm text-muted">{major}</p>}
             </div>
-            {star && <span className="-mr-2 w-5 shrink-0" aria-hidden="true" />}
-            {(pledgeClass || standing) && (
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                {pledgeClass && (
-                  <span className={PC_BADGE} title="Pledge class">
-                    {pledgeClass}
-                  </span>
-                )}
-                {standing && <span className="text-xs text-muted">{standing}</span>}
-              </div>
-            )}
+            {star && <span className="w-5 shrink-0" aria-hidden="true" />}
           </div>
 
           {shownCompanies.length > 0 && (
-            <p className="mt-5 flex items-center gap-2 text-sm text-ink-soft">
+            <p className="mt-4 flex items-center gap-2 text-sm text-ink-soft">
               <BriefcaseIcon className="h-4 w-4 shrink-0 text-muted" />
               <span className="truncate">
                 {shownCompanies.join(" · ")}
@@ -103,36 +98,29 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             </p>
           )}
 
-          {footerAction && reasons.length > 0 && <p className="mt-4 truncate text-xs text-muted">{reasons.join(" · ")}</p>}
-          <div className={`mt-auto flex w-full justify-between gap-3 pt-5 ${footerRow}`}>
-            <p className="truncate text-xs text-muted">{footerAction ? "" : reasons.join(" · ")}</p>
-            <span className="flex shrink-0 items-center gap-1 font-display text-xs uppercase tracking-[0.15em] text-navy opacity-60 transition group-hover:text-gold-deep group-hover:opacity-100">
-              View
-              <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </span>
+          {reasons.length > 0 && <p className="mt-3 truncate text-xs text-muted">{reasons.join(" · ")}</p>}
+          <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
+            {chips.length > 0 ? (
+              <span className="flex min-w-0 flex-wrap gap-1.5">
+                {chips.map((chip) => (
+                  <span key={chip.key} className={`${CHIP} ${chip.tone}`} title={chip.title}>
+                    {chip.label}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span />
+            )}
+            <ArrowRightIcon className="mb-1 h-4 w-4 shrink-0 text-navy opacity-50 transition group-hover:translate-x-0.5 group-hover:text-gold-deep group-hover:opacity-100" aria-hidden="true" />
           </div>
+          {logOneOnOne && <div className="min-h-[3.375rem]" aria-hidden="true" />}
         </button>
         {logOneOnOne && (
           <Button href={logOneOnOne} size="sm" variant="outline" className="absolute bottom-6 left-6">
             Log 1:1
           </Button>
         )}
-        {star && (
-          <div className="pointer-events-none absolute right-[25px] top-[25px] flex items-start">
-            <StarCorner star={star} name={name} inline className="-my-2.5 -mr-1" />
-            {pledgeClass ? (
-              <span className={`invisible ${PC_BADGE}`} aria-hidden="true">
-                {pledgeClass}
-              </span>
-            ) : (
-              standing && (
-                <span className="invisible text-xs" aria-hidden="true">
-                  {standing}
-                </span>
-              )
-            )}
-          </div>
-        )}
+        {star && <StarCorner star={star} name={name} className="right-[13px] top-[13px]" />}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name} size="document">
@@ -146,7 +134,9 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
                     {[pledgeClass && `PC ${pledgeClass}`, standing].filter(Boolean).join(" · ")}
                   </p>
                 )}
-                {details.length > 0 && <p>{details.join(" · ")}</p>}
+                {(known(major) || known(graduationYear)) && (
+                  <p>{[known(major) && major, known(graduationYear) && `Class of ${graduationYear}`].filter(Boolean).join(" · ")}</p>
+                )}
                 {star && (
                   <div className="-ml-3 mt-1">
                     <StarButton star={star} name={name} />

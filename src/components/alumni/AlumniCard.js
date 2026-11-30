@@ -7,6 +7,7 @@ import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Tag from "@/components/ui/Tag";
 import { StarButton, StarCorner } from "@/components/ui/StarToggle";
+import CardName from "@/components/ui/CardName";
 
 const initials = (name = "") =>
   name
@@ -38,8 +39,8 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
               {initials(name)}
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="truncate font-display text-base uppercase tracking-[0.08em] text-ink">{name}</h3>
-              {meta.length > 0 && <p className="mt-0.5 text-sm text-muted">{meta.join(" · ")}</p>}
+              <CardName name={name} />
+              {meta.length > 0 && <p className="mt-1 text-sm text-muted">{meta.join(" · ")}</p>}
             </div>
             {star && <span className="w-5 shrink-0" aria-hidden="true" />}
           </div>
@@ -59,7 +60,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
             </span>
           </div>
         </button>
-        {star && <StarCorner star={star} name={name} className="right-[13px] top-[15px]" />}
+        {star && <StarCorner star={star} name={name} className="right-[13px] top-[13px]" />}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={name}>
