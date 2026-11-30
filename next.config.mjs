@@ -45,6 +45,13 @@ const nextConfig = {
         ],
       },
       {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
         source: "/alumni-update",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
