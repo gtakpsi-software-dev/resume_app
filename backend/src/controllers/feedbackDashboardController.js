@@ -4,13 +4,11 @@ const {
   FeedbackTerm,
   FeedbackWeek,
   FeedbackAdjustment,
-  FeedbackAggregate,
   FeedbackSummary,
   OneOnOne,
 } = require('../models');
-const { handle, inTransaction } = require('./alumniEditController');
-const { progressFor, groupBy, counts } = require('../utils/feedbackProgress');
-const { SECTIONS } = require('../utils/feedbackRubric');
+const { handle } = require('./alumniEditController');
+const { progressFor, groupBy } = require('../utils/feedbackProgress');
 const { parseDate, startOfDay } = require('../utils/feedbackTime');
 const {
   PROGRESS_FIELDS,
@@ -68,17 +66,15 @@ const brotherCounts = async (docs) => {
 const dashboard = handle('Loading dashboard', async (req, res) => {
   const term = await termFor(req.query.term);
   const now = new Date();
-  const [weeks, pledges, docs, adjustments, aggregates, summaries] = await Promise.all([
+  const [weeks, pledges, docs, adjustments, summaries] = await Promise.all([
     termWeeks(term._id),
     User.find({ role: 'pledge', isActive: true }).select('firstName lastName photo pledgeClass').sort({ firstName: 1, lastName: 1 }).lean(),
     OneOnOne.find({ term: term._id }).select(PROGRESS_FIELDS).lean(),
     FeedbackAdjustment.find({ term: term._id }).lean(),
-    FeedbackAggregate.find({ term: term._id }).lean(),
     FeedbackSummary.find({ term: term._id }).lean(),
   ]);
   const docsBy = groupBy(docs, 'pledge');
   const adjustmentsBy = groupBy(adjustments, 'pledge');
-  const aggregatesBy = groupBy(aggregates, 'pledge');
   const latest = latestSummaries(summaries, weeks);
 
   const rows = pledges.map((pledge) => {
@@ -88,13 +84,12 @@ const dashboard = handle('Loading dashboard', async (req, res) => {
       weeks,
       docs: docsBy.get(id) || [],
       adjustments: adjustmentsBy.get(id) || [],
-      aggregates: aggregatesBy.get(id) || [],
       now,
     });
     return {
       ...presentPledge(pledge),
       weeks: Object.fromEntries(progress.weeks.map(({ id: weekId, ...row }) => [weekId, row])),
-      averages: { semester: progress.averages.semester },
+      latest: progress.latest,
       rates: progress.rates,
       summaryLatest: latest.has(id) ? presentSummary(latest.get(id)) : null,
     };
@@ -118,7 +113,7 @@ const pledgeDetail = handle('Loading pledge', async (req, res) => {
   const pledge = await User.findById(req.params.id).select('firstName lastName photo pledgeClass role').lean();
   if (!pledge) throw httpError(404, 'Pledge not found.');
   const term = await termFor(req.query.term);
-  const view = await pledgeView(term, pledge._id);
+  const view = await pledgeView(term, pledge._id, { withRates: true });
   res.status(200).json({ error: false, data: { pledge: presentPledge(pledge), ...view } });
 });
 
@@ -266,50 +261,6 @@ const listSummaries = handle('Loading summaries', async (req, res) => {
   });
 });
 
-const ratingIncrements = (docs) => {
-  const inc = { rated: docs.length };
-  SECTIONS.forEach((s) => s.metrics.forEach((m) => {
-    inc[`sums.${s.key}.${m.key}`] = docs.reduce((sum, d) => sum + (Number(d.ratings?.[s.key]?.[m.key]) || 0), 0);
-  }));
-  return inc;
-};
-
-const purgeTerm = handle('Clearing notes', async (req, res) => {
-  const term = await termFor(req.params.id);
-  const weeks = await termWeeks(term._id);
-  if (weeks.some((w) => new Date(w.deadline) >= new Date())) {
-    throw httpError(409, "This semester still has open weeks. Clear notes once it's over.");
-  }
-  const docs = await OneOnOne.find({ term: term._id, purgedAt: null }).select(PROGRESS_FIELDS).lean();
-  const rated = docs.filter((d) => d.type === 'networking' && counts(d) && d.ratings);
-  const groups = new Map();
-  rated.forEach((d) => {
-    const id = `${d.week}:${d.pledge}`;
-    if (!groups.has(id)) groups.set(id, []);
-    groups.get(id).push(d);
-  });
-  await inTransaction(async (session) => {
-    if (groups.size) {
-      await FeedbackAggregate.bulkWrite(
-        [...groups.values()].map((group) => ({
-          updateOne: {
-            filter: { week: group[0].week, pledge: group[0].pledge },
-            update: { $inc: ratingIncrements(group), $setOnInsert: { term: term._id } },
-            upsert: true,
-          },
-        })),
-        { session }
-      );
-    }
-    await OneOnOne.updateMany(
-      { _id: { $in: docs.map((d) => d._id) } },
-      { $set: { purgedAt: new Date() }, $unset: { ratings: 1, notes: 1, additional: 1 } },
-      { session }
-    );
-  });
-  res.status(200).json({ error: false, data: { purged: docs.length, aggregated: groups.size } });
-});
-
 module.exports = {
   dashboard,
   pledgeDetail,
@@ -320,5 +271,4 @@ module.exports = {
   deleteAlumni,
   runSummariesNow,
   listSummaries,
-  purgeTerm,
 };

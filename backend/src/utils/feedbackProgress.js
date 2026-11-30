@@ -10,6 +10,7 @@ const key = (id) => String(id);
 const counts = (doc) => doc.mode !== 'virtual' || doc.virtualStatus === 'approved';
 const isPending = (doc) => doc.mode === 'virtual' && doc.virtualStatus === 'pending';
 const isRejected = (doc) => doc.virtualStatus === 'rejected';
+const isClosed = (week, now) => new Date(week.deadline) < now;
 
 const emptySums = () => ({
   rated: 0,
@@ -20,13 +21,6 @@ const addRatings = (acc, ratings) => {
   acc.rated += 1;
   SECTIONS.forEach((s) => s.metrics.forEach((m) => {
     acc.sums[s.key][m.key] += Number(ratings?.[s.key]?.[m.key]) || 0;
-  }));
-};
-
-const addAggregate = (acc, aggregate) => {
-  acc.rated += aggregate.rated || 0;
-  SECTIONS.forEach((s) => s.metrics.forEach((m) => {
-    acc.sums[s.key][m.key] += Number(aggregate.sums?.[s.key]?.[m.key]) || 0;
   }));
 };
 
@@ -63,13 +57,15 @@ const statusOf = ({ excused, met, deadline, isCurrent, now }) => {
   return isCurrent ? 'open' : 'upcoming';
 };
 
+const requiredFor = (week, adjustment) => quotaOf(adjustment?.quota ?? week.quota);
+
 const weekRows = ({ term, weeks, docs, adjustments, now }) => {
   const currentIndex = weeks.findIndex((w) => new Date(w.deadline) >= now);
   let carry = zeroes();
   return weeks.map((week, index) => {
     const mine = docs.filter((d) => key(d.week) === key(week._id) && !isRejected(d));
     const adjustment = adjustments.find((a) => key(a.week) === key(week._id));
-    const required = quotaOf(adjustment?.quota ?? week.quota ?? term.defaultQuota);
+    const required = requiredFor(week, adjustment);
     const raw = zeroes();
     const pending = zeroes();
     mine.forEach((d) => {
@@ -91,35 +87,42 @@ const weekRows = ({ term, weeks, docs, adjustments, now }) => {
       pending,
       adjusted: Boolean(adjustment),
       adjustmentNote: adjustment?.note || null,
+      needsQuota: !week.quota && !adjustment,
+      closed: isClosed(week, now),
       status: statusOf({ excused, met, deadline: new Date(week.deadline), isCurrent: index === currentIndex, now }),
     };
   });
 };
 
-const averagesFor = ({ weeks, docs, aggregates }) => {
-  const semester = emptySums();
-  const byWeek = new Map(weeks.map((w) => [key(w._id), emptySums()]));
+const weekScores = ({ weeks, docs, now }) => {
+  const byWeek = new Map(weeks.filter((w) => isClosed(w, now)).map((w) => [key(w._id), emptySums()]));
   docs
-    .filter((d) => d.type === 'networking' && counts(d) && !d.purgedAt && d.ratings)
-    .forEach((d) => {
-      addRatings(semester, d.ratings);
-      if (byWeek.has(key(d.week))) addRatings(byWeek.get(key(d.week)), d.ratings);
-    });
-  aggregates.forEach((a) => {
-    addAggregate(semester, a);
-    if (byWeek.has(key(a.week))) addAggregate(byWeek.get(key(a.week)), a);
-  });
-  return {
-    semester: finishAverages(semester),
-    weeks: Object.fromEntries([...byWeek].map(([id, acc]) => [id, finishAverages(acc)])),
-  };
+    .filter((d) => d.type === 'networking' && counts(d) && d.ratings && byWeek.has(key(d.week)))
+    .forEach((d) => addRatings(byWeek.get(key(d.week)), d.ratings));
+  return new Map([...byWeek].map(([id, acc]) => [id, finishAverages(acc)]));
 };
 
-const progressFor = ({ term, weeks, docs, adjustments, aggregates, now = new Date() }) => ({
-  weeks: weekRows({ term, weeks, docs, adjustments, now }),
-  averages: averagesFor({ weeks, docs, aggregates }),
-  rates: finishRates(docs.filter((d) => d.brother && !isRejected(d))),
-});
+const trendFrom = (weeks, scores) =>
+  weeks
+    .filter((w) => scores.has(key(w._id)))
+    .map((w) => {
+      const s = scores.get(key(w._id));
+      return { weekId: key(w._id), label: w.label, ...Object.fromEntries(SECTIONS.map((sec) => [sec.key, s[sec.key].avg])) };
+    });
+
+const lastScored = (trend) => [...trend].reverse().find((t) => SECTIONS.some((s) => t[s.key] !== null)) || null;
+
+const progressFor = ({ term, weeks, docs, adjustments, now = new Date() }) => {
+  const scores = weekScores({ weeks, docs, now });
+  const trend = trendFrom(weeks, scores);
+  return {
+    weeks: weekRows({ term, weeks, docs, adjustments, now }),
+    scores,
+    trend,
+    latest: lastScored(trend),
+    rates: finishRates(docs.filter((d) => d.brother && !isRejected(d))),
+  };
+};
 
 const groupBy = (items, field) => {
   const map = new Map();
@@ -131,4 +134,4 @@ const groupBy = (items, field) => {
   return map;
 };
 
-module.exports = { MIN_SAMPLE, progressFor, groupBy, quotaOf, emptySums, addRatings, counts, isPending };
+module.exports = { MIN_SAMPLE, progressFor, groupBy, quotaOf, emptySums, addRatings, counts, isPending, isRejected, isClosed };

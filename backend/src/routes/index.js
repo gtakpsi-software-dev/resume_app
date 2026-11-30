@@ -8,6 +8,7 @@ const publicRoutes = require('./publicRoutes');
 const profileRoutes = require('./profileRoutes');
 const photoRoutes = require('./photoRoutes');
 const feedbackRoutes = require('./feedbackRoutes');
+const dashboardRoutes = require('./dashboardRoutes');
 
 const router = express.Router();
 
@@ -20,5 +21,6 @@ router.use('/public', publicRoutes);
 router.use('/profile', profileRoutes);
 router.use('/photos', photoRoutes);
 router.use('/feedback', feedbackRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 module.exports = router; 

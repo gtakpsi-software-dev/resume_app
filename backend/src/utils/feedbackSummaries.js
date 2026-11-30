@@ -16,7 +16,7 @@ const noteBlock = (doc) => {
 };
 
 const runSummaries = async (term, week) => {
-  const docs = await OneOnOne.find({ week: week._id, brother: { $ne: null }, purgedAt: null, virtualStatus: { $ne: 'rejected' } })
+  const docs = await OneOnOne.find({ week: week._id, brother: { $ne: null }, virtualStatus: { $ne: 'rejected' } })
     .select('pledge type notes additional')
     .lean();
   const activePledges = await User.find({ role: 'pledge', isActive: true }).select('_id').lean();

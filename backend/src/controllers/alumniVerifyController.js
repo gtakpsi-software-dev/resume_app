@@ -156,4 +156,4 @@ const verifyAlum = handle('Checking alum', async (req, res) => {
   res.status(200).json({ error: false, data: { ...present(result.alum), changed: result.changed } });
 });
 
-module.exports = { getQueue, claimAlumni, releaseAlumni, verifyAlum };
+module.exports = { getQueue, claimAlumni, releaseAlumni, verifyAlum, stats };

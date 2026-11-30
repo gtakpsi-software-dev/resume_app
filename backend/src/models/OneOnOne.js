@@ -35,7 +35,6 @@ const oneOnOneSchema = new mongoose.Schema(
     logNote: { type: String, trim: true },
     happenedAt: Date,
     loggedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    purgedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

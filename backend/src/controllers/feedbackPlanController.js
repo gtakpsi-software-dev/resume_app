@@ -3,10 +3,9 @@ const { User, FeedbackTerm, FeedbackWeek, FeedbackAdjustment, OneOnOne } = requi
 const { handle, inTransaction } = require('./alumniEditController');
 const { TYPES } = require('../utils/feedbackRubric');
 const { httpError, requireActiveTerm, termWeeks, presentTerm, presentWeek } = require('../utils/feedbackData');
-const { isTimezone, parseDate, parseTime, shiftDays, storedDate, deadlineFor } = require('../utils/feedbackTime');
+const { isTimezone, parseDate, parseTime, storedDate, deadlineFor } = require('../utils/feedbackTime');
 
 const QUOTA_MAX = 20;
-const MAX_WEEKS = 30;
 const LABEL_MAX = 60;
 const NOTE_MAX = 300;
 const DUPLICATE_KEY = 11000;
@@ -34,7 +33,6 @@ const cleanSettings = (body) => {
     if (typeof body.carryOver !== 'boolean') throw httpError(400, 'Carry-over must be on or off.');
     set.carryOver = body.carryOver;
   }
-  if (body.defaultQuota !== undefined) set.defaultQuota = cleanQuota(body.defaultQuota, 'Default quota');
   if (body.deadlineWeekday !== undefined) {
     if (!Number.isInteger(body.deadlineWeekday) || body.deadlineWeekday < 0 || body.deadlineWeekday > 6) {
       throw httpError(400, 'Pick a deadline day.');
@@ -122,20 +120,6 @@ const cleanDeadline = (value) => {
   return deadline;
 };
 
-const bulkWeeks = (term, body) => {
-  const start = parseDate(body.startChapterDate);
-  if (!start) throw httpError(400, 'First chapter date must look like 2026-10-08.');
-  const count = body.count;
-  if (!Number.isInteger(count) || count < 1 || count > MAX_WEEKS) throw httpError(400, `Make between 1 and ${MAX_WEEKS} weeks.`);
-  const first = body.labelStart ?? 1;
-  if (!Number.isInteger(first) || first < 0 || first > 99) throw httpError(400, 'Starting chapter number must be 0 to 99.');
-  const prefix = body.labelPrefix === undefined ? 'Chapter' : cleanLabel(body.labelPrefix);
-  return Array.from({ length: count }, (_, i) => {
-    const chapter = shiftDays(start, 7 * i);
-    return { term: term._id, label: `${prefix} ${first + i}`, chapterDate: storedDate(chapter), deadline: deadlineFor(chapter, term) };
-  });
-};
-
 const singleWeek = (term, body) => {
   const chapter = parseDate(body.chapterDate);
   if (!chapter) throw httpError(400, 'Chapter date must look like 2026-10-08.');
@@ -144,25 +128,21 @@ const singleWeek = (term, body) => {
     label: cleanLabel(body.label),
     chapterDate: storedDate(chapter),
     deadline: body.deadline === undefined ? deadlineFor(chapter, term) : cleanDeadline(body.deadline),
-    quota: body.quota == null ? null : cleanQuota(body.quota, 'Week quota'),
+    quota: cleanQuota(body.quota, "This week's requirement"),
     note: cleanNote(body.note),
   };
 };
 
 const createWeeks = handle('Adding weeks', async (req, res) => {
   const term = await termFor(req.body.termId);
-  const planned = req.body.startChapterDate !== undefined ? bulkWeeks(term, req.body) : [singleWeek(term, req.body)];
-  const taken = new Set((await termWeeks(term._id)).map((w) => new Date(w.deadline).getTime()));
-  const fresh = planned.filter((w) => !taken.has(w.deadline.getTime()));
-  if (!fresh.length) throw httpError(409, 'Those weeks are already in the plan.');
-  const created = await FeedbackWeek.insertMany(fresh, { ordered: false }).catch((error) => {
-    if (error.code !== DUPLICATE_KEY && !error.writeErrors?.every((e) => e.code === DUPLICATE_KEY)) throw error;
-    return error.insertedDocs || [];
-  });
-  res.status(201).json({
-    error: false,
-    data: { created: created.map((w) => presentWeek(w.toObject ? w.toObject() : w)), skipped: planned.length - created.length },
-  });
+  const week = singleWeek(term, req.body);
+  try {
+    const created = await FeedbackWeek.create(week);
+    res.status(201).json({ error: false, data: presentWeek(created.toObject()) });
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) throw httpError(409, 'Another week already has that deadline.');
+    throw error;
+  }
 });
 
 const loadWeek = async (id) => {
@@ -185,7 +165,7 @@ const updateWeek = handle('Saving week', async (req, res) => {
     if (req.body.deadline === undefined) set.deadline = deadlineFor(chapter, term);
   }
   if (req.body.deadline !== undefined) set.deadline = cleanDeadline(req.body.deadline);
-  if (req.body.quota !== undefined) set.quota = req.body.quota === null ? null : cleanQuota(req.body.quota, 'Week quota');
+  if (req.body.quota !== undefined) set.quota = cleanQuota(req.body.quota, "This week's requirement");
   if (!Object.keys(set).length) throw httpError(400, 'Nothing to change.');
   try {
     const saved = await FeedbackWeek.findByIdAndUpdate(week._id, { $set: set }, { new: true }).lean();

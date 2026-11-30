@@ -15,7 +15,6 @@ const feedbackTermSchema = new mongoose.Schema(
     year: { type: Number, required: true },
     active: { type: Boolean, default: false },
     carryOver: { type: Boolean, default: false },
-    defaultQuota: { type: quotaSchema, default: () => ({}) },
     deadlineWeekday: { type: Number, min: 0, max: 6, default: 4 },
     deadlineTime: { type: String, default: '12:00' },
     timezone: { type: String, default: 'America/New_York' },

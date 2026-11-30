@@ -1,10 +1,10 @@
-const { FeedbackTerm, FeedbackWeek, FeedbackAdjustment, FeedbackAggregate, FeedbackSummary, OneOnOne } = require('../models');
-const { progressFor } = require('./feedbackProgress');
+const { User, FeedbackTerm, FeedbackWeek, FeedbackAdjustment, FeedbackSummary, OneOnOne } = require('../models');
+const { progressFor, isRejected } = require('./feedbackProgress');
 const { dateOnly, dateString } = require('./feedbackTime');
 const { photoUrl } = require('./photoUrl');
 const { pledgeClassLabel } = require('./pledgeClass');
 
-const PROGRESS_FIELDS = 'week pledge brother type mode virtualStatus onTime longEnough ratings purgedAt';
+const PROGRESS_FIELDS = 'week pledge brother type mode virtualStatus onTime longEnough ratings';
 const NO_PLAN = "Pledge eds haven't set up this semester's 1:1 plan yet.";
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
@@ -30,11 +30,6 @@ const presentTerm = (term) =>
     label: `${term.term} ${term.year}`,
     active: Boolean(term.active),
     carryOver: Boolean(term.carryOver),
-    defaultQuota: {
-      networking: term.defaultQuota?.networking || 0,
-      brotherhood: term.defaultQuota?.brotherhood || 0,
-      alumni: term.defaultQuota?.alumni || 0,
-    },
     deadlineWeekday: term.deadlineWeekday,
     deadlineTime: term.deadlineTime,
     timezone: term.timezone,
@@ -68,34 +63,63 @@ const presentPledge = (user) => ({
 });
 
 const pledgeInputs = async (termId, pledgeId) => {
-  const [docs, adjustments, aggregates] = await Promise.all([
+  const [docs, adjustments] = await Promise.all([
     OneOnOne.find({ term: termId, pledge: pledgeId }).select(PROGRESS_FIELDS).lean(),
     FeedbackAdjustment.find({ term: termId, pledge: pledgeId }).lean(),
-    FeedbackAggregate.find({ term: termId, pledge: pledgeId }).lean(),
   ]);
-  return { docs, adjustments, aggregates };
+  return { docs, adjustments };
 };
 
-const pledgeView = async (term, pledgeId, now = new Date()) => {
+const metByWeek = async (docs) => {
+  const logged = docs.filter((d) => d.brother && !isRejected(d));
+  const brothers = await User.find({ _id: { $in: [...new Set(logged.map((d) => String(d.brother)))] } })
+    .select('firstName lastName photo isActive')
+    .lean();
+  const byId = new Map(brothers.map((b) => [String(b._id), b]));
+  const weeks = new Map();
+  logged.forEach((d) => {
+    const brother = byId.get(String(d.brother));
+    if (!brother) return;
+    const week = String(d.week);
+    if (!weeks.has(week)) weeks.set(week, new Map());
+    const people = weeks.get(week);
+    const entry = people.get(String(brother._id)) || {
+      id: brother._id,
+      name: fullName(brother),
+      photoUrl: brother.isActive ? photoUrl(brother) : null,
+      types: [],
+    };
+    if (!entry.types.includes(d.type)) entry.types.push(d.type);
+    people.set(String(brother._id), entry);
+  });
+  return new Map([...weeks].map(([week, people]) => [week, [...people.values()].sort((a, b) => a.name.localeCompare(b.name))]));
+};
+
+const pledgeView = async (term, pledgeId, { now = new Date(), withRates = false } = {}) => {
   const weeks = await termWeeks(term._id);
   const [inputs, summaries] = await Promise.all([
     pledgeInputs(term._id, pledgeId),
     FeedbackSummary.find({ term: term._id, pledge: pledgeId }).lean(),
   ]);
   const progress = progressFor({ term, weeks, ...inputs, now });
-  const order = new Map(weeks.map((w, i) => [String(w._id), i]));
+  const met = await metByWeek(inputs.docs);
+  const summaryBy = new Map(summaries.map((s) => [String(s.week), s]));
   return {
     term: presentTerm(term),
     currentWeekId: weekFor(weeks, now)?._id || null,
     weeks: weeks.map((week, i) => {
       const { id, ...row } = progress.weeks[i];
-      return { ...presentWeek(week), ...row };
+      const summary = row.closed && summaryBy.get(id);
+      return {
+        ...presentWeek(week),
+        ...row,
+        scores: row.closed ? progress.scores.get(id) || null : null,
+        summary: summary ? presentSummary(summary) : null,
+        brothersMet: met.get(id) || [],
+      };
     }),
-    averages: progress.averages,
-    rates: progress.rates,
-    summaries: summaries
-      .sort((a, b) => (order.get(String(a.week)) ?? 0) - (order.get(String(b.week)) ?? 0))
-      .map(presentSummary),
+    trend: progress.trend,
+    ...(withRates && { rates: progress.rates }),
   };
 };
 

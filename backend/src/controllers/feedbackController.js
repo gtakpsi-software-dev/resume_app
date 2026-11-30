@@ -95,8 +95,7 @@ const presentEntry = (doc, week, now = new Date()) => ({
   resumeReviewed: doc.resumeReviewed ?? null,
   coldCall: doc.coldCall ?? null,
   emailAppropriate: doc.emailAppropriate || null,
-  purged: Boolean(doc.purgedAt),
-  editable: !doc.purgedAt && Boolean(week) && new Date(week.deadline) > now,
+  editable: Boolean(week) && new Date(week.deadline) > now,
   createdAt: doc.createdAt,
   updatedAt: doc.updatedAt,
 });
@@ -168,7 +167,7 @@ const loadOwn = async (req) => {
   const doc = await OneOnOne.findOne({ _id: req.params.id, brother: req.user.id });
   if (!doc) throw httpError(404, '1:1 not found.');
   const week = await FeedbackWeek.findById(doc.week).lean();
-  if (doc.purgedAt || !week || new Date(week.deadline) <= new Date()) throw httpError(409, LOCKED);
+  if (!week || new Date(week.deadline) <= new Date()) throw httpError(409, LOCKED);
   return { doc, week };
 };
 
@@ -183,7 +182,7 @@ const updateEntry = handle('Saving 1:1', async (req, res) => {
   const { additional, ...values } = cleanEntry(req.body, doc.type);
   const virtualStatus = values.mode === 'virtual' ? (doc.mode === 'virtual' ? doc.virtualStatus : 'pending') : null;
   const saved = await OneOnOne.findOneAndUpdate(
-    { _id: doc._id, brother: req.user.id, updatedAt: doc.updatedAt, purgedAt: null },
+    { _id: doc._id, brother: req.user.id, updatedAt: doc.updatedAt },
     {
       $set: { ...values, virtualStatus, ...(additional && { additional }) },
       ...(!additional && { $unset: { additional: 1 } }),
@@ -209,6 +208,16 @@ const myProgress = handle('Loading your progress', async (req, res) => {
   res.status(200).json({ error: false, data: await pledgeView(term, req.user.id) });
 });
 
+const metList = handle('Loading 1:1s', async (req, res) => {
+  const term = await activeTerm();
+  if (!term) return res.status(200).json({ error: false, data: { ids: [] } });
+  const asPledge = req.user.role === 'pledge';
+  const filter = { term: term._id, brother: asPledge ? { $ne: null } : req.user.id, virtualStatus: { $ne: 'rejected' } };
+  if (asPledge) filter.pledge = req.user.id;
+  const ids = await OneOnOne.distinct(asPledge ? 'brother' : 'pledge', filter);
+  res.status(200).json({ error: false, data: { ids: ids.map(String) } });
+});
+
 const rubric = (req, res) => res.status(200).json({ error: false, data: { sections: SECTIONS, labels: SCORE_LABELS } });
 
-module.exports = { listPledges, currentWeek, createEntry, listMine, updateEntry, deleteEntry, myProgress, rubric, presentEntry };
+module.exports = { listPledges, currentWeek, createEntry, listMine, updateEntry, deleteEntry, myProgress, metList, rubric, presentEntry };

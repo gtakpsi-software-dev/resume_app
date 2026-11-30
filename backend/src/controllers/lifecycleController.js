@@ -13,6 +13,7 @@ const { createRoundFor, presentRound } = require('./alumniRoundController');
 const { canSend, sendUpdateLink } = require('../utils/mailer');
 const { siteOrigin } = require('../utils/origins');
 const { isSpring, BUMPS } = require('../utils/standing');
+const { archiveFeedbackFor } = require('../utils/feedbackArchive');
 
 const MAX_BATCH = 500;
 const ROUND_DAYS = 30;
@@ -67,8 +68,14 @@ const crossoverPreview = handle('Loading pledges', async (req, res) => {
 const crossOver = handle('Crossing over pledges', async (req, res) => {
   const ids = cleanIds(req.body.ids);
   if (!ids) return res.status(400).json({ error: true, message: 'Choose who is crossing over.' });
-  const result = await User.updateMany({ _id: { $in: ids }, role: 'pledge', isActive: true }, { $set: { role: 'brother' } });
-  res.status(200).json({ error: false, data: { crossed: result.modifiedCount, skipped: ids.length - result.modifiedCount } });
+  const { crossed, archived } = await inTransaction(async (session) => {
+    const pledges = await User.find({ _id: { $in: ids }, role: 'pledge', isActive: true }).select('_id').session(session).lean();
+    const pledgeIds = pledges.map((p) => p._id);
+    if (!pledgeIds.length) return { crossed: 0, archived: { oneOnOnes: 0, summaries: 0 } };
+    const result = await User.updateMany({ _id: { $in: pledgeIds }, role: 'pledge' }, { $set: { role: 'brother' } }, { session });
+    return { crossed: result.modifiedCount, archived: await archiveFeedbackFor(pledgeIds, session) };
+  });
+  res.status(200).json({ error: false, data: { crossed, skipped: ids.length - crossed, archived } });
 });
 
 const contactEmails = (user, resume) =>

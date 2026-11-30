@@ -1,5 +1,5 @@
 const express = require('express');
-const { authenticate, isAdmin, isBrother, canPledgeEd } = require('../middleware/auth');
+const { authenticate, isBrother, canPledgeEd } = require('../middleware/auth');
 const { editLimiter } = require('../middleware/rateLimit');
 const feedback = require('../controllers/feedbackController');
 const plan = require('../controllers/feedbackPlanController');
@@ -13,6 +13,7 @@ router.use(authenticate, limitChanges);
 
 router.get('/rubric', feedback.rubric);
 router.get('/me', feedback.myProgress);
+router.get('/met', feedback.metList);
 
 router.get('/pledges', isBrother, feedback.listPledges);
 router.get('/pledges/:id', canPledgeEd, board.pledgeDetail);
@@ -24,7 +25,6 @@ router.get('/terms', canPledgeEd, plan.listTerms);
 router.post('/terms', canPledgeEd, plan.createTerm);
 router.put('/terms/:id', canPledgeEd, plan.updateTerm);
 router.post('/terms/:id/activate', canPledgeEd, plan.activateTerm);
-router.post('/terms/:id/purge', isAdmin, board.purgeTerm);
 
 router.get('/weeks', canPledgeEd, plan.listWeeks);
 router.post('/weeks', canPledgeEd, plan.createWeeks);

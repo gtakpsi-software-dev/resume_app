@@ -100,16 +100,18 @@ Brothers (and admins) log 1:1s with pledges; pledges see their own progress; ple
   - `GET /feedback/week` – the week a 1:1 logged now counts toward, or null.
   - `POST /feedback` – log a 1:1 (`pledgeId`, `type` networking|brotherhood, `onTime`, `longEnough`, `mode` in_person|virtual; networking adds `ratings`, `notes` {email, content, delivery} of 10–4000 characters, `resumeReviewed`, `coldCall`; brotherhood adds `emailAppropriate` yes|no; optional `additional`). It counts toward the first week whose deadline hasn't passed. One per brother, pledge, type and week. Virtual 1:1s wait for pledge ed approval.
   - `GET /feedback/mine` – your 1:1s this semester. `PUT /feedback/:id` and `DELETE /feedback/:id` work until that week's deadline; the type and pledge can't change.
-- Pledges: `GET /feedback/me` – weekly progress (required, counted incl. carried-in, pending, status met|behind|open|upcoming|excused), section averages with per-metric breakdown (null until 3 rated 1:1s), late/short/virtual rates (null under 3) and summaries.
+- Pledges: `GET /feedback/me` – one entry per week: progress (required, counted incl. carried-in, pending, status met|behind|open|upcoming|excused), the brothers who logged a 1:1 with them that week, and, only once the week's deadline has passed, section scores with a per-metric breakdown (null under 3 rated 1:1s) and that week's summary. Plus a per-section `trend` across closed weeks. Current and future weeks never carry scores.
+- Everyone signed in: `GET /feedback/met` – ids only. Brothers get the pledges they've logged a 1:1 with this semester; pledges get the brothers who logged one with them. Rejected virtual 1:1s don't count.
 - Pledge eds:
-  - `GET|POST /feedback/terms`, `PUT /feedback/terms/:id` (carryOver, defaultQuota {networking, brotherhood, alumni}, deadlineWeekday, deadlineTime, timezone), `POST /feedback/terms/:id/activate`. The first semester created is active.
-  - `GET /feedback/weeks?term=`, `POST /feedback/weeks` – one week (label, chapterDate `YYYY-MM-DD`, optional deadline ISO, quota, note) or a run of weekly ones (startChapterDate, count, labelStart, labelPrefix). Deadlines default to the semester's deadline day and time on or before each chapter date, in its time zone. `PUT|DELETE /feedback/weeks/:id` (a week with 1:1s can't be deleted).
+  - `GET|POST /feedback/terms`, `PUT /feedback/terms/:id` (carryOver, deadlineWeekday, deadlineTime, timezone), `POST /feedback/terms/:id/activate`. The first semester created is active.
+  - `GET /feedback/weeks?term=`, `POST /feedback/weeks` – one week at a time (label, chapterDate `YYYY-MM-DD`, optional deadline ISO, quota {networking, brotherhood, alumni} required, note). There is no semester default: every week carries its own requirement. Deadlines default to the semester's deadline day and time on or before each chapter date, in its time zone. `PUT|DELETE /feedback/weeks/:id` (a week with 1:1s can't be deleted).
   - `PUT /feedback/adjustments` – set one pledge's quota for one week (weekId, pledgeId, quota, note); all zeros excuses the week, `quota: null` removes it.
-  - `GET /feedback/dashboard`, `GET /feedback/pledges/:id` – totals per pledge and week, averages, rates, latest summary, and 1:1 counts per brother.
+  - `GET /feedback/dashboard`, `GET /feedback/pledges/:id` – totals per pledge and week, the last finalized week's section scores (`latest`), latest summary, and 1:1 counts per brother. The pledge view adds late/short/virtual rates.
   - `GET /feedback/virtual`, `POST /feedback/virtual/:id` (approve) – pending virtual 1:1s (who, when and type only).
   - `GET|POST /feedback/alumni`, `DELETE /feedback/alumni/:id` – log alumni 1:1s by hand (pledgeId, alumName, optional date and note).
   - `GET /feedback/summaries?weekId=`, `POST /feedback/summaries/run` (weekId, default the last closed week) – AI summaries per pledge with at least 3 1:1s carrying notes. Notes are sent without names; without `ANTHROPIC_API_KEY` every pledge is skipped with a reason.
-- Admins: `POST /feedback/terms/:id/purge` – once every week has closed, save rating totals and delete the individual ratings and notes. Averages, counts and summaries stay.
+- Crossing pledges over (`POST /users/crossover`) moves their 1:1s and summaries into archive collections no endpoint reads, and deletes their quota adjustments, so every pledge–brother link disappears from the app. Archived records expire 365 days later (TTL index).
+- `GET /dashboard` – the signed-in home page in one request, with only the cards the user's roles allow (pledge, brother, pledge ed, alumni editor, admin).
 
 #### Setting up a semester locally
 
@@ -118,11 +120,11 @@ With the backend running and a pledge ed token in `$TOKEN`:
 ```bash
 API=http://localhost:5000/api/feedback
 curl -X POST $API/terms -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"term":"Fall","year":2026,"defaultQuota":{"networking":3,"brotherhood":2,"alumni":0}}'
+  -d '{"term":"Fall","year":2026,"carryOver":true}'
 curl -X POST $API/weeks -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"startChapterDate":"2026-10-08","count":8,"labelStart":3}'
+  -d '{"label":"Chapter 3","chapterDate":"2026-10-08","quota":{"networking":3,"brotherhood":2,"alumni":0}}'
 ```
 
-To make a week open right now for testing, add one with an explicit deadline a few days out: `{"label":"Test week","chapterDate":"2026-12-03","deadline":"2026-12-03T17:00:00Z"}`.
+To make a week open right now for testing, add one with an explicit deadline a few days out: `{"label":"Test week","chapterDate":"2026-12-03","deadline":"2026-12-03T17:00:00Z","quota":{"networking":3,"brotherhood":2,"alumni":0}}`.
 
 The chapter Gmail app password (`GMAIL_APP_PASSWORD`) is never committed; ask a lead.
