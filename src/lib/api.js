@@ -55,6 +55,7 @@ api.interceptors.response.use(
 export const authAPI = {
   getCurrentUser: () => api.get('/auth/me'),
   login: (email, password) => api.post('/auth/login', { email, password }),
+  logout: (token) => api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }),
   startSignup: (email) => api.post('/auth/register/start', { email }),
   finishSignup: (details) => api.post('/auth/register/finish', details),
   startReset: (email) => api.post('/auth/password/start', { email }),

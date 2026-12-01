@@ -74,7 +74,7 @@ export default function CodeFlow({ eyebrow, title, intro, sendCode, finish, subm
         <p className="text-center text-xs uppercase tracking-[0.3em] text-muted">{eyebrow}</p>
         <h1 className="mt-2 text-center font-display text-2xl uppercase tracking-[0.08em]">{title}</h1>
         <p className="mt-3 text-center text-sm text-muted">
-          {step === "email" ? intro : <>Enter the 6-digit code sent to <span className="text-ink">{email.trim()}</span>.</>}
+          {step === "email" ? intro : <>Enter the 8-digit code sent to <span className="text-ink">{email.trim()}</span>.</>}
         </p>
 
         {step === "email" ? (
@@ -106,8 +106,8 @@ export default function CodeFlow({ eyebrow, title, intro, sendCode, finish, subm
                 id="code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
+                pattern="\d{8}"
+                maxLength={8}
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}

@@ -68,7 +68,11 @@ export function AuthProvider({ children }) {
   const signUp = finishWithCode(authAPI.finishSignup, 'Registration failed. Try again.');
   const resetPassword = finishWithCode(authAPI.finishReset, "Couldn't reset your password. Try again.");
 
-  const signOut = () => startSession(null);
+  const signOut = () => {
+    const token = localStorage.getItem('token');
+    if (token) authAPI.logout(token).catch(() => {});
+    startSession(null);
+  };
 
   const setPhotoUrl = useCallback((photoUrl) => setUser((current) => current && { ...current, photoUrl }), []);
 
