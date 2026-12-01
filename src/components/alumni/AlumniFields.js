@@ -5,7 +5,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/Field";
 const TERMS = ["Spring", "Fall"];
 
 export const BLANK_ALUM = {
-  firstName: "", lastName: "", status: "active", industry: "", company: "", position: "",
+  firstName: "", lastName: "", altName: "", status: "active", industry: "", company: "", position: "",
   email: "", phone: "", linkedin: "", gradTerm: "", gradYear: "", major: "",
   pledgeTerm: "", pledgeYear: "", chapterRoles: "", city: "", region: "",
 };
@@ -49,13 +49,16 @@ function TermYear({ id, label, term, year, onTerm, onYear }) {
   );
 }
 
-export default function AlumniFields({ form, update, industries, requireEmail = false, children }) {
+export default function AlumniFields({ form, update, industries, requireEmail = false, showAltName = false, children }) {
   return (
     <>
       <Section title="Name">
         <div className="grid gap-4 sm:grid-cols-2">
           <div><Label htmlFor="firstName" hint="Required">First name</Label><Input id="firstName" autoComplete="given-name" required value={form.firstName} onChange={update("firstName")} /></div>
           <div><Label htmlFor="lastName" hint="Required">Last name</Label><Input id="lastName" autoComplete="family-name" required value={form.lastName} onChange={update("lastName")} /></div>
+          {showAltName && (
+            <div className="sm:col-span-2"><Label htmlFor="altName" hint="Optional">Also goes by</Label><Input id="altName" autoComplete="nickname" value={form.altName} onChange={update("altName")} /></div>
+          )}
         </div>
         {children}
       </Section>

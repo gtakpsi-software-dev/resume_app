@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { splitPersonName } = require('./personName');
 
 const text = (value) =>
   String(value || '')
@@ -151,12 +152,15 @@ const normalizeRow = (row) => {
   const deceased = Object.values(row).some((value) => DECEASED.test(text(value)));
   const retired = RETIRED.test(industryRaw);
   const industryKnown = industryRaw && !deceased && !retired && !EMPTY_INDUSTRY.test(industryRaw);
-  const firstName = titleCase(text(row['First Name']));
-  const lastName = titleCase(text(row['Last Name']));
+  const parts = splitPersonName(text(row['First Name']), text(row['Last Name']));
+  const firstName = titleCase(parts.firstName);
+  const lastName = titleCase(parts.lastName);
+  const altName = parts.altName ? titleCase(parts.altName) : null;
 
   const alum = {
     firstName,
     lastName,
+    altName,
     name: [firstName, lastName].filter(Boolean).join(' '),
     status: deceased ? 'deceased' : retired ? 'retired' : 'active',
     industry: industryKnown ? industryBucket(industryRaw) : null,

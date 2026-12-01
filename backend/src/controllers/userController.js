@@ -105,6 +105,10 @@ const detailChanges = (person, user) => {
     set.standing = person.standing;
     changes.push(person.standing);
   }
+  if (person.altName && person.altName !== user.altName) {
+    set.altName = person.altName;
+    changes.push(`also goes by ${person.altName}`);
+  }
   return { set, changes };
 };
 

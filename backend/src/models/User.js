@@ -29,6 +29,10 @@ const userSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  altName: {
+    type: String,
+    trim: true
+  },
   lastName: {
     type: String,
     required: true,

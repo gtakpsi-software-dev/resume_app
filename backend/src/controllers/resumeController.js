@@ -58,7 +58,7 @@ const GROUPS = ['brothers', 'pledges'];
 const GROUP_ROLES = { brothers: BROTHER_ROLES, pledges: ['pledge'] };
 
 const MEMBER_FIELDS =
-  'firstName lastName email role isActive photo pledgeClass standing graduation directory.major directory.phone directory.linkedin oneOnOneOptIn';
+  'firstName lastName altName email role isActive photo pledgeClass standing graduation directory.major directory.phone directory.linkedin oneOnOneOptIn';
 
 const loadGroup = async (group, viewer, now) => {
   const members = (await User.find({ isActive: true, role: { $in: GROUP_ROLES[group] } }).select(MEMBER_FIELDS).lean()).filter(
@@ -87,6 +87,7 @@ const memberEntry = (member, resume, now) => {
     id: resume ? String(resume._id) : `member-${member._id}`,
     resumeId: resume ? String(resume._id) : null,
     name: `${member.firstName} ${member.lastName}`,
+    altName: member.altName || null,
     major: clean(member.directory?.major || resume?.major),
     graduationYear: year ? String(year) : '',
     year,

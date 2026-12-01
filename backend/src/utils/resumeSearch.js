@@ -57,6 +57,7 @@ const reasonFor = (field, value) =>
 
 const searchFields = (resume) => [
   { field: 'name', value: resume.name },
+  { field: 'name', value: resume.altName },
   ...resume.companies.map((value) => ({ field: 'company', value })),
   ...resume.keywords.map((value) => ({ field: 'keyword', value })),
   { field: 'major', value: resume.major },

@@ -1,6 +1,7 @@
 const { parse } = require('csv-parse/sync');
 const { parsePledgeClass } = require('./pledgeClass');
 const { parseStanding } = require('./standing');
+const { splitPersonName } = require('./personName');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLE_WORDS = [
@@ -75,7 +76,9 @@ const parseRoster = (text, defaultRole) => {
 
   body.forEach((row, index) => {
     const line = index + offset;
-    const { email, firstName, lastName, roleText, pcText, standingText } = columns ? fromHeader(row, columns) : fromCells(row);
+    const read = columns ? fromHeader(row, columns) : fromCells(row);
+    const { email, roleText, pcText, standingText } = read;
+    const { firstName, lastName, altName } = splitPersonName(read.firstName, read.lastName);
     const normalized = email.toLowerCase();
 
     if (!EMAIL.test(normalized)) return skipped.push({ line, reason: 'No valid email' });
@@ -90,8 +93,9 @@ const parseRoster = (text, defaultRole) => {
     if (standing === undefined) notes.push({ line, email: normalized, reason: `Couldn't read standing "${standingText}", left blank` });
     people.push({
       email: normalized,
-      firstName,
-      lastName,
+      firstName: clean(firstName),
+      lastName: clean(lastName),
+      ...(altName && { altName: clean(altName) }),
       role: roleFrom(roleText) || defaultRole,
       ...(pledgeClass && { pledgeClass }),
       ...(standing && { standing }),

@@ -22,6 +22,7 @@ const alumniSchema = new mongoose.Schema(
     importKey: { type: String, required: true, unique: true },
     firstName: { type: String, trim: true },
     lastName: { type: String, trim: true },
+    altName: { type: String, trim: true },
     name: { type: String, required: true, trim: true },
     status: { type: String, enum: ['active', 'retired', 'deceased'], default: 'active' },
     industry: String,

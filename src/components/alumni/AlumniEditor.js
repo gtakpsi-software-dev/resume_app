@@ -91,7 +91,7 @@ export default function AlumniEditor({ alumId, industries, onSaved, onCancel }) 
           <Notice tone="error">{error}</Notice>
           {record?.possibleDuplicate && <Notice>Another alum has the same name. Check it isn&apos;t the same person before editing.</Notice>}
 
-          <AlumniFields form={form} update={update} industries={industries}>
+          <AlumniFields form={form} update={update} industries={industries} showAltName>
             <div>
               <Label htmlFor="status">Status</Label>
               <Select id="status" value={form.status} onChange={update("status")}>
