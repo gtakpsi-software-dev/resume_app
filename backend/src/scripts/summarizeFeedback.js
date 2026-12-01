@@ -18,8 +18,8 @@ const run = async () => {
   const weekArg = process.argv.find((arg) => arg.startsWith('--week='));
   const week = await pickWeek(term, weekArg && weekArg.slice('--week='.length));
   if (!week) throw new Error('No closed week to summarize.');
-  const { configured, generated, skipped } = await runSummaries(term, week);
-  if (!configured) console.log('ANTHROPIC_API_KEY is not set, so no summaries were written.');
+  const { configured, reason, generated, skipped } = await runSummaries(term, week);
+  if (!configured) console.log(reason || 'ANTHROPIC_API_KEY is not set, so no summaries were written.');
   console.log(`${week.label}: wrote ${generated.length} summaries, skipped ${skipped.length}.`);
   skipped.forEach((s) => console.log(`  skipped ${s.name || s.pledgeId}: ${s.reason}`));
 };

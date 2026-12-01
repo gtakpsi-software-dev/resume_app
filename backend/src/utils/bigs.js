@@ -73,7 +73,7 @@ const pledgeFamilyUpdate = (target) => {
   return family ? { 'directory.family': family } : {};
 };
 
-const searchCandidates = async (q, { excludeUserId } = {}) => {
+const searchCandidates = async (q, { excludeUserId, viewer } = {}) => {
   const terms = String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, 4);
   if (!terms.length) return [];
   const pattern = (term) => new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -84,7 +84,7 @@ const searchCandidates = async (q, { excludeUserId } = {}) => {
       .limit(8)
       .lean(),
     Alumni.find({ archivedAt: null, ...nameMatch(['name', 'altName']) }).select('name pledgeClass company family').limit(8).lean(),
-    Lineage.find({ approved: true, ...nameMatch(['name']) }).limit(5).lean(),
+    Lineage.find({ approved: true, ...(viewer?.role !== 'admin' && { displayMode: { $ne: 'anonymous' } }), ...nameMatch(['name']) }).limit(5).lean(),
   ]);
   return [
     ...users.map((u) => ({ kind: 'user', id: String(u._id), name: fullName(u), pledgeClass: pc(u.pledgeClass) || null, detail: u.isActive ? 'Brother' : 'Former member', family: u.directory?.family || null })),

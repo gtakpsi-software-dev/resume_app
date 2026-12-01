@@ -2,6 +2,7 @@ const express = require('express');
 const { authenticate, isAdmin, canPledgeEd } = require('../middleware/auth');
 const { editLimiter, lookupLimiter } = require('../middleware/rateLimit');
 const { requireFeature } = require('../utils/features');
+const { clearTreeCache } = require('../utils/lineageTree');
 const big = require('../controllers/bigController');
 
 const router = express.Router();
@@ -11,7 +12,12 @@ const notPledge = (req, res, next) =>
 
 const limitChanges = (req, res, next) => (req.method === 'GET' ? next() : editLimiter(req, res, next));
 
-router.use(authenticate, notPledge, requireFeature('familyTree', 'Not found.'), limitChanges);
+const refreshTree = (req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', clearTreeCache);
+  next();
+};
+
+router.use(authenticate, notPledge, requireFeature('familyTree', 'Not found.'), limitChanges, refreshTree);
 
 router.get('/candidates', lookupLimiter, big.candidates);
 router.get('/me', big.mine);

@@ -2,7 +2,10 @@ const { User, Alumni, Lineage } = require('../models');
 const { fullName, pc } = require('./bigs');
 
 const MAX_ANCESTORS = 3;
+const CACHE_MS = 30 * 1000;
 const keyOf = (kind, id) => `${kind}:${id}`;
+const isAdmin = (viewer) => viewer?.role === 'admin';
+const canSeeDeceased = (viewer) => Boolean(viewer?.canEditAlumni);
 
 const userType = (user) => {
   if (!user.isActive) return 'former';
@@ -37,7 +40,7 @@ const alumNode = (alum) => ({
 
 const lineageNode = (record, viewer) => {
   const anonymous = record.displayMode === 'anonymous';
-  const showName = !anonymous || viewer?.role === 'admin';
+  const showName = !anonymous || isAdmin(viewer);
   return {
     key: keyOf('lineage', record._id),
     kind: 'lineage',
@@ -68,6 +71,8 @@ const placeholder = (ref, hidden) => ({
   missing: true,
 });
 
+const ALUM_FIELDS = 'name firstName lastName altName pledgeClass company position family big status';
+
 const loadGraph = async (viewer) => {
   const users = await User.find({ $or: [{ role: { $in: ['brother', 'admin'] } }, { role: 'pledge', isActive: true }] })
     .select('firstName lastName altName role isActive pledgeClass directory.family directory.status big')
@@ -77,32 +82,57 @@ const loadGraph = async (viewer) => {
   const anonymous = new Set(allLineage.filter((l) => l.displayMode === 'anonymous').map((l) => String(l._id)));
   const referencedAlumni = [...users, ...lineage].filter((d) => d.big?.kind === 'alumni').map((d) => d.big.id);
   const alumni = await Alumni.find({ archivedAt: null, $or: [{ 'big.kind': { $exists: true } }, { _id: { $in: referencedAlumni } }] })
-    .select('name firstName lastName altName pledgeClass company position family big status')
+    .select(ALUM_FIELDS)
     .lean();
   const moreAlumni = alumni.filter((a) => a.big?.kind === 'alumni').map((a) => a.big.id);
   const extra = moreAlumni.length
     ? await Alumni.find({ archivedAt: null, _id: { $in: moreAlumni, $nin: alumni.map((a) => a._id) } })
-        .select('name firstName lastName altName pledgeClass company position family big status')
+        .select(ALUM_FIELDS)
         .lean()
     : [];
+  const deceased = new Set(
+    [...alumni, ...extra].filter((a) => a.status === 'deceased' && !canSeeDeceased(viewer)).map((a) => keyOf('alumni', a._id))
+  );
 
   const nodes = new Map();
   users.forEach((u) => nodes.set(keyOf('user', u._id), userNode(u)));
-  [...alumni, ...extra].forEach((a) => nodes.set(keyOf('alumni', a._id), alumNode(a)));
+  [...alumni, ...extra]
+    .filter((a) => !deceased.has(keyOf('alumni', a._id)))
+    .forEach((a) => nodes.set(keyOf('alumni', a._id), alumNode(a)));
   lineage.forEach((l) => nodes.set(keyOf('lineage', l._id), lineageNode(l, viewer)));
 
   const parents = new Map();
   [...nodes.values()].forEach((node) => {
     if (!node.big) return;
     const parentKey = keyOf(node.big.kind, node.big.id);
-    const hidden = node.big.kind === 'lineage' && anonymous.has(String(node.big.id)) && viewer?.role !== 'admin';
+    const hidden = deceased.has(parentKey) || (node.big.kind === 'lineage' && anonymous.has(String(node.big.id)) && !isAdmin(viewer));
     if (!nodes.has(parentKey)) nodes.set(parentKey, placeholder(node.big, hidden));
     parents.set(node.key, parentKey);
   });
 
   const children = new Map();
   parents.forEach((parent, child) => children.set(parent, [...(children.get(parent) || []), child]));
-  return { nodes, parents, children };
+  return { nodes, parents, children, hidden: deceased };
+};
+
+let cache = { expires: 0, graphs: new Map() };
+
+const clearTreeCache = () => {
+  cache = { expires: 0, graphs: new Map() };
+};
+
+const viewKey = (viewer) => `${isAdmin(viewer) ? 'admin' : 'member'}:${canSeeDeceased(viewer) ? 'editor' : 'reader'}`;
+
+const graphFor = (viewer) => {
+  if (cache.expires <= Date.now()) cache = { expires: Date.now() + CACHE_MS, graphs: new Map() };
+  const { graphs } = cache;
+  const key = viewKey(viewer);
+  if (!graphs.has(key)) {
+    const loading = loadGraph(viewer);
+    graphs.set(key, loading);
+    loading.catch(() => graphs.delete(key));
+  }
+  return graphs.get(key);
 };
 
 const componentFamily = (graph, startKey) => {
@@ -125,7 +155,7 @@ const componentFamily = (graph, startKey) => {
 const presentNode = ({ big, ...node }, parent) => ({ ...node, parent: parent || null });
 
 const treeFor = async (viewer) => {
-  const graph = await loadGraph(viewer);
+  const graph = await graphFor(viewer);
   const nodes = [...graph.nodes.values()].map((node) => presentNode(node, graph.parents.get(node.key)));
   return { nodes, me: viewer ? keyOf('user', viewer.id) : null };
 };
@@ -143,10 +173,10 @@ const brief = (node) =>
   };
 
 const lineageFor = async (viewer, kind, id) => {
-  const graph = await loadGraph(viewer);
+  const graph = await graphFor(viewer);
   const key = keyOf(kind, id);
   const node = graph.nodes.get(key);
-  if (!node) return null;
+  if (!node || graph.hidden.has(key)) return null;
   const ancestors = [];
   let parent = graph.parents.get(key);
   while (parent && ancestors.length < MAX_ANCESTORS) {
@@ -162,4 +192,4 @@ const lineageFor = async (viewer, kind, id) => {
   };
 };
 
-module.exports = { treeFor, lineageFor, keyOf };
+module.exports = { treeFor, lineageFor, keyOf, clearTreeCache };

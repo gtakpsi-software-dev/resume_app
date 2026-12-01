@@ -2,6 +2,7 @@ const { User, OneOnOne, FeedbackSummary } = require('../models');
 const { MIN_SAMPLE } = require('./feedbackProgress');
 const { summarize, isConfigured, SummaryError } = require('./feedbackSummary');
 const { fullName } = require('./feedbackData');
+const { isEnabled } = require('./features');
 
 const NOTE_LABELS = [
   ['email', 'Email'],
@@ -15,7 +16,12 @@ const noteBlock = (doc) => {
   return parts.join('\n');
 };
 
+const SYSTEM_VIEWER = { role: 'admin' };
+
 const runSummaries = async (term, week) => {
+  if (!(await isEnabled('aiSummaries', SYSTEM_VIEWER))) {
+    return { configured: false, reason: 'AI summaries are turned off in Features.', generated: [], skipped: [] };
+  }
   const docs = await OneOnOne.find({ week: week._id, brother: { $ne: null }, virtualStatus: { $ne: 'rejected' } })
     .select('pledge brother type notes additional')
     .lean();

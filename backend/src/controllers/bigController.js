@@ -22,6 +22,7 @@ const {
 const MAX_NAME = 80;
 const MAX_FAMILY = 60;
 const MAX_ASSIGNMENTS = 200;
+const MAX_PENDING_LINEAGE = 3;
 
 const cleanName = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '');
 
@@ -53,7 +54,7 @@ const lineageFromBody = (body, actorId, approved) => {
 
 const candidates = handle('Searching', async (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : '';
-  res.status(200).json({ error: false, data: await searchCandidates(q) });
+  res.status(200).json({ error: false, data: await searchCandidates(q, { viewer: req.user }) });
 });
 
 const pendingLittles = (userId) =>
@@ -78,11 +79,20 @@ const mine = handle('Loading your big', async (req, res) => {
   });
 });
 
+const pendingFrom = (userId) => ({ createdBy: userId, approved: false });
+const dropPendingLineage = (userId) => Lineage.deleteMany(pendingFrom(userId));
+
 const setMine = handle('Saving your big', async (req, res) => {
   if (req.user.role === 'pledge') throw httpError(403, 'Pledge eds set bigs for pledges.');
   if (req.user.role !== 'admin' && (await isLocked())) throw httpError(403, 'Bigs are locked. Ask an officer to change yours.');
   if (req.body?.notListed) {
-    const record = await Lineage.create(lineageFromBody(req.body.notListed, req.user.id, false));
+    const fields = lineageFromBody(req.body.notListed, req.user.id, false);
+    await dropPendingLineage(req.user.id);
+    const record = await Lineage.create(fields);
+    if ((await Lineage.countDocuments(pendingFrom(req.user.id))) > MAX_PENDING_LINEAGE) {
+      await Lineage.deleteOne({ _id: record._id });
+      throw httpError(429, 'Too many names are waiting for approval. Ask an officer.');
+    }
     const target = { kind: 'lineage', doc: record.toObject() };
     await User.updateOne({ _id: req.user.id }, { $set: { big: buildRef(target, 'pending', req.user.id) } });
     return res.status(200).json({ error: false, data: { big: presentRef(buildRef(target, 'pending', req.user.id)) } });
@@ -91,12 +101,14 @@ const setMine = handle('Saving your big', async (req, res) => {
   if (!choice) throw httpError(400, 'Choose your big.');
   if (choice.clear) {
     await User.updateOne({ _id: req.user.id }, { $unset: { big: 1 } });
+    await dropPendingLineage(req.user.id);
     return res.status(200).json({ error: false, data: { big: null } });
   }
   const { target, problem } = await validateTarget('user', req.user.id, choice.kind, choice.id);
   if (problem) throw httpError(400, problem);
   const ref = buildRef(target, 'pending', req.user.id);
   await User.updateOne({ _id: req.user.id }, { $set: { big: ref } });
+  await dropPendingLineage(req.user.id);
   res.status(200).json({ error: false, data: { big: presentRef(ref) } });
 });
 
@@ -185,8 +197,14 @@ const rejectLineage = handle('Rejecting', async (req, res) => {
 const decideUser = (confirm) =>
   handle('Saving', async (req, res) => {
     if (!isId(req.params.id)) throw httpError(404, 'Not found.');
+    const filter = { _id: req.params.id, 'big.status': 'pending' };
+    if (confirm) {
+      const user = await User.findOne(filter).select('big.kind').lean();
+      if (!user) throw httpError(404, 'Not found.');
+      if (user.big.kind === 'lineage') throw httpError(400, 'Approve or reject that name in the former members list instead.');
+    }
     const update = confirm ? { $set: { 'big.status': 'confirmed' } } : { $unset: { big: 1 } };
-    const result = await User.updateOne({ _id: req.params.id, 'big.status': 'pending' }, update);
+    const result = await User.updateOne(confirm ? { ...filter, 'big.kind': { $ne: 'lineage' } } : filter, update);
     if (!result.matchedCount) throw httpError(404, 'Not found.');
     res.status(200).json({ error: false });
   });

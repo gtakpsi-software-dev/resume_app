@@ -35,6 +35,7 @@ const EMAIL_REASONS = {
   not_configured: "Email isn't set up on the server yet (GMAIL_USER and GMAIL_APP_PASSWORD), so nothing was sent.",
   no_site_url: "The server doesn't know the site's address (APP_URL), so nothing was sent.",
   round_failed: "Their update links couldn't be created. Make personal links from Alumni → Updates instead.",
+  links_off: "Alumni update links are turned off, so no links were made or emailed.",
 };
 
 const alumNote = (p) => {
@@ -118,7 +119,7 @@ function Results({ result, onClose }) {
           )}
         </div>
       )}
-      {!round && email?.reason && <Notice tone="error">{EMAIL_REASONS[email.reason]}</Notice>}
+      {!round && email?.reason && <Notice tone={email.reason === "links_off" ? "info" : "error"}>{EMAIL_REASONS[email.reason]}</Notice>}
       <div className="text-sm text-ink-soft">
         <StandingResult standing={result.standing} />
       </div>

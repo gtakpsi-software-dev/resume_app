@@ -16,6 +16,8 @@ const { isSpring, BUMPS } = require('../utils/standing');
 const { archiveFeedbackFor } = require('../utils/feedbackArchive');
 const { NO_OWNER, OWNERS_ONLY, isActiveOwner, ownersRemainWithout } = require('../utils/owners');
 const { handOffBigs } = require('../utils/bigs');
+const { isEnabled } = require('../utils/features');
+const { clearTreeCache } = require('../utils/lineageTree');
 
 const MAX_BATCH = 500;
 const ROUND_DAYS = 30;
@@ -284,6 +286,11 @@ const followUp = async (req, done, who) => {
   return { round: presentRound(round), links: csv, sent, email: { sent: sent.size, reason: plan.send ? null : plan.reason } };
 };
 
+const noRoundReason = (count, linksOn) => {
+  if (!count) return null;
+  return linksOn ? 'round_failed' : 'links_off';
+};
+
 const wantsStandingOnly = (body) => Array.isArray(body.ids) && !body.ids.length && body.advanceStanding === true;
 
 const graduate = handle('Graduating brothers', async (req, res) => {
@@ -305,10 +312,12 @@ const graduate = handle('Graduating brothers', async (req, res) => {
   }
 
   const who = await actor(req);
+  const linksOn = await isEnabled('alumniUpdateLinks', req.user);
   const results = [];
   for (const user of users) results.push(await graduateOne(user, who));
   const done = results.filter((r) => !r.error);
-  const followed = done.length
+  if (done.length) clearTreeCache();
+  const followed = done.length && linksOn
     ? await followUp(req, done, who).catch((error) => {
         console.error('Graduation update round error:', error);
         return null;
@@ -327,7 +336,7 @@ const graduate = handle('Graduating brothers', async (req, res) => {
       results: results.map(({ graduation, ...r }) => ({ ...r, emailed: Boolean(followed?.sent.has(String(r.id))) })),
       round: followed?.round || null,
       links: followed?.links || [],
-      email: followed ? followed.email : { sent: 0, reason: done.length ? 'round_failed' : null },
+      email: followed ? followed.email : { sent: 0, reason: noRoundReason(done.length, linksOn) },
       standing,
     },
   });
