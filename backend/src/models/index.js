@@ -19,6 +19,7 @@ const OneOnOne = require('./OneOnOne');
 const FeedbackSummary = require('./FeedbackSummary');
 const { OneOnOneArchive, FeedbackSummaryArchive } = require('./FeedbackArchive');
 const Star = require('./Star');
+const Correction = require('./Correction');
 
 module.exports = {
   User,
@@ -41,5 +42,6 @@ module.exports = {
   FeedbackSummary,
   OneOnOneArchive,
   FeedbackSummaryArchive,
-  Star
+  Star,
+  Correction
 };

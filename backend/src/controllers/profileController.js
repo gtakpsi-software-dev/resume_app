@@ -5,6 +5,8 @@ const { ingestPdf, isPdf } = require('../utils/resumeIngest');
 const { photoUrl } = require('../utils/photoUrl');
 const { cleanGraduation, presentGraduation } = require('../utils/graduation');
 const { cleanStanding } = require('../utils/standing');
+const { presentMember, isBrotherRole, hasGtid } = require('../utils/memberView');
+const { isOpenNow } = require('../utils/memberTerm');
 
 const caseInsensitive = { locale: 'en', strength: 2 };
 const UNSPECIFIED = 'Unspecified';
@@ -42,12 +44,20 @@ const account = (user) => ({
   graduation: presentGraduation(user.graduation),
   standing: user.standing || null,
   photoUrl: photoUrl(user),
+  fromDirectory: Boolean(user.directory?.importedAt),
+  openToOneOnOnes: isBrotherRole(user.role) ? isOpenNow(user) : null,
+  directory: presentMember(user, { id: user._id, role: user.role }, { gtidOnFile: user.$locals?.gtidOnFile }).directory,
 });
 
 const fullName = (user) => `${user.firstName} ${user.lastName}`;
 
-const USER_FIELDS = 'firstName lastName email role photo pledgeClass graduation standing';
-const loadUser = (req) => User.findById(req.user.id).select(USER_FIELDS);
+const USER_FIELDS = 'firstName lastName email role isActive photo pledgeClass graduation standing oneOnOneOptIn directory.status directory.tier directory.directorships directory.major directory.house directory.family directory.phone directory.linkedin directory.hometown directory.gtEmail directory.gtUsername directory.dietary directory.gender directory.birthday directory.venmo directory.zelle directory.importedAt';
+
+const loadUser = async (req) => {
+  const user = await User.findById(req.user.id).select(USER_FIELDS);
+  if (user) user.$locals.gtidOnFile = await hasGtid(user._id);
+  return user;
+};
 
 const withTags = (query) => query.populate('companies', 'name').populate('keywords', 'name');
 
@@ -162,9 +172,11 @@ const updateProfile = handle('Saving profile', async (req, res) => {
   const listed = cleanListed(req.body, user);
   const details = wantsResume ? cleanProfile(req.body, resume) : { values: {}, problems: [] };
   const lockedPc = req.body.pledgeClass !== undefined && 'Your pledge class is set by an admin.';
+  const fromSheet = user.directory?.importedAt && req.body.standing !== undefined
+    && 'Your class year comes from the chapter directory and moves up each spring. Report a correction if it is wrong.';
   const grad = req.body.graduation === undefined ? {} : cleanGraduation(req.body.graduation);
   const standing = req.body.standing === undefined ? {} : cleanStanding(req.body.standing);
-  const problems = [lockedPc, grad.problem, standing.problem, listed.problem, ...details.problems].filter(Boolean);
+  const problems = [lockedPc, fromSheet, grad.problem, standing.problem, listed.problem, ...details.problems].filter(Boolean);
   if (problems.length) return res.status(400).json({ error: true, message: problems.join(' ') });
 
   const gradYear = grad.value ? { graduationYear: String(grad.value.year) } : {};
@@ -179,6 +191,9 @@ const updateProfile = handle('Saving profile', async (req, res) => {
     ...('value' in standing && { standing: standing.value }),
   };
   if (Object.keys(accountFields).length) await saveAccount(user._id, accountFields);
+  if ('value' in grad && user.directory?.importedAt) {
+    await User.updateOne({ _id: user._id }, { $addToSet: { directoryLocks: 'graduation' } });
+  }
   res.status(200).json({ error: false, data: { user: account(await loadUser(req)), resume: present(saved) } });
 });
 

@@ -11,6 +11,7 @@ const feedbackRoutes = require('./feedbackRoutes');
 const dashboardRoutes = require('./dashboardRoutes');
 const starRoutes = require('./starRoutes');
 const jobRoutes = require('./jobRoutes');
+const memberRoutes = require('./memberRoutes');
 
 const router = express.Router();
 
@@ -26,5 +27,6 @@ router.use('/feedback', feedbackRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/stars', starRoutes);
 router.use('/jobs', jobRoutes);
+router.use('/members', memberRoutes);
 
 module.exports = router; 

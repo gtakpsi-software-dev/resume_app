@@ -4,6 +4,8 @@ const { streamFileToResponse, readFileToBuffer } = require('../utils/gridfs');
 const { extractContactInfo, MAX_PDF_PAGES } = require('../utils/resumeParser');
 const { generateEmbeddings } = require('../utils/voyageService');
 const { photoUrl } = require('../utils/photoUrl');
+const { BROTHER_ROLES, canSeeMember, isBrotherRole } = require('../utils/memberView');
+const { isOpenNow } = require('../utils/memberTerm');
 const { pledgeClassLabel, pledgeClassOrder } = require('../utils/pledgeClass');
 const { GRAD_TERMS, graduationOrder } = require('../utils/graduation');
 const { clean, parseYear, classStatus, keywordMatch, fuse, cosineSimilarity, countBy, byCountThenName } = require('../utils/resumeSearch');
@@ -53,15 +55,84 @@ const vectorRanking = async (q) => {
 
 const GROUPS = ['brothers', 'pledges'];
 
-const GROUP_ROLES = { brothers: ['brother', 'admin'], pledges: ['pledge'] };
+const GROUP_ROLES = { brothers: BROTHER_ROLES, pledges: ['pledge'] };
 
-const groupFilter = async (group) => {
-  const owners = await User.find({ isActive: true, role: { $in: GROUP_ROLES[group] } }).distinct('_id');
-  if (group === 'pledges') return { owner: { $in: owners } };
-  return { $or: [{ owner: { $in: owners }, listed: { $ne: false } }, { owner: null }] };
+const MEMBER_FIELDS =
+  'firstName lastName email role isActive photo pledgeClass standing graduation directory.major directory.phone directory.linkedin oneOnOneOptIn';
+
+const loadGroup = async (group, viewer, now) => {
+  const members = (await User.find({ isActive: true, role: { $in: GROUP_ROLES[group] } }).select(MEMBER_FIELDS).lean()).filter(
+    (member) => canSeeMember(viewer, member, now)
+  );
+  const unowned = group === 'brothers' && isBrotherRole(viewer.role) ? [{ owner: null }] : [];
+  const resumes = await Resume.find({ isActive: true, $or: [{ owner: { $in: members.map((m) => m._id) } }, ...unowned] })
+    .select('-rawText -embedding')
+    .populate('companies', 'name')
+    .populate('keywords', 'name')
+    .lean();
+  return { members, resumes };
 };
 
-const inGroup = (group, doc, status) => group === 'pledges' || Boolean(doc.owner) || status === 'student';
+const resumeShown = (resume, viewer) =>
+  resume.listed !== false || viewer.role === 'admin' || String(resume.owner) === String(viewer.id);
+
+const tagsOf = (resume) => ({
+  companies: (resume?.companies || []).map((c) => clean(c.name)).filter(Boolean),
+  keywords: (resume?.keywords || []).map((k) => clean(k.name)).filter(Boolean),
+});
+
+const memberEntry = (member, resume, now) => {
+  const year = member.graduation?.year || parseYear(resume?.graduationYear);
+  return {
+    id: resume ? String(resume._id) : `member-${member._id}`,
+    resumeId: resume ? String(resume._id) : null,
+    name: `${member.firstName} ${member.lastName}`,
+    major: clean(member.directory?.major || resume?.major),
+    graduationYear: year ? String(year) : '',
+    year,
+    pledgeClass: pledgeClassLabel(member.pledgeClass),
+    pcOrder: pledgeClassOrder(member.pledgeClass),
+    gradOrder: graduationSortKey(member.graduation, year),
+    standing: member.standing || null,
+    ...tagsOf(resume),
+    email: resume?.email || member.email || '',
+    phone: member.directory?.phone || resume?.phone || '',
+    linkedin: member.directory?.linkedin || resume?.linkedin || '',
+    photoUrl: photoUrl(member),
+    ownerId: String(member._id),
+    openToOneOnOnes: isBrotherRole(member.role) ? isOpenNow(member, now) : null,
+  };
+};
+
+const unownedEntry = (doc, year) => ({
+  id: String(doc._id),
+  resumeId: String(doc._id),
+  name: doc.name,
+  major: clean(doc.major),
+  graduationYear: clean(doc.graduationYear),
+  year,
+  pledgeClass: null,
+  pcOrder: 0,
+  gradOrder: graduationSortKey(null, year),
+  standing: null,
+  ...tagsOf(doc),
+  email: doc.email || '',
+  phone: doc.phone || '',
+  linkedin: doc.linkedin || '',
+  photoUrl: null,
+  ownerId: null,
+  openToOneOnOnes: null,
+});
+
+const directoryEntries = ({ members, resumes }, viewer, now) => {
+  const byOwner = new Map(resumes.filter((r) => r.owner && resumeShown(r, viewer)).map((r) => [String(r.owner), r]));
+  const unowned = resumes
+    .filter((r) => !r.owner)
+    .map((doc) => ({ doc, year: parseYear(doc.graduationYear) }))
+    .filter(({ year }) => classStatus(year, now) === 'student')
+    .map(({ doc, year }) => unownedEntry(doc, year));
+  return [...members.map((m) => memberEntry(m, byOwner.get(String(m._id)), now)), ...unowned];
+};
 
 const pledgeClassFacet = (resumes) => {
   const order = new Map(resumes.filter((r) => r.pledgeClass).map((r) => [r.pledgeClass, r.pcOrder]));
@@ -92,35 +163,8 @@ const searchResumes = async (req, res) => {
     const sort = SORTS.includes(requestedSort) && (requestedSort !== 'relevance' || q) ? requestedSort : q ? 'relevance' : 'name';
     const group = GROUPS.includes(req.query.group) ? req.query.group : 'brothers';
 
-    const docs = await Resume.find({ isActive: true, ...(await groupFilter(group)) })
-      .select('-rawText -embedding')
-      .populate('companies', 'name')
-      .populate('keywords', 'name')
-      .populate('owner', 'photo isActive pledgeClass standing graduation')
-      .lean();
-
     const now = new Date();
-    const resumes = docs
-      .map((doc) => ({ doc, year: parseYear(doc.graduationYear) }))
-      .filter(({ doc, year }) => inGroup(group, doc, classStatus(year, now)))
-      .map(({ doc, year }) => ({
-        id: String(doc._id),
-        name: doc.name,
-        major: clean(doc.major),
-        graduationYear: clean(doc.graduationYear),
-        year,
-        pledgeClass: pledgeClassLabel(doc.owner?.pledgeClass),
-        pcOrder: pledgeClassOrder(doc.owner?.pledgeClass),
-        gradOrder: graduationSortKey(doc.owner?.graduation, year),
-        standing: doc.owner?.standing || null,
-        companies: (doc.companies || []).map((c) => clean(c.name)).filter(Boolean),
-        keywords: (doc.keywords || []).map((k) => clean(k.name)).filter(Boolean),
-        email: doc.email || '',
-        phone: doc.phone || '',
-        linkedin: doc.linkedin || '',
-        photoUrl: doc.owner?.isActive ? photoUrl(doc.owner) : null,
-        ownerId: doc.owner?.isActive ? String(doc.owner._id) : null,
-      }));
+    const resumes = directoryEntries(await loadGroup(group, req.user, now), req.user, now);
 
     let mode = 'browse';
     let candidates = resumes;
@@ -166,7 +210,7 @@ const searchResumes = async (req, res) => {
       .filter((r) => passes(r))
       .sort(comparators[sort])
       .map(({ year, pcOrder, gradOrder, ...r }) => {
-        const pdfUrl = `${baseUrl}/api/resumes/${r.id}/file`;
+        const pdfUrl = r.resumeId ? `${baseUrl}/api/resumes/${r.resumeId}/file` : null;
         const score = scores.get(r.id);
         return {
           ...r,
@@ -186,14 +230,21 @@ const searchResumes = async (req, res) => {
 
 const visibleTo = (user) => (user.role === 'admin' ? {} : { $or: [{ listed: { $ne: false } }, { owner: user.id }] });
 
+const ownerVisible = async (viewer, ownerId) => {
+  if (viewer.role !== 'pledge') return true;
+  if (!ownerId) return false;
+  const owner = await User.findById(ownerId).select('role isActive oneOnOneOptIn').lean();
+  return canSeeMember(viewer, owner);
+};
+
 const getResumeFile = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ error: true, message: 'Invalid resume ID.' });
     }
-    const resume = await Resume.findOne({ _id: id, isActive: true, ...visibleTo(req.user) }).select('fileId name').lean();
-    if (!resume || !resume.fileId) {
+    const resume = await Resume.findOne({ _id: id, isActive: true, ...visibleTo(req.user) }).select('fileId name owner').lean();
+    if (!resume || !resume.fileId || !(await ownerVisible(req.user, resume.owner))) {
       return res.status(404).json({ error: true, message: 'Resume or file not found.' });
     }
     res.setHeader('Content-Type', 'application/pdf');
@@ -223,7 +274,7 @@ const getResumeById = async (req, res) => {
       .populate('keywords', 'name')
       .populate('owner', 'firstName lastName email');
 
-    if (!resume) {
+    if (!resume || !(await ownerVisible(req.user, resume.owner?._id))) {
       return res.status(404).json({ error: true, message: 'Resume not found.' });
     }
 

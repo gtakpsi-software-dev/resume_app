@@ -3,7 +3,7 @@ const PROBLEM = 'Standing should be Freshman, Sophomore, Junior or Senior.';
 
 const WORDS = [
   ['Freshman', /^(freshman|freshmen|fresh|fr|frosh|1|1st|first)(\s*years?)?$/i],
-  ['Sophomore', /^(sophomore|sophomores|soph|so|2|2nd|second)(\s*years?)?$/i],
+  ['Sophomore', /^(sophomore|sophomores|sophmore|sophmores|soph|so|2|2nd|second)(\s*years?)?$/i],
   ['Junior', /^(junior|juniors|jr|3|3rd|third)(\s*years?)?$/i],
   ['Senior', /^(senior|seniors|sr|4|4th|fourth)(\s*years?)?$/i],
 ];

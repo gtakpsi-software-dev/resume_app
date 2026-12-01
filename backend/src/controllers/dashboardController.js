@@ -1,4 +1,5 @@
 const { User, OneOnOne, FeedbackSummary, FeedbackAdjustment, AlumniSubmission } = require('../models');
+const { isOpenNow } = require('../utils/memberTerm');
 const { handle } = require('./alumniEditController');
 const { stats: verifyStats } = require('./alumniVerifyController');
 const { progressFor, groupBy } = require('../utils/feedbackProgress');
@@ -39,8 +40,11 @@ const pledgeCard = async (term, userId) => {
   };
 };
 
+const openNow = async (userId, now) => isOpenNow(await User.findById(userId).select('oneOnOneOptIn').lean(), now);
+
 const brotherCard = async (term, userId, now) => {
-  if (!term) return { term: null };
+  const openToOneOnOnes = await openNow(userId, now);
+  if (!term) return { term: null, openToOneOnOnes };
   const weeks = await termWeeks(term._id);
   const week = weekFor(weeks, now);
   const [semesterTotal, thisWeek] = await Promise.all([
@@ -51,6 +55,7 @@ const brotherCard = async (term, userId, now) => {
   ]);
   return {
     term: { id: term._id, label: `${term.term} ${term.year}` },
+    openToOneOnOnes,
     week: week ? { id: week._id, label: week.label, deadline: week.deadline } : null,
     mineThisWeek: thisWeek.length,
     semesterTotal,

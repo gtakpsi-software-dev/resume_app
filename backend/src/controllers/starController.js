@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
-const { User, Resume, Alumni, Star } = require('../models');
+const { User, Alumni, Star } = require('../models');
+const { canSeeMember, isBrotherRole } = require('../utils/memberView');
 const { handle } = require('./alumniEditController');
 const { httpError } = require('../utils/feedbackData');
 
@@ -10,9 +11,13 @@ const KINDS = {
     max: 50,
     allowed: (user) => user.role === 'pledge',
     denied: 'Only pledges can star brothers.',
-    exists: async (id) => {
-      const brother = await User.exists({ _id: id, role: { $in: ['brother', 'admin'] }, isActive: true });
-      return Boolean(brother && (await Resume.exists({ owner: id, isActive: true, listed: { $ne: false } })));
+    exists: async (id, viewer) => {
+      const brother = await User.findById(id).select('role isActive oneOnOneOptIn').lean();
+      return Boolean(brother && isBrotherRole(brother.role) && canSeeMember(viewer, brother));
+    },
+    visible: async (ids, viewer) => {
+      const brothers = await User.find({ _id: { $in: ids } }).select('role isActive oneOnOneOptIn').lean();
+      return brothers.filter((b) => isBrotherRole(b.role) && canSeeMember(viewer, b)).map((b) => String(b._id));
     },
   },
   alum: {
@@ -24,7 +29,7 @@ const KINDS = {
 };
 
 const kindOf = (req, value) => {
-  const kind = KINDS[value] ? value : null;
+  const kind = Object.hasOwn(KINDS, value) ? value : null;
   if (!kind) throw httpError(400, 'Unknown star type.');
   if (!KINDS[kind].allowed(req.user)) throw httpError(403, KINDS[kind].denied);
   return kind;
@@ -39,13 +44,15 @@ const starredIds = async (userId, kind) => (await Star.distinct('target', { user
 
 const listStars = handle('Loading stars', async (req, res) => {
   const kind = kindOf(req, req.query.kind);
-  res.status(200).json({ error: false, data: { kind, ids: await starredIds(req.user.id, kind) } });
+  const ids = await starredIds(req.user.id, kind);
+  const shown = KINDS[kind].visible ? await KINDS[kind].visible(ids, req.user) : ids;
+  res.status(200).json({ error: false, data: { kind, ids: shown } });
 });
 
 const addStar = handle('Starring', async (req, res) => {
   const kind = kindOf(req, req.params.kind);
   const target = targetOf(kind, req.params.targetId);
-  if (!(await KINDS[kind].exists(target))) throw notFound(kind);
+  if (!(await KINDS[kind].exists(target, req.user))) throw notFound(kind);
   const key = { user: req.user.id, kind, target };
   if (!(await Star.exists(key))) {
     const { max } = KINDS[kind];

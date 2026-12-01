@@ -29,6 +29,7 @@ const perUser = (limit, message) =>
 
 const editLimiter = perUser(60, 'Too many changes at once. Wait a moment and try again.');
 const exportLimiter = perUser(5, 'Too many exports. Wait a minute and try again.');
+const lookupLimiter = perUser(120, 'Too many lookups. Wait a moment and try again.');
 
 const profileUploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -64,6 +65,15 @@ const publicFormLimiter = rateLimit({
   message: { error: true, message: 'Too many tries from this network. Try again in an hour.' },
 });
 
+const correctionLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user.id,
+  message: { error: true, message: 'Too many corrections at once. Try again in an hour.' },
+});
+
 const jobLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,
@@ -85,6 +95,7 @@ module.exports = {
   authLimiter,
   searchLimiter,
   editLimiter,
+  lookupLimiter,
   exportLimiter,
   publicFormLimiter,
   profileUploadLimiter,
@@ -92,4 +103,5 @@ module.exports = {
   photoUploadLimiter,
   photoViewLimiter,
   jobLimiter,
+  correctionLimiter,
 };

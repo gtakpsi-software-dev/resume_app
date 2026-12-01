@@ -1,7 +1,15 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
+const { STATUSES, TIERS } = require('../utils/directoryValues');
+
 const ROLES = ['pledge', 'brother', 'admin'];
+
+const term = () =>
+  new mongoose.Schema({
+    term: { type: String, enum: ['Spring', 'Fall'], required: true },
+    year: { type: Number, required: true }
+  }, { _id: false });
 
 const userSchema = new mongoose.Schema({
   email: {
@@ -48,17 +56,11 @@ const userSchema = new mongoose.Schema({
     default: 0
   },
   pledgeClass: {
-    type: new mongoose.Schema({
-      term: { type: String, enum: ['Spring', 'Fall'], required: true },
-      year: { type: Number, required: true }
-    }, { _id: false }),
+    type: term(),
     default: undefined
   },
   graduation: {
-    type: new mongoose.Schema({
-      term: { type: String, enum: ['Spring', 'Fall'], required: true },
-      year: { type: Number, required: true }
-    }, { _id: false }),
+    type: term(),
     default: undefined
   },
   standing: {
@@ -70,6 +72,34 @@ const userSchema = new mongoose.Schema({
     fileId: mongoose.Schema.Types.ObjectId,
     contentType: String,
     updatedAt: Date
+  },
+  directory: {
+    status: { type: String, enum: STATUSES },
+    tier: { type: String, enum: TIERS },
+    directorships: { type: [String], default: undefined },
+    major: String,
+    house: String,
+    family: String,
+    phone: String,
+    linkedin: String,
+    hometown: String,
+    gtEmail: String,
+    gtUsername: String,
+    gtidHash: { type: String, select: false },
+    dietary: String,
+    gender: String,
+    birthday: Date,
+    venmo: String,
+    zelle: String,
+    importedAt: Date
+  },
+  directoryLocks: {
+    type: [String],
+    default: undefined
+  },
+  oneOnOneOptIn: {
+    type: term(),
+    default: undefined
   }
 }, {
   timestamps: true
@@ -93,6 +123,7 @@ userSchema.methods.validPassword = async function(password) {
 userSchema.methods.toJSON = function() {
   const obj = this.toObject();
   delete obj.password;
+  if (obj.directory) delete obj.directory.gtidHash;
   return obj;
 };
 

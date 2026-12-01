@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { User, Resume, Alumni, AlumniChange, EmailCode, Experience, Setting, Star } = require('../models');
+const { User, Resume, Alumni, AlumniChange, EmailCode, Experience, Setting, Star, Correction } = require('../models');
 const { actor, handle, httpError, inTransaction, saveNewAlum, saveAlumChanges } = require('./alumniEditController');
 const { cleanFields } = require('../utils/alumniEdit');
 const { importKey } = require('../utils/alumniNormalize');
@@ -107,9 +107,9 @@ const RAW_FIELDS = (user, resume) => {
     firstName: user.firstName,
     lastName: user.lastName,
     email: contactEmails(user, resume)[0] || null,
-    phone: resume?.phone || null,
-    linkedin: resume?.linkedin || null,
-    major: known(resume?.major),
+    phone: user.directory?.phone || resume?.phone || null,
+    linkedin: user.directory?.linkedin || resume?.linkedin || null,
+    major: user.directory?.major || known(resume?.major),
     graduation,
     pledgeClass: pcOf(user),
   };
@@ -211,6 +211,7 @@ const removeAccount = async (user, session) => {
   await Experience.deleteMany({ user: user._id }, { session });
   await Experience.updateMany({ bookmarkedBy: user._id }, { $pull: { bookmarkedBy: user._id } }, { session });
   await Star.deleteMany({ $or: [{ user: user._id }, { kind: 'brother', target: user._id }] }, { session });
+  await Correction.deleteMany({ user: user._id }, { session });
   const deleted = await User.findOneAndDelete({ _id: user._id, role: { $in: ['brother', 'admin'] }, isActive: true }, { session });
   if (!deleted) throw httpError(409, 'Their account changed. Reload and try again.');
   return { resume, photoId: deleted.photo?.fileId || null };
