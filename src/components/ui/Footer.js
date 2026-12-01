@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { isFocusedRoute } from "@/lib/navigation";
+import { useAuth } from "@/lib/AuthContext";
 
 const socials = [
   { href: "https://www.instagram.com/gtakpsi/", label: "Instagram" },
@@ -11,6 +12,8 @@ const socials = [
 
 export default function Footer() {
   const pathname = usePathname();
+  const { isSignedIn, isLoading } = useAuth();
+  if (pathname === "/" && (isLoading || !isSignedIn)) return null;
   const focused = isFocusedRoute(pathname) && !pathname.startsWith("/auth") && !pathname.startsWith("/alumni-update");
   return (
     <footer className={`bg-navy-deep text-paper/85 ${focused ? "max-md:hidden" : ""}`}>

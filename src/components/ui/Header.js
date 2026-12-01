@@ -107,22 +107,7 @@ export default function Header() {
     </>
   );
 
-  if (pathname === "/" && !signedIn) {
-    return (
-      <header className="absolute inset-x-0 top-0 z-40 pt-safe text-paper">
-        <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-5 sm:px-8 md:h-16" aria-label="Main">
-          <Link href="/" className="-ml-2 flex min-h-11 items-center px-2" aria-label="Home">
-            <span className="font-display text-xl tracking-[0.1em]">ΑΚΨ</span>
-          </Link>
-          {!loading && (
-            <Link href="/auth/login" className={`${navText} hidden text-paper/85 hover:text-paper md:block`}>
-              Sign in
-            </Link>
-          )}
-        </nav>
-      </header>
-    );
-  }
+  if (pathname === "/" && !signedIn) return null;
 
   if (isPublicForm) {
     return (
@@ -146,9 +131,11 @@ export default function Header() {
     </div>
   );
 
+  const onAuthPage = pathname.startsWith("/auth");
+
   const phoneAction = () => {
     if (loading) return null;
-    if (!signedIn) return signedOut;
+    if (!signedIn) return onAuthPage ? null : signedOut;
     if (inOneOnOneForm) {
       return (
         <Link href="/one-on-ones" className={`${navText} flex min-h-11 items-center px-2 text-paper/85`}>
@@ -172,7 +159,7 @@ export default function Header() {
     <div className="h-9 w-9 animate-pulse rounded-full bg-paper/20" />
   ) : signedIn ? (
     <AccountMenu user={user} groups={groups} onSignOut={handleSignOut} />
-  ) : (
+  ) : onAuthPage ? null : (
     signedOut
   );
 
@@ -183,7 +170,7 @@ export default function Header() {
           {brand}
         </Link>
 
-        <div className="hidden items-center gap-10 md:flex">
+        <div className={`hidden items-center gap-10 ${onAuthPage && !signedIn ? "" : "md:flex"}`}>
           {MAIN_LINKS.map((link) => (
             <Link key={link.href} href={link.href} className={linkClass(link.href)} aria-current={isCurrent(link.href) ? "page" : undefined}>
               {link.label}
