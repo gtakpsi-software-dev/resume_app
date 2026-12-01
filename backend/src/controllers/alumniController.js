@@ -2,6 +2,7 @@ const { Alumni, AlumniSubmission, Star } = require('../models');
 const { INDUSTRIES } = require('../utils/alumniNormalize');
 const { parseQuery, searchFields, rankAlumni, classLabel } = require('../utils/alumniSearch');
 const { queryEmbedding } = require('../utils/alumniEmbedding');
+const { isEnabled } = require('../utils/features');
 
 const PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 100;
@@ -105,7 +106,7 @@ const listAlumni = async (req, res) => {
       (e) => isListed(e, { archived, canEdit }) && (!starredOnly || starred.has(e.view.id))
     );
     const searching = terms.length > 0;
-    const ranking = searching && rankAlumni(visible, terms, await queryEmbedding(q));
+    const ranking = searching && rankAlumni(visible, terms, (await isEnabled('semanticSearch', req.user)) ? await queryEmbedding(q) : null);
     const matched = visible
       .filter((entry) => !searching || ranking.scores.has(entry.view.id))
       .map((entry) => ({ entry, view: entry.view, score: searching ? ranking.scores.get(entry.view.id) : 0 }));

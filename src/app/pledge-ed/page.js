@@ -14,6 +14,7 @@ import SummariesTab from "@/components/feedback/SummariesTab";
 import Tabs from "@/components/feedback/Tabs";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
+import { useAuth } from "@/lib/AuthContext";
 
 const TAB_KEYS = ["overview", "plan", "approvals", "alumni", "summaries"];
 const NO_PLAN = 409;
@@ -31,6 +32,7 @@ function PledgeEd() {
   const tab = TAB_KEYS.includes(params.get("tab")) ? params.get("tab") : "overview";
   const [state, setState] = useState({ loading: true, dashboard: null, term: null, weeks: [], error: "" });
   const [notice, setNotice] = useState("");
+  const { hasFeature } = useAuth();
 
   const load = useCallback(async () => {
     const [dashboard, terms, weeks] = await Promise.allSettled([feedbackAPI.dashboard(), feedbackAPI.terms(), feedbackAPI.weeks()]);
@@ -65,7 +67,7 @@ function PledgeEd() {
     { key: "plan", label: "Plan" },
     { key: "approvals", label: "Virtual approvals", count: dashboard?.pendingVirtual || 0 },
     { key: "alumni", label: "Alumni 1:1s" },
-    { key: "summaries", label: "Summaries" },
+    ...(hasFeature("aiSummaries") ? [{ key: "summaries", label: "Summaries" }] : []),
   ];
 
   let body;
@@ -73,7 +75,7 @@ function PledgeEd() {
   else if (tab === "plan") body = <PlanTab term={term} weeks={weeks} onChanged={changed} />;
   else if (tab === "approvals") body = <ApprovalsTab onChanged={changed} />;
   else if (tab === "alumni") body = <AlumniTab onChanged={changed} />;
-  else if (tab === "summaries") body = <SummariesTab weeks={weeks} pledges={dashboard?.pledges || []} />;
+  else if (tab === "summaries" && hasFeature("aiSummaries")) body = <SummariesTab weeks={weeks} pledges={dashboard?.pledges || []} />;
   else body = <OverviewTab data={dashboard} onChanged={changed} goToPlan={() => setTab("plan")} />;
 
   const termLabel = term ? `${term.term} ${term.year}` : "No semester plan yet";

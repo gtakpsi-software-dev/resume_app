@@ -5,6 +5,7 @@ const { stats: verifyStats } = require('./alumniVerifyController');
 const { progressFor, groupBy } = require('../utils/feedbackProgress');
 const { activeTerm, termWeeks, weekFor, presentWeek, presentPledge, pledgeView, PROGRESS_FIELDS } = require('../utils/feedbackData');
 const { graduatesBy } = require('../utils/graduation');
+const { isEnabled } = require('../utils/features');
 const { currentPledgeClass, samePledgeClass } = require('../utils/pledgeClass');
 
 const PLEDGE_FIELDS = 'firstName lastName photo pledgeClass';
@@ -21,9 +22,9 @@ const weekSnapshot = (week) => week && {
   status: week.status,
 };
 
-const pledgeCard = async (term, userId) => {
+const pledgeCard = async (term, userId, withSummaries) => {
   if (!term) return { term: null };
-  const view = await pledgeView(term, userId);
+  const view = await pledgeView(term, userId, { withSummaries });
   const current = view.weeks.find((w) => String(w.id) === String(view.currentWeekId));
   const last = [...view.weeks].reverse().find((w) => w.closed);
   return {
@@ -68,7 +69,7 @@ const brotherCard = async (term, userId, now) => {
   };
 };
 
-const pledgeEdCard = async (term, now) => {
+const pledgeEdCard = async (term, now, withSummaries) => {
   if (!term) return { term: null };
   const weeks = await termWeeks(term._id);
   const week = weekFor(weeks, now);
@@ -78,7 +79,7 @@ const pledgeEdCard = async (term, now) => {
     OneOnOne.find({ term: term._id }).select(PROGRESS_FIELDS).lean(),
     FeedbackAdjustment.find({ term: term._id }).lean(),
     OneOnOne.countDocuments({ term: term._id, mode: 'virtual', virtualStatus: 'pending' }),
-    lastClosed ? FeedbackSummary.countDocuments({ week: lastClosed._id }) : 0,
+    lastClosed && withSummaries ? FeedbackSummary.countDocuments({ week: lastClosed._id }) : 0,
   ]);
   const docsBy = groupBy(docs, 'pledge');
   const adjustmentsBy = groupBy(adjustments, 'pledge');
@@ -97,7 +98,7 @@ const pledgeEdCard = async (term, now) => {
     behind,
     onTrack: rows.length - behind.length,
     pendingVirtual,
-    lastClosed: lastClosed ? { ...presentWeek(lastClosed), summaries } : null,
+    lastClosed: lastClosed ? { ...presentWeek(lastClosed), summaries, summariesOn: withSummaries } : null,
   };
 };
 
@@ -136,10 +137,11 @@ const home = handle('Loading your dashboard', async (req, res) => {
   const { id, role, canEditAlumni, canPledgeEd } = req.user;
   const isPledge = role === 'pledge';
   const term = await activeTerm();
+  const withSummaries = await isEnabled('aiSummaries', req.user);
   const [pledge, brother, pledgeEd, alumni, admin] = await Promise.all([
-    isPledge ? pledgeCard(term, id) : null,
+    isPledge ? pledgeCard(term, id, withSummaries) : null,
     isPledge ? null : brotherCard(term, id, now),
-    canPledgeEd ? pledgeEdCard(term, now) : null,
+    canPledgeEd ? pledgeEdCard(term, now, withSummaries) : null,
     canEditAlumni ? alumniCard(id) : null,
     role === 'admin' ? adminCard(now) : null,
   ]);

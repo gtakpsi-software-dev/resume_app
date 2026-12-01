@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { authAPI } from './api';
+import { authAPI, featuresAPI } from './api';
 import { setAdminSession } from './adminSession';
 
 const RANK = { pledge: 1, brother: 2, admin: 3 };
@@ -17,6 +17,7 @@ const failure = (error, fallback) => new Error(error.response?.data?.message || 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [features, setFeatures] = useState({});
 
   const startSession = useCallback((next, token) => {
     if (token) localStorage.setItem('token', token);
@@ -37,6 +38,28 @@ export function AuthProvider({ children }) {
       if (error.response?.status === 401 || error.response?.status === 404) startSession(null);
     }
   }, [startSession]);
+
+  const userId = user?.id;
+  const userRole = user?.role;
+
+  const refreshFeatures = useCallback(async () => {
+    try {
+      const { data } = await featuresAPI.get();
+      setFeatures(data.data.features || {});
+      return data.data;
+    } catch {
+      setFeatures({});
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setFeatures({});
+      return;
+    }
+    refreshFeatures();
+  }, [userId, userRole, refreshFeatures]);
 
   useEffect(() => {
     refresh().finally(() => setIsLoading(false));
@@ -83,6 +106,9 @@ export function AuthProvider({ children }) {
     isBrother: hasRole(user, 'brother'),
     isAdmin: hasRole(user, 'admin'),
     isOwner: Boolean(user?.isOwner),
+    features,
+    hasFeature: (key) => Boolean(features[key]),
+    refreshFeatures,
     canEditAlumni: Boolean(user?.canEditAlumni),
     canPledgeEd: Boolean(user?.canPledgeEd ?? (user?.role === 'admin' || user?.pledgeEd)),
     signIn,

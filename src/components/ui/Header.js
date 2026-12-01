@@ -85,9 +85,9 @@ function AccountMenu({ user, groups, onSignOut }) {
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading: loading, isSignedIn: signedIn, isBrother, isAdmin, canEditAlumni, canPledgeEd, signOut } = useAuth();
+  const { user, isLoading: loading, isSignedIn: signedIn, isBrother, isAdmin, isOwner, canEditAlumni, canPledgeEd, signOut } = useAuth();
 
-  const groups = accountGroups({ isAdmin, isBrother, isPledge: user?.role === "pledge", canEditAlumni, canPledgeEd });
+  const groups = accountGroups({ isAdmin, isOwner, isBrother, isPledge: user?.role === "pledge", canEditAlumni, canPledgeEd });
   const isPublicForm = pathname.startsWith("/alumni-update");
   const inOneOnOneForm = /^\/one-on-ones\/[^/]+$/.test(pathname);
 

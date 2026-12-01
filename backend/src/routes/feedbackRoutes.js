@@ -4,6 +4,9 @@ const { editLimiter } = require('../middleware/rateLimit');
 const feedback = require('../controllers/feedbackController');
 const plan = require('../controllers/feedbackPlanController');
 const board = require('../controllers/feedbackDashboardController');
+const { requireFeature } = require('../utils/features');
+
+const summariesOn = requireFeature('aiSummaries', 'AI summaries are turned off right now.');
 
 const router = express.Router();
 
@@ -41,8 +44,8 @@ router.get('/alumni', canPledgeEd, board.listAlumni);
 router.post('/alumni', canPledgeEd, board.logAlumni);
 router.delete('/alumni/:id', canPledgeEd, board.deleteAlumni);
 
-router.get('/summaries', canPledgeEd, board.listSummaries);
-router.post('/summaries/run', canPledgeEd, board.runSummariesNow);
+router.get('/summaries', canPledgeEd, summariesOn, board.listSummaries);
+router.post('/summaries/run', canPledgeEd, summariesOn, board.runSummariesNow);
 
 router.put('/:id', isBrother, feedback.updateEntry);
 router.delete('/:id', isBrother, feedback.deleteEntry);

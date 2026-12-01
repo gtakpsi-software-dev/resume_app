@@ -8,6 +8,7 @@ const {
   OneOnOne,
 } = require('../models');
 const { handle } = require('./alumniEditController');
+const { isEnabled } = require('../utils/features');
 const { progressFor, groupBy, canDecide, DECIDE_DAYS } = require('../utils/feedbackProgress');
 const { parseDate, startOfDay } = require('../utils/feedbackTime');
 const {
@@ -66,12 +67,13 @@ const brotherCounts = async (docs) => {
 const dashboard = handle('Loading dashboard', async (req, res) => {
   const term = await termFor(req.query.term);
   const now = new Date();
+  const withSummaries = await isEnabled('aiSummaries', req.user);
   const [weeks, pledges, docs, adjustments, summaries] = await Promise.all([
     termWeeks(term._id),
     User.find({ role: 'pledge', isActive: true }).select('firstName lastName photo pledgeClass').sort({ firstName: 1, lastName: 1 }).lean(),
     OneOnOne.find({ term: term._id }).select(PROGRESS_FIELDS).lean(),
     FeedbackAdjustment.find({ term: term._id }).lean(),
-    FeedbackSummary.find({ term: term._id }).lean(),
+    withSummaries ? FeedbackSummary.find({ term: term._id }).lean() : [],
   ]);
   const docsBy = groupBy(docs, 'pledge');
   const adjustmentsBy = groupBy(adjustments, 'pledge');
@@ -115,7 +117,7 @@ const pledgeDetail = handle('Loading pledge', async (req, res) => {
     .lean();
   if (!pledge) throw httpError(404, 'Pledge not found.');
   const term = await termFor(req.query.term);
-  const view = await pledgeView(term, pledge._id, { withRates: true });
+  const view = await pledgeView(term, pledge._id, { withRates: true, withSummaries: await isEnabled('aiSummaries', req.user) });
   res.status(200).json({ error: false, data: { pledge: presentPledge(pledge), ...view } });
 });
 

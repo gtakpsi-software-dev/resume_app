@@ -1,4 +1,5 @@
 const express = require('express');
+const { requireFeature } = require('../utils/features');
 const { listAlumni } = require('../controllers/alumniController');
 const {
   getAlum,
@@ -24,6 +25,7 @@ const { authenticate, canEditAlumni } = require('../middleware/auth');
 const { searchLimiter, editLimiter, exportLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
+const linksOn = requireFeature('alumniUpdateLinks', 'Update links are turned off right now.');
 
 const limitChanges = (req, res, next) => (req.method === 'GET' ? next() : editLimiter(req, res, next));
 
@@ -38,11 +40,11 @@ router.get('/verify', getQueue);
 router.post('/verify/claim', claimAlumni);
 router.post('/verify/release', releaseAlumni);
 router.get('/links', listLinks);
-router.post('/links', createLink);
+router.post('/links', linksOn, createLink);
 router.post('/links/:id/revoke', revokeLink);
 router.post('/links/:id/reject-pending', rejectLinkPending);
 router.get('/rounds', listRounds);
-router.post('/rounds', createRound);
+router.post('/rounds', linksOn, createRound);
 router.post('/rounds/:id/close', closeRound);
 router.get('/submissions', listSubmissions);
 router.post('/submissions/:id/approve', approveSubmission);

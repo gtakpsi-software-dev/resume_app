@@ -3,6 +3,7 @@ const { findOrCreateCompanies, findOrCreateKeywords } = require('../utils/resume
 const { streamFileToResponse, readFileToBuffer } = require('../utils/gridfs');
 const { extractContactInfo, MAX_PDF_PAGES } = require('../utils/resumeParser');
 const { generateEmbeddings } = require('../utils/voyageService');
+const { isEnabled } = require('../utils/features');
 const { photoUrl } = require('../utils/photoUrl');
 const { BROTHER_ROLES, canSeeMember, isBrotherRole } = require('../utils/memberView');
 const { isOpenNow } = require('../utils/memberTerm');
@@ -178,7 +179,7 @@ const searchResumes = async (req, res) => {
       const keywordHits = (complete.length ? complete : matches).sort((a, b) => b.match.score - a.match.score);
       keywordHits.forEach((h) => reasons.set(h.id, h.match.reasons));
 
-      const vectorIds = await vectorRanking(q).catch(() => null);
+      const vectorIds = (await isEnabled('semanticSearch', req.user)) ? await vectorRanking(q).catch(() => null) : null;
       mode = vectorIds ? 'hybrid' : 'keyword';
       (vectorIds || []).forEach((id) => !reasons.has(id) && reasons.set(id, ['Similar experience']));
 

@@ -151,6 +151,11 @@ export const publicAPI = {
   submitUpdate: (token, update) => api.post('/public/alumni-update', { ...update, token }),
 };
 
+export const featuresAPI = {
+  get: () => api.get('/features'),
+  set: (key, audience) => api.patch(`/features/${key}`, { audience }),
+};
+
 export const dashboardAPI = {
   home: () => api.get('/dashboard'),
 };

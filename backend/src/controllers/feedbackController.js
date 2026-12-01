@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { User, OneOnOne, FeedbackWeek } = require('../models');
 const { handle } = require('./alumniEditController');
+const { isEnabled } = require('../utils/features');
 const { SECTIONS, BROTHER_TYPES, SCORE_LABELS } = require('../utils/feedbackRubric');
 const {
   httpError,
@@ -205,7 +206,8 @@ const myProgress = handle('Loading your progress', async (req, res) => {
   if (req.user.role !== 'pledge') throw httpError(403, 'This page is for pledges.');
   const term = await activeTerm();
   if (!term) return res.status(200).json({ error: false, data: { term: null } });
-  res.status(200).json({ error: false, data: await pledgeView(term, req.user.id) });
+  const withSummaries = await isEnabled('aiSummaries', req.user);
+  res.status(200).json({ error: false, data: await pledgeView(term, req.user.id, { withSummaries }) });
 });
 
 const metList = handle('Loading 1:1s', async (req, res) => {
