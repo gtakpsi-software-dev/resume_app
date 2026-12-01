@@ -15,7 +15,7 @@ export default function HeroPhoto() {
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-cover object-bottom lg:object-[50%_35%]"
+          className="h-full w-full object-cover object-bottom sm:object-top lg:object-[50%_35%]"
         />
       </picture>
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,31,58,0.4)_0%,rgba(0,31,58,0)_16%,rgba(0,31,58,0)_58%,rgba(0,31,58,0.88)_86%,var(--color-navy-deep)_100%)] lg:bg-[linear-gradient(180deg,rgba(0,31,58,0.45)_0%,rgba(0,31,58,0)_18%,rgba(0,31,58,0.1)_45%,rgba(0,31,58,0.8)_72%,var(--color-navy-deep)_100%)]" />
