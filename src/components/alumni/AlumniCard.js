@@ -2,26 +2,21 @@
 
 import { useState } from "react";
 import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, PhoneIcon } from "@heroicons/react/24/outline";
+import LineIcon from "@/components/ui/LineIcon";
 import Button, { buttonClass } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
 import Tag from "@/components/ui/Tag";
 import { StarButton, StarCorner } from "@/components/ui/StarToggle";
 import CardName from "@/components/ui/CardName";
+import initials from "@/lib/initials";
 
-const initials = (name = "") =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
 
 const role = ({ position, company }) => [position, company].filter(Boolean).join(" at ");
 
 export default function AlumniCard({ alum, canSeeContact, onEdit, star = null }) {
   const [open, setOpen] = useState(false);
-  const { name, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact, status, reasons = [] } = alum;
+  const { name, altName, industry, classLabel, location, major, linkedin, chapterRoles, email, phone, hasContact, status, reasons = [] } = alum;
   const work = role(alum);
   const meta = [classLabel, location].filter(Boolean);
   const note = reasons.length ? reasons.join(" · ") : industry;
@@ -46,7 +41,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
 
           {work && (
             <p className="mt-5 flex items-start gap-2 text-sm text-ink-soft">
-              <BriefcaseIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+              <LineIcon icon={BriefcaseIcon} />
               <span className="line-clamp-2">{work}</span>
             </p>
           )}
@@ -67,6 +62,7 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
           <div className="space-y-2 text-ink-soft">
             {work && <p className="text-ink">{work}</p>}
             {meta.length > 0 && <p className="text-sm">{meta.join(" · ")}</p>}
+            {altName && <p className="text-sm text-muted">Also goes by {altName}</p>}
             {star && (
               <div className="-ml-3">
                 <StarButton star={star} name={name} />
@@ -93,13 +89,13 @@ export default function AlumniCard({ alum, canSeeContact, onEdit, star = null })
             <div className="space-y-2 text-sm">
               {email && (
                 <a href={`mailto:${email}`} className="flex items-center gap-2 text-ink hover:underline">
-                  <EnvelopeIcon className="h-4 w-4 text-muted" />
+                  <LineIcon icon={EnvelopeIcon} />
                   <span className="truncate">{email}</span>
                 </a>
               )}
               {phone && (
                 <a href={`tel:${phone}`} className="flex items-center gap-2 text-ink hover:underline">
-                  <PhoneIcon className="h-4 w-4 text-muted" />
+                  <LineIcon icon={PhoneIcon} />
                   {phone}
                 </a>
               )}

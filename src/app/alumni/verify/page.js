@@ -227,7 +227,7 @@ function VerifyPage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-5 px-5 pb-6 pt-5 sm:gap-8 sm:px-8 sm:pb-10 sm:pt-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-5 px-5 pb-6 pt-5 sm:gap-8 sm:px-8 sm:pb-10 sm:pt-10">
           <div className="max-w-xl">
             <Link href="/alumni" className="hit font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm hover:text-paper">
               ← Alumni
@@ -245,7 +245,7 @@ function VerifyPage() {
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-5 py-8 sm:px-8">
         {notice && <Notice>{notice}</Notice>}
         {body}
       </div>

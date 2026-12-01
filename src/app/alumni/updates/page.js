@@ -152,7 +152,7 @@ function UpdatesPage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div>
             <Link href="/alumni" className="hit font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm hover:text-paper">
               ← Alumni
@@ -167,7 +167,7 @@ function UpdatesPage() {
       </section>
 
       <div className="sticky top-header z-30 border-b border-line bg-paper">
-        <div className="no-scrollbar scroll-fade-x mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-2.5 pr-8 sm:px-8 sm:py-3">
+        <div className="no-scrollbar scroll-fade-x mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 py-2.5 pr-8 sm:px-8 sm:py-3">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -184,7 +184,7 @@ function UpdatesPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-5 sm:px-8 sm:py-8">
+      <div className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-5 py-5 sm:px-8 sm:py-8">
         {notice && <Notice tone="success">{notice}</Notice>}
         <Notice tone="error">{error}</Notice>
         {body}

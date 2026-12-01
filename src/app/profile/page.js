@@ -111,7 +111,7 @@ function ProfilePage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
           <div className="min-w-0">
             <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">
               {[ROLE_LABELS[user.role] || "Member", user.pledgeClass && `PC ${pledgeClassLabel(user.pledgeClass)}`, user.standing]
@@ -127,7 +127,7 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8">
+      <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8">
         {notice && <Notice tone={notice.tone} className="mb-6">{notice.text}</Notice>}
 
         {resume ? (
