@@ -1,0 +1,7 @@
+backend
+.claude
+docs
+.env
+.env.*
+!.env.example
+.next

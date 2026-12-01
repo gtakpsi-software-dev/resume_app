@@ -1,11 +1,15 @@
+const normalize = (origin) => origin.trim().replace(/\/+$/, '');
+
 const ORIGINS = [
-  'https://gtakpsi-resume-app.vercel.app',
-  'http://localhost:3000',
-  ...(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
-];
+  process.env.APP_URL || '',
+  ...(process.env.CORS_ORIGINS || '').split(','),
+  ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000']),
+]
+  .map(normalize)
+  .filter(Boolean);
 
 const siteOrigin = (req) => {
-  const configured = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  const configured = normalize(process.env.APP_URL || '');
   if (configured) return configured;
   const origin = req.get('origin');
   return origin && ORIGINS.includes(origin) ? origin : null;

@@ -64,6 +64,14 @@ const publicFormLimiter = rateLimit({
   message: { error: true, message: 'Too many tries from this network. Try again in an hour.' },
 });
 
+const jobLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: true, message: 'Too many requests.' },
+});
+
 const memberUploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 200,
@@ -83,4 +91,5 @@ module.exports = {
   memberUploadLimiter,
   photoUploadLimiter,
   photoViewLimiter,
+  jobLimiter,
 };

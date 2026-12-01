@@ -9,6 +9,14 @@ require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
  * @param {string} model - The Voyage AI model to use (default: voyage-3)
  * @returns {Promise<number[][]>} - Array of embeddings
  */
+const ATLAS_KEY_PREFIX = 'al-';
+
+const embeddingsUrl = (apiKey) => {
+    const base = process.env.VOYAGE_BASE_URL
+        || (apiKey.startsWith(ATLAS_KEY_PREFIX) ? 'https://ai.mongodb.com/v1' : 'https://api.voyageai.com/v1');
+    return `${base.replace(/\/+$/, '')}/embeddings`;
+};
+
 const generateEmbeddings = async (input, model = process.env.VOYAGE_MODEL || 'voyage-3') => {
     const apiKey = process.env.VOYAGE_API_KEY;
 
@@ -19,7 +27,7 @@ const generateEmbeddings = async (input, model = process.env.VOYAGE_MODEL || 'vo
 
     try {
         const response = await axios.post(
-            'https://api.voyageai.com/v1/embeddings',
+            embeddingsUrl(apiKey),
             {
                 input,
                 model
