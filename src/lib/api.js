@@ -82,6 +82,18 @@ export const usersAPI = {
   crossOver: (ids) => api.post('/users/crossover', { ids }),
   graduatePreview: () => api.get('/users/graduate'),
   graduate: (ids, emailLinks, advanceStanding) => api.post('/users/graduate', { ids, emailLinks, advanceStanding }),
+  importDirectory: (text, dryRun, restore = []) => api.post('/users/directory/import', { text, dryRun, restore }),
+  directory: (id) => api.get(`/users/${id}/directory`),
+  updateDirectory: (id, values, unlock) => api.patch(`/users/${id}/directory`, { values, unlock }),
+  semesterCheck: () => api.get('/users/semester-check'),
+  corrections: (view) => api.get('/users/corrections', { params: { view } }),
+  approveCorrection: (id, value, clear = false) => api.post(`/users/corrections/${id}/approve`, { value, clear }),
+  rejectCorrection: (id, reason) => api.post(`/users/corrections/${id}/reject`, { reason }),
+  markCorrectionCopied: (id) => api.post(`/users/corrections/${id}/copied`),
+};
+
+export const membersAPI = {
+  get: (id) => api.get(`/members/${id}`),
 };
 
 export const resumeAPI = {
@@ -103,6 +115,9 @@ export const profileAPI = {
     return api.put('/profile/photo', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
   },
   removePhoto: () => api.delete('/profile/photo'),
+  setOneOnOnes: (open) => api.put('/profile/one-on-ones', { open }),
+  corrections: () => api.get('/profile/corrections'),
+  reportCorrection: (correction) => api.post('/profile/corrections', correction),
 };
 
 export const alumniAPI = {

@@ -15,6 +15,7 @@ export default function MemberSettings({ user, resume, onSave }) {
   const [notice, setNotice] = useState(null);
   const canHide = Boolean(resume) && user.role !== "pledge";
   const pc = pledgeClassLabel(user.pledgeClass);
+  const fromSheet = Boolean(user.fromDirectory);
 
   const saveField = async (changes, text) => {
     setSaving(true);
@@ -30,7 +31,7 @@ export default function MemberSettings({ user, resume, onSave }) {
   };
 
   const setListed = (listed) =>
-    saveField({ listed }, listed ? "Your resume is on the Brothers page." : "Your resume is hidden from the Brothers page.");
+    saveField({ listed }, listed ? "Your resume shows on your Brothers card." : "Your resume is hidden from your Brothers card.");
 
   return (
     <div className="space-y-5">
@@ -55,25 +56,38 @@ export default function MemberSettings({ user, resume, onSave }) {
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </Select>
-        <p id="graduationHelp" className="mt-1.5 text-xs text-muted">{GRAD_HINT}</p>
+        <p id="graduationHelp" className="mt-1.5 text-xs text-muted">
+          {GRAD_HINT}
+          {fromSheet && " Your choice here wins over the chapter directory."}
+        </p>
       </div>
 
-      <div>
-        <Label htmlFor="standing">Class year</Label>
-        <Select
-          id="standing"
-          value={user.standing || ""}
-          disabled={saving}
-          onChange={(e) => saveField({ standing: e.target.value || null }, "Saved your class year.")}
-          aria-describedby="standingHelp"
-        >
-          <option value="">{user.standing ? "Not set" : "Add your class year"}</option>
-          {STANDINGS.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </Select>
-        <p id="standingHelp" className="mt-1.5 text-xs text-muted">{STANDING_HINT}</p>
-      </div>
+      {fromSheet ? (
+        <div>
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-ink-soft">Class year</span>
+            {user.standing ? <span className="text-ink">{user.standing}</span> : <span className="text-xs text-muted">Not in the directory</span>}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">From the chapter directory. It moves up each spring. Report a correction below if it&apos;s wrong.</p>
+        </div>
+      ) : (
+        <div>
+          <Label htmlFor="standing">Class year</Label>
+          <Select
+            id="standing"
+            value={user.standing || ""}
+            disabled={saving}
+            onChange={(e) => saveField({ standing: e.target.value || null }, "Saved your class year.")}
+            aria-describedby="standingHelp"
+          >
+            <option value="">{user.standing ? "Not set" : "Add your class year"}</option>
+            {STANDINGS.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </Select>
+          <p id="standingHelp" className="mt-1.5 text-xs text-muted">{STANDING_HINT}</p>
+        </div>
+      )}
 
       {canHide && (
         <label className="flex cursor-pointer items-start gap-3 text-sm text-ink">
@@ -85,8 +99,8 @@ export default function MemberSettings({ user, resume, onSave }) {
             className="mt-0.5 h-4 w-4 accent-navy"
           />
           <span>
-            Show my resume on the Brothers page
-            <span className="mt-0.5 block text-xs text-muted">Pledges use it to find brothers for coffee chats.</span>
+            Show my resume on my Brothers card
+            <span className="mt-0.5 block text-xs text-muted">You stay in the directory either way.</span>
           </span>
         </label>
       )}

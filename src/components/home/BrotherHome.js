@@ -32,10 +32,21 @@ function ThisWeekList({ entries, total }) {
   );
 }
 
+function OpenNudge({ open }) {
+  if (open !== false) return null;
+  return (
+    <p className="mb-4 rounded-2xl border border-gold/40 bg-gold-soft/60 px-4 py-3 text-sm text-ink-soft">
+      Pledges can&apos;t see you this semester.{" "}
+      <Link href="/profile" className="text-ink underline underline-offset-4">Open up for 1:1s on your profile</Link>.
+    </p>
+  );
+}
+
 export default function BrotherHome({ data }) {
   if (!data?.term) {
     return (
       <DashCard title="Pledge 1:1s">
+        <OpenNudge open={data?.openToOneOnOnes} />
         <p className="text-sm text-muted">There&apos;s no 1:1 plan this semester yet.</p>
         <Button href="/pledges" variant="outline" size="sm" className="mt-5">Browse pledges</Button>
       </DashCard>
@@ -43,6 +54,7 @@ export default function BrotherHome({ data }) {
   }
   return (
     <DashCard title={data.week ? `1:1s · ${data.week.label}` : "Pledge 1:1s"} action={{ href: "/one-on-ones", label: "My 1:1s" }}>
+      <OpenNudge open={data.openToOneOnOnes} />
       {data.week ? (
         <p className="text-sm text-muted">{dueText(data.week.deadline)}</p>
       ) : (

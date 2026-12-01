@@ -16,6 +16,10 @@ import AddPerson from "@/components/people/AddPerson";
 import MemberResume from "@/components/people/MemberResume";
 import CrossOver from "@/components/people/CrossOver";
 import GraduateBrothers from "@/components/people/GraduateBrothers";
+import DirectoryImport from "@/components/people/DirectoryImport";
+import DirectoryEditor from "@/components/people/DirectoryEditor";
+import CorrectionsQueue from "@/components/people/CorrectionsQueue";
+import SemesterCheck from "@/components/people/SemesterCheck";
 
 const VIEWS = [
   { key: "all", label: "Everyone", test: (p) => p.isActive },
@@ -28,7 +32,7 @@ const VIEWS = [
 
 const ACCESS = [
   ["Pledge", "Brothers, Pledges and Alumni pages, plus their own profile. Listed on Pledges."],
-  ["Brother", "Same pages. Listed on Brothers and can hide their resume from it."],
+  ["Brother", "Same pages. Every brother is on Brothers. Pledges only see the ones open to 1:1s this semester."],
   ["Admin", "Plus this page: roster, roles, crossover, graduation and anyone's resume"],
   ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
   ["Pledge ed", "Sets 1:1 weeks and quotas, approves virtual 1:1s and sees pledge averages and summaries. Never individual feedback."],
@@ -49,6 +53,8 @@ function PeoplePage() {
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState(null);
   const [resumeFor, setResumeFor] = useState(null);
+  const [infoFor, setInfoFor] = useState(null);
+  const [correctionCounts, setCorrectionCounts] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -65,6 +71,13 @@ function PeoplePage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    usersAPI
+      .corrections("pending")
+      .then(({ data }) => setCorrectionCounts(data.data.counts))
+      .catch(() => {});
+  }, []);
 
   const counts = useMemo(
     () => Object.fromEntries(VIEWS.map((v) => [v.key, people.filter(v.test).length])),
@@ -130,6 +143,8 @@ function PeoplePage() {
   };
 
   const resumePerson = people.find((p) => p.id === resumeFor);
+  const infoPerson = people.find((p) => p.id === infoFor);
+  const waiting = correctionCounts?.pending || 0;
   const selectedIds = shown.filter((p) => selected.has(p.id)).map((p) => p.id);
   const bulkActions =
     view === "removed"
@@ -153,7 +168,12 @@ function PeoplePage() {
               <Button variant="light" size="sm" onClick={() => setModal("crossover")}>Cross over pledges</Button>
               <Button variant="light" size="sm" onClick={() => setModal("graduate")}>Graduate brothers</Button>
               <Button variant="light" size="sm" onClick={() => setModal("add")}>Add person</Button>
-              <Button variant="inverse" size="sm" onClick={() => setModal("import")}>Import roster</Button>
+              <Button variant="light" size="sm" onClick={() => setModal("semester")}>This semester</Button>
+              <Button variant="light" size="sm" onClick={() => setModal("corrections")}>
+                Corrections{waiting ? ` (${waiting})` : ""}
+              </Button>
+              <Button variant="light" size="sm" onClick={() => setModal("import")}>Import roster</Button>
+              <Button variant="inverse" size="sm" onClick={() => setModal("directory")}>Import directory</Button>
             </div>
           </div>
           <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -230,6 +250,7 @@ function PeoplePage() {
             onToggleAll={(ids) => setSelected(new Set(ids))}
             onChange={change}
             onResume={setResumeFor}
+            onInfo={setInfoFor}
             onRemovePhoto={removePhoto}
             busy={busy}
           />
@@ -246,6 +267,26 @@ function PeoplePage() {
         size="wide"
       >
         {resumePerson && <MemberResume key={resumePerson.id} person={resumePerson} onChanged={resumeChanged} />}
+      </Modal>
+      <Modal open={modal === "directory"} onClose={() => setModal(null)} title="Import directory" size="wide">
+        <DirectoryImport onDone={finish} onCancel={() => setModal(null)} />
+      </Modal>
+      <Modal open={modal === "corrections"} onClose={() => { setModal(null); load(); }} title="Corrections" size="wide">
+        <CorrectionsQueue onCounts={setCorrectionCounts} />
+      </Modal>
+      <Modal open={modal === "semester"} onClose={() => setModal(null)} title="This semester" size="wide">
+        <SemesterCheck />
+      </Modal>
+      <Modal
+        open={Boolean(infoPerson)}
+        onClose={() => {
+          setInfoFor(null);
+          load();
+        }}
+        title={infoPerson ? `${infoPerson.firstName} ${infoPerson.lastName}` : ""}
+        size="wide"
+      >
+        {infoPerson && <DirectoryEditor key={infoPerson.id} personId={infoPerson.id} onSaved={(text) => setNotice({ tone: "success", text })} />}
       </Modal>
       <Modal open={modal === "crossover"} onClose={() => setModal(null)} title="Cross over pledges" size="wide">
         <CrossOver onDone={finish} onCancel={() => setModal(null)} />

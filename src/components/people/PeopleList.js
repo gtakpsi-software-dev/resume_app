@@ -18,7 +18,7 @@ const status = (person) => {
   return { label: "Signed up", className: "border border-transparent bg-success/10 text-success" };
 };
 
-function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePhoto, busy }) {
+function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, onRemovePhoto, busy }) {
   const badge = status(person);
   return (
     <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_8.5rem_6.5rem_6.5rem_6.5rem_6rem_7.5rem_5rem]">
@@ -123,10 +123,22 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
             {person.resume ? "Resume" : "Add resume"}
           </button>
           {person.resume?.listed === false && (
-            <span className="text-xs text-muted" title="They hid their resume from the Brothers page">Hidden</span>
+            <span className="text-xs text-muted" title="They hid their resume from their Brothers card">Hidden</span>
           )}
+          <button
+            type="button"
+            onClick={onInfo}
+            aria-label={`Directory info for ${person.firstName} ${person.lastName}`}
+            title={person.lockCount ? `${person.lockCount} field${person.lockCount === 1 ? "" : "s"} kept over the sheet` : "Directory info"}
+            className="hit text-left text-xs text-muted underline underline-offset-4 hover:text-ink"
+          >
+            Info{person.lockCount ? ` · ${person.lockCount} kept` : ""}
+          </button>
         </div>
-        <span className={`w-fit rounded-full px-3 py-1 text-xs ${badge.className}`}>{badge.label}</span>
+        <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1">
+          <span className={`w-fit rounded-full px-3 py-1 text-xs ${badge.className}`}>{badge.label}</span>
+          {person.status && <span className="text-xs text-muted" title="Chapter status from the directory">{person.status}</span>}
+        </div>
         {!isSelf && (
           <button
             type="button"
@@ -142,7 +154,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onRemovePh
   );
 }
 
-export default function PeopleList({ people, selfId, selected, onToggle, onToggleAll, onChange, onResume, onRemovePhoto, busy }) {
+export default function PeopleList({ people, selfId, selected, onToggle, onToggleAll, onChange, onResume, onInfo, onRemovePhoto, busy }) {
   const selectable = people.filter((p) => String(p.id) !== selfId);
   const allChecked = selectable.length > 0 && selectable.every((p) => selected.has(p.id));
 
@@ -175,6 +187,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
             onToggle={() => onToggle(person.id)}
             onChange={(changes) => onChange([person.id], changes)}
             onResume={() => onResume(person.id)}
+            onInfo={() => onInfo(person.id)}
             onRemovePhoto={onRemovePhoto && (() => onRemovePhoto(person))}
             busy={busy}
           />

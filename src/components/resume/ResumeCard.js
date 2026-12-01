@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, LinkIcon, PhoneIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { useAuth } from "@/lib/AuthContext";
-import { resumeAPI } from "@/lib/api";
+import { membersAPI, resumeAPI } from "@/lib/api";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Notice from "@/components/ui/Notice";
@@ -16,6 +16,7 @@ import Tag from "@/components/ui/Tag";
 import CardName from "@/components/ui/CardName";
 import { StarButton, StarCorner } from "@/components/ui/StarToggle";
 import ResumeOwner from "./ResumeOwner";
+import MemberDetails from "./MemberDetails";
 
 const PdfViewer = dynamic(() => import("./PdfViewer"), { ssr: false, loading: () => <Spinner /> });
 
@@ -35,8 +36,9 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [member, setMember] = useState(null);
 
-  const { id, name, major, graduationYear, pledgeClass, standing, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
+  const { id, resumeId, ownerId, name, major, graduationYear, pledgeClass, standing, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
   const chips = [
     pledgeClass && { key: "pc", label: pledgeClass, title: "Pledge class", tone: CHIP_PC },
     known(graduationYear) && { key: "class", label: `Class of ${graduationYear}`, title: "Graduation", tone: CHIP_PLAIN },
@@ -44,12 +46,26 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
   ].filter(Boolean);
   const shownCompanies = companies.slice(0, 2);
   const linkedinUrl = safeUrl(linkedin);
+  const resumeKey = resumeId === undefined ? id : resumeId;
+  const hasResume = Boolean(resumeKey);
+
+  useEffect(() => {
+    if (!open || !ownerId) return undefined;
+    let cancelled = false;
+    membersAPI
+      .get(ownerId)
+      .then(({ data }) => !cancelled && setMember(data.data))
+      .catch(() => !cancelled && setMember(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, ownerId]);
 
   const handleDelete = async () => {
     setDeleting(true);
     setDeleteError("");
     try {
-      await resumeAPI.delete(id);
+      await resumeAPI.delete(resumeKey);
       setConfirming(false);
       setOpen(false);
       onDelete?.(id);
@@ -128,8 +144,8 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
         {star && <StarCorner star={star} name={name} className="right-[13px] top-[13px]" />}
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={name} size="document">
-        <div className="grid gap-6 p-6 lg:grid-cols-[260px_1fr]">
+      <Modal open={open} onClose={() => setOpen(false)} title={name} size={hasResume ? "document" : "wide"}>
+        <div className={`grid gap-6 p-6 ${hasResume ? "lg:grid-cols-[260px_1fr]" : ""}`}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               <Avatar name={name} photoUrl={photoUrl} size="lg" />
@@ -151,27 +167,29 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             </div>
 
             {(email || phone || linkedinUrl) && (
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-sm max-sm:space-y-0">
                 {email && (
-                  <a href={`mailto:${email}`} className="flex items-center gap-2 text-ink hover:underline">
+                  <a href={`mailto:${email}`} className="flex items-center gap-2 text-ink hover:underline max-sm:min-h-11">
                     <EnvelopeIcon className="h-4 w-4 text-muted" />
                     <span className="truncate">{email}</span>
                   </a>
                 )}
                 {phone && (
-                  <a href={`tel:${phone}`} className="flex items-center gap-2 text-ink hover:underline">
+                  <a href={`tel:${phone}`} className="flex items-center gap-2 text-ink hover:underline max-sm:min-h-11">
                     <PhoneIcon className="h-4 w-4 text-muted" />
                     {phone}
                   </a>
                 )}
                 {linkedinUrl && (
-                  <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink hover:underline">
+                  <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink hover:underline max-sm:min-h-11">
                     <LinkIcon className="h-4 w-4 text-muted" />
                     LinkedIn
                   </a>
                 )}
               </div>
             )}
+
+            <MemberDetails member={member} />
 
             {companies.length > 0 && (
               <div>
@@ -201,9 +219,9 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
               </Button>
             )}
 
-            {isAdmin && (
+            {isAdmin && hasResume && (
               <div className="space-y-4 border-t border-line pt-5">
-                {open && <ResumeOwner resumeId={id} />}
+                {open && <ResumeOwner resumeId={resumeKey} />}
                 <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/5" onClick={() => setConfirming(true)}>
                   Delete resume
                 </Button>
@@ -211,11 +229,13 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             )}
           </div>
 
-          {signedPdfUrl ? (
-            <PdfViewer pdfUrl={`/resumes/${id}/file`} fileName={`${name}.pdf`} />
-          ) : (
-            <Notice>No PDF on file for this resume.</Notice>
-          )}
+          {hasResume &&
+            (signedPdfUrl ? (
+              <PdfViewer pdfUrl={`/resumes/${resumeKey}/file`} fileName={`${name}.pdf`} />
+            ) : (
+              <Notice>No PDF on file for this resume.</Notice>
+            ))}
+          {!hasResume && <p className="text-sm text-muted">No resume on file yet.</p>}
         </div>
       </Modal>
 

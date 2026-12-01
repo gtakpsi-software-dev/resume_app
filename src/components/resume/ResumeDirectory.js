@@ -25,14 +25,19 @@ const GROUPS = {
   brothers: {
     title: "Brothers",
     filters: [MAJOR, PLEDGE_CLASS, GRAD_CLASS],
-    empty: "No brother resumes yet",
-    emptyHint: "Brothers add theirs from their profile.",
+    noun: ["brother", "brothers"],
+    empty: "No brothers yet",
+    emptyHint: "An admin adds brothers by importing the chapter directory on People.",
+    pledgeTitle: "Brothers open to 1:1s",
+    pledgeEmpty: "No brothers have opened up for 1:1s yet",
+    pledgeHint: "Brothers turn this on from their profile each semester. Check back soon.",
   },
   pledges: {
     title: "Pledges",
     filters: [MAJOR],
-    empty: "No pledge resumes yet",
-    emptyHint: "Pledges add theirs from their profile, or an admin can upload them from People.",
+    noun: ["pledge", "pledges"],
+    empty: "No pledges yet",
+    emptyHint: "An admin adds pledges from People.",
   },
 };
 
@@ -57,6 +62,16 @@ const suggestedRank = (resume, starIds, metIds) => {
 
 const SECTIONS = ["Starred", "Brothers", "Already met"];
 
+const withoutResume = (entry) => ({
+  ...entry,
+  id: `member-${entry.ownerId}`,
+  resumeId: null,
+  pdfUrl: null,
+  signedPdfUrl: null,
+  companies: [],
+  keywords: [],
+});
+
 const searchParams = (params, group) => {
   const keys = [...QUERY_KEYS, ...GROUPS[group].filters.map(({ key }) => key)];
   const values = Object.fromEntries(keys.filter((key) => params.get(key)).map((key) => [key, params.get(key)]));
@@ -71,6 +86,8 @@ function Directory({ group }) {
   const { isBrother, user } = useAuth();
   const canLogOneOnOne = group === "pledges" && isBrother;
   const canStar = group === "brothers" && user?.role === "pledge";
+  const pledgeView = canStar;
+  const title = pledgeView ? config.pledgeTitle : config.title;
   const showMet = canLogOneOnOne || canStar;
   const [metIds, setMetIds] = useState(() => new Set());
   const { ids: starIds, loaded: starsLoaded, starFor, error: starError } = useStars("brother", canStar);
@@ -147,7 +164,7 @@ function Directory({ group }) {
       })
       .catch((err) => {
         if (err.code === "ERR_CANCELED") return;
-        setError(err.response?.data?.message || "Could not load resumes. Try again.");
+        setError(err.response?.data?.message || "Could not load the directory. Try again.");
         setResumes([]);
         setLoading(false);
       });
@@ -186,7 +203,7 @@ function Directory({ group }) {
       logOneOnOne={canLogOneOnOne ? `/one-on-ones/new${resume.ownerId ? `?pledge=${resume.ownerId}` : ""}` : null}
       met={showMet && Boolean(resume.ownerId) && metIds.has(String(resume.ownerId))}
       star={canStar && resume.ownerId ? starFor(resume.ownerId) : null}
-      onDelete={(id) => setResumes((prev) => prev.filter((r) => r.id !== id))}
+      onDelete={(id) => setResumes((prev) => prev.flatMap((r) => (r.id !== id ? [r] : r.ownerId ? [withoutResume(r)] : [])))}
     />
   );
 
@@ -194,14 +211,14 @@ function Directory({ group }) {
     <>
       <section className="bg-navy text-paper">
         <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
-          <h1 className="font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">{config.title}</h1>
-          <div className="mt-4 flex sm:mt-6 items-center gap-3 rounded-full bg-paper px-5 text-ink">
+          <h1 className="font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">{title}</h1>
+          <div className="mt-4 flex sm:mt-6 items-center gap-3 rounded-full bg-paper px-5 text-ink ring-gold-bright/60 focus-within:ring-2">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Name, major, or what they do"
-              aria-label={`Search ${config.title.toLowerCase()}`}
+              aria-label={`Search ${config.noun[1]}`}
               className="min-w-0 flex-1 bg-transparent py-3 text-base placeholder:text-muted/70 focus:outline-none sm:py-4"
             />
             {input && (
@@ -246,7 +263,7 @@ function Directory({ group }) {
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
-              {shown.length} {shown.length === 1 ? "resume" : "resumes"}
+              {shown.length} {config.noun[shown.length === 1 ? 0 : 1]}
               {q && ` for “${q}”`}
             </span>
           )}
@@ -279,7 +296,15 @@ function Directory({ group }) {
           <Notice tone="error">{error}</Notice>
         ) : shown.length === 0 ? (
           <EmptyState
-            title={starredOnly && !active.length && !q ? "No starred brothers yet" : q || hasFilters ? "No resumes found" : config.empty}
+            title={
+              starredOnly && !active.length && !q
+                ? "No starred brothers yet"
+                : q || hasFilters
+                  ? `No ${config.noun[1]} found`
+                  : pledgeView
+                    ? config.pledgeEmpty
+                    : config.empty
+            }
             description={
               starredOnly && !active.length && !q
                 ? "Star brothers you'd like a 1:1 with and they'll show up here."

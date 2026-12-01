@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import MemberSettings from "@/components/profile/MemberSettings";
+import DirectoryCard from "@/components/profile/DirectoryCard";
+import OneOnOneToggle from "@/components/profile/OneOnOneToggle";
 import ProfileForm from "@/components/profile/ProfileForm";
 import PhotoPicker from "@/components/profile/PhotoPicker";
 import ResumeDropzone from "@/components/profile/ResumeDropzone";
@@ -65,12 +67,20 @@ function ProfilePage() {
     return data.data.resume;
   };
 
+  const setOpen = (openToOneOnOnes) =>
+    setProfile((current) => ({ ...current, user: { ...current.user, openToOneOnOnes } }));
+
   const settingsCard = (
-    <div className="rounded-[30px] bg-paper p-6">
-      <h2 className="mb-5 font-display uppercase tracking-[0.08em]">Membership</h2>
+    <div className="space-y-5 rounded-[30px] bg-paper p-6">
+      <h2 className="font-display uppercase tracking-[0.08em]">Membership</h2>
+      {profile?.user && profile.user.openToOneOnOnes !== null && (
+        <OneOnOneToggle open={profile.user.openToOneOnOnes} onChange={setOpen} />
+      )}
       <MemberSettings user={profile?.user || {}} resume={profile?.resume} onSave={save} />
     </div>
   );
+
+  const directoryCard = profile?.user?.fromDirectory && <DirectoryCard user={profile.user} onNotice={setNotice} />;
 
   const changePhoto = (photoUrl) => {
     setProfile((current) => ({ ...current, user: { ...current.user, photoUrl } }));
@@ -124,6 +134,7 @@ function ProfilePage() {
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <div className="space-y-6">
               {settingsCard}
+              {directoryCard}
               <div className="rounded-[30px] bg-paper p-6">
                 <h2 className="mb-5 font-display uppercase tracking-[0.08em]">Resume details</h2>
                 <ProfileForm key={resume.file} resume={resume} onSave={save} />
@@ -149,6 +160,7 @@ function ProfilePage() {
         ) : (
           <div className="mx-auto max-w-2xl space-y-6">
             {settingsCard}
+            {directoryCard}
             <div className="rounded-[30px] bg-paper p-6 sm:p-10">
               <h2 className="font-display text-lg uppercase tracking-[0.08em]">Add your resume</h2>
               <p className="mb-6 mt-2 text-muted">
