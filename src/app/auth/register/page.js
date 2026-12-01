@@ -19,7 +19,7 @@ export default function RegisterPage() {
     <CodeFlow
       eyebrow="Brothers and pledges"
       title="Create account"
-      intro="Use the email the chapter has on its roster. We'll send it a code to confirm it's yours."
+      intro="Use the personal email the chapter has on file for you. We'll send it a code to confirm it's yours."
       sendCode={authAPI.startSignup}
       finish={finish}
       submitLabel="Create account"

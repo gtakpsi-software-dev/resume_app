@@ -107,10 +107,27 @@ export default function Header() {
     </>
   );
 
+  if (pathname === "/" && !signedIn) {
+    return (
+      <header className="absolute inset-x-0 top-0 z-40 pt-safe text-paper">
+        <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-5 sm:px-8 md:h-16" aria-label="Main">
+          <Link href="/" className="-ml-2 flex min-h-11 items-center px-2" aria-label="Home">
+            <span className="font-display text-xl tracking-[0.1em]">ΑΚΨ</span>
+          </Link>
+          {!loading && (
+            <Link href="/auth/login" className={`${navText} hidden text-paper/85 hover:text-paper md:block`}>
+              Sign in
+            </Link>
+          )}
+        </nav>
+      </header>
+    );
+  }
+
   if (isPublicForm) {
     return (
       <header className="bg-navy pt-safe text-paper">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-5 sm:h-16 sm:px-8">{brand}</div>
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-5 sm:h-16 sm:px-8">{brand}</div>
       </header>
     );
   }
@@ -161,7 +178,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-gold/40 bg-navy pt-safe text-paper">
-      <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8 md:h-16" aria-label="Main">
+      <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-5 sm:px-8 md:h-16" aria-label="Main">
         <Link href="/" className="-ml-2 flex min-h-11 items-center gap-2 px-2" aria-label="Home">
           {brand}
         </Link>

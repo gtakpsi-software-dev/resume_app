@@ -82,6 +82,14 @@ const jobLimiter = rateLimit({
   message: { error: true, message: 'Too many requests.' },
 });
 
+const publicStatsLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: true, message: 'Too many requests from this network. Try again in an hour.' },
+});
+
 const memberUploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 200,
@@ -98,6 +106,7 @@ module.exports = {
   lookupLimiter,
   exportLimiter,
   publicFormLimiter,
+  publicStatsLimiter,
   profileUploadLimiter,
   memberUploadLimiter,
   photoUploadLimiter,

@@ -89,7 +89,7 @@ export default function CodeFlow({ eyebrow, title, intro, sendCode, finish, subm
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@gatech.edu"
+                placeholder="you@gmail.com"
               />
             </div>
             <Button type="submit" disabled={busy} className="w-full">
