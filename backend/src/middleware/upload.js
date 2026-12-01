@@ -1,23 +1,15 @@
 const multer = require('multer');
 const path = require('path');
 
-// Set up storage using memory storage
 const storage = multer.memoryStorage();
 
-// File filter to only allow PDFs
 const fileFilter = (req, file, cb) => {
-  const filetypes = /pdf/;
-  const mimetype = filetypes.test(file.mimetype);
-  const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-
-  if (mimetype && extname) {
+  if (file.mimetype === 'application/pdf' && path.extname(file.originalname).toLowerCase() === '.pdf') {
     return cb(null, true);
   }
-  
   cb(new Error('Only PDF files are allowed!'));
 };
 
-// Configure upload middleware (memory storage for GridFS - buffer is uploaded to MongoDB)
 const upload = multer({ 
   storage: storage,
   limits: {
@@ -30,4 +22,12 @@ const upload = multer({
   fileFilter: fileFilter
 });
 
-module.exports = upload; 
+const singlePdf = (req, res, next) =>
+  upload.single('file')(req, res, (error) => {
+    if (!error) return next();
+    const message = error.code === 'LIMIT_FILE_SIZE' ? 'That file is too big.' : 'Choose a single PDF to upload.';
+    res.status(400).json({ error: true, message });
+  });
+
+module.exports = upload;
+module.exports.singlePdf = singlePdf;

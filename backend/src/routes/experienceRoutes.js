@@ -1,5 +1,5 @@
 const express = require('express');
-const { authenticate, isMember } = require('../middleware/auth');
+const { authenticate, isBrother } = require('../middleware/auth');
 const {
   createExperience,
   getMyExperiences,
@@ -11,7 +11,7 @@ const {
 
 const router = express.Router();
 
-router.use(authenticate, isMember);
+router.use(authenticate, isBrother);
 
 router.post('/', createExperience);
 router.get('/', getMyExperiences);

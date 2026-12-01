@@ -1,19 +1,20 @@
 import Link from "next/link";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-display uppercase tracking-[0.12em] transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "inline-flex items-center justify-center gap-2 rounded-full font-display uppercase tracking-[0.12em] transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-bright";
 
 const variants = {
-  primary: "bg-ink text-paper hover:bg-ink-deep",
-  outline: "border border-ink text-ink hover:bg-ink hover:text-paper",
+  primary: "bg-navy text-paper hover:bg-navy-deep",
+  gold: "bg-gold text-navy-deep hover:bg-gold-bright",
+  outline: "border border-navy text-navy hover:bg-navy hover:text-paper",
   light: "border border-paper/80 text-paper hover:bg-paper hover:text-ink",
-  inverse: "bg-paper text-ink hover:bg-paper/90",
-  ghost: "text-ink hover:bg-ink/5",
+  inverse: "bg-gold text-navy-deep hover:bg-gold-bright",
+  ghost: "text-navy hover:bg-navy/5",
   danger: "bg-danger text-paper hover:bg-danger/90",
 };
 
 const sizes = {
-  sm: "text-xs px-4 py-2",
+  sm: "text-xs px-4 py-2 max-sm:min-h-11",
   md: "text-sm px-6 py-3",
   lg: "text-base px-8 py-4",
 };

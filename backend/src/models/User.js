@@ -1,6 +1,16 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
+const { STATUSES, TIERS } = require('../utils/directoryValues');
+
+const ROLES = ['pledge', 'brother', 'admin'];
+
+const term = () =>
+  new mongoose.Schema({
+    term: { type: String, enum: ['Spring', 'Fall'], required: true },
+    year: { type: Number, required: true }
+  }, { _id: false });
+
 const userSchema = new mongoose.Schema({
   email: {
     type: String,
@@ -9,16 +19,11 @@ const userSchema = new mongoose.Schema({
     lowercase: true,
     trim: true,
     validate: {
-      validator: function(v) {
-        return /^\S+@\S+\.\S+$/.test(v);
-      },
+      validator: (v) => /^\S+@\S+\.\S+$/.test(v),
       message: 'Please enter a valid email'
     }
   },
-  password: {
-    type: String,
-    required: true
-  },
+  password: String,
   firstName: {
     type: String,
     required: true,
@@ -31,42 +36,100 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'member'],
-    default: 'member'
+    enum: ROLES,
+    default: 'pledge'
+  },
+  alumniEditor: {
+    type: Boolean,
+    default: false
+  },
+  pledgeEd: {
+    type: Boolean,
+    default: false
   },
   isActive: {
     type: Boolean,
     default: true
+  },
+  tokenVersion: {
+    type: Number,
+    default: 0
+  },
+  pledgeClass: {
+    type: term(),
+    default: undefined
+  },
+  graduation: {
+    type: term(),
+    default: undefined
+  },
+  standing: {
+    type: String,
+    enum: ['Freshman', 'Sophomore', 'Junior', 'Senior'],
+    default: undefined
+  },
+  photo: {
+    fileId: mongoose.Schema.Types.ObjectId,
+    contentType: String,
+    updatedAt: Date
+  },
+  directory: {
+    status: { type: String, enum: STATUSES },
+    tier: { type: String, enum: TIERS },
+    directorships: { type: [String], default: undefined },
+    major: String,
+    house: String,
+    family: String,
+    phone: String,
+    linkedin: String,
+    hometown: String,
+    gtEmail: String,
+    gtUsername: String,
+    gtidHash: { type: String, select: false },
+    dietary: String,
+    gender: String,
+    birthday: Date,
+    venmo: String,
+    zelle: String,
+    importedAt: Date
+  },
+  directoryLocks: {
+    type: [String],
+    default: undefined
+  },
+  oneOnOneOptIn: {
+    type: term(),
+    default: undefined
   }
 }, {
   timestamps: true
 });
 
-// Hash password before saving
 userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  
+  if (!this.isModified('password') || !this.password) return next();
+
   try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
+    this.password = await bcrypt.hash(this.password, 12);
     next();
   } catch (error) {
     next(error);
   }
 });
 
-// Instance method to check password validity
 userSchema.methods.validPassword = async function(password) {
-  return await bcrypt.compare(password, this.password);
+  return Boolean(this.password) && bcrypt.compare(password, this.password);
 };
 
-// Remove password from JSON output
 userSchema.methods.toJSON = function() {
   const obj = this.toObject();
   delete obj.password;
+  if (obj.directory) delete obj.directory.gtidHash;
   return obj;
 };
+
+userSchema.index({ 'photo.fileId': 1 }, { sparse: true });
 
 const User = mongoose.model('User', userSchema);
 
 module.exports = User;
+module.exports.ROLES = ROLES;

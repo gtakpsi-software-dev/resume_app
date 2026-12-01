@@ -13,17 +13,18 @@ const generateToken = (user) => {
   const payload = {
     id: user.id,
     email: user.email,
-    role: user.role
+    role: user.role,
+    v: user.tokenVersion || 0
   };
 
   // Token expires in 24 hours
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+  return jwt.sign(payload, JWT_SECRET, { algorithm: 'HS256', expiresIn: '24h' });
 };
 
 // Verify a JWT token
 const verifyToken = (token) => {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     return decoded;
   } catch (error) {
     console.error('JWT verification error:', error.message);

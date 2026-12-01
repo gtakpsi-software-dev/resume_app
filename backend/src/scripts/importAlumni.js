@@ -5,8 +5,9 @@ const fs = require('fs');
 const mongoose = require('mongoose');
 const { parse } = require('csv-parse/sync');
 const connectDB = require('../config/database');
-const { Alumni } = require('../models');
+const { Alumni, AlumniChange } = require('../models');
 const { normalizeRow } = require('../utils/alumniNormalize');
+const { embedMissing, isEnabled } = require('../utils/alumniEmbedding');
 
 const EXPECTED = [
   'First Name', 'Last Name', 'Industry', 'Company/School Name', 'Current Position', 'Email Address',
@@ -53,12 +54,27 @@ const run = async () => {
 
   const conn = await connectDB();
   console.log(`Writing to ${conn.connection.host}/${conn.connection.name}`);
-  const result = await Alumni.bulkWrite(
-    [...unique.values()].map((a) => ({
-      updateOne: { filter: { importKey: a.importKey }, update: { $set: a }, upsert: true },
-    }))
+
+  const editedIds = await AlumniChange.distinct('alum');
+  const edited = new Set(
+    (await Alumni.find({ _id: { $in: editedIds } }).select('importKey').lean()).map((a) => a.importKey)
   );
+  const emailChanges = await AlumniChange.find({ 'changes.field': 'email' }).select('changes').lean();
+  const oldEmails = new Set(
+    emailChanges.flatMap((c) => c.changes.filter((x) => x.field === 'email' && x.from).map((x) => String(x.from).toLowerCase()))
+  );
+  const toWrite = [...unique.values()].filter((a) => !edited.has(a.importKey) && !(a.email && oldEmails.has(a.email)));
+
+  const result = toWrite.length
+    ? await Alumni.bulkWrite(
+        toWrite.map((a) => ({ updateOne: { filter: { importKey: a.importKey }, update: { $set: a }, upsert: true } }))
+      )
+    : { upsertedCount: 0, matchedCount: 0 };
   console.log(`New alumni: ${result.upsertedCount}, already present and refreshed: ${result.matchedCount}`);
+  console.log(`Skipped because they were edited in the app: ${unique.size - toWrite.length}`);
+  if (!isEnabled()) return console.log('VOYAGE_API_KEY is not set, so search embeddings were not updated.');
+  const { stale, embedded } = await embedMissing();
+  console.log(`Search embeddings updated: ${embedded} of ${stale} that changed`);
 };
 
 run()

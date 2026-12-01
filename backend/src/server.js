@@ -12,17 +12,16 @@ const routes = require('./routes');
 // Initialize express app
 const app = express();
 const PORT = process.env.PORT || 5000;
+const { ORIGINS } = require('./utils/origins');
 
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({
-  origin: ['https://gtakpsi-resume-app.vercel.app', 'http://localhost:3000'],
-    credentials: true
-}));
+app.use(cors({ origin: ORIGINS, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use(morgan('dev'));
+morgan.token('path', (req) => req.originalUrl.split('?')[0]);
+app.use(morgan(':method :path :status :response-time ms'));
 
 // Routes
 app.use('/api', routes);
@@ -32,12 +31,14 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'Server is running' });
 });
 
-// Error handling middleware
 app.use((err, req, res, next) => {
+  const code = Number(err.statusCode || err.status);
+  const status = code >= 400 && code < 600 ? code : 500;
   console.error(err.stack);
-  res.status(err.statusCode || 500).json({
+  if (res.headersSent) return next(err);
+  res.status(status).json({
     error: true,
-    message: err.message || 'Internal Server Error',
+    message: status >= 500 ? 'Internal Server Error' : err.message || 'Bad request',
   });
 });
 
@@ -48,8 +49,7 @@ const startServer = async () => {
     await connectDB();
     console.log('MongoDB connected');
 
-    // Start background cleanup jobs
-    startCleanupJob();
+    if (!process.env.JOB_SECRET) startCleanupJob();
 
     // Start server
     app.listen(PORT, () => {

@@ -1,105 +1,118 @@
-const { Alumni } = require('../models');
+const { Alumni, AlumniSubmission, Star } = require('../models');
+const { INDUSTRIES } = require('../utils/alumniNormalize');
+const { parseQuery, searchFields, rankAlumni, classLabel } = require('../utils/alumniSearch');
+const { queryEmbedding } = require('../utils/alumniEmbedding');
 
-const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'of', 'in', 'for', 'with', 'at', 'to', 'on', 'or']);
-
-const isWordChar = (c) => /[a-z0-9+#]/.test(c);
-
-const trimToken = (token) => {
-  let start = 0;
-  let end = token.length;
-  while (start < end && !isWordChar(token[start])) start += 1;
-  while (end > start && !isWordChar(token[end - 1])) end -= 1;
-  return token.slice(start, end);
-};
-
-const tokenize = (q) =>
-  q
-    .toLowerCase()
-    .split(/\s+/)
-    .map(trimToken)
-    .filter((t) => t && !STOPWORDS.has(t));
-
-const words = (value) => String(value || '').toLowerCase().split(/[\s,/&()-]+/).filter(Boolean);
+const PAGE_SIZE = 24;
+const MAX_PAGE_SIZE = 100;
+const CONTACT_RESTRICTED_SETTINGS = new Set(['editors', 'admins']);
 
 const listParam = (value) => new Set(String(value || '').split(',').map((v) => v.trim()).filter(Boolean));
 
-const decadeOf = (year) => (year ? `${Math.floor(year / 10) * 10}s` : null);
-
-const classLabel = (a) => {
-  if (a.graduation?.year) return `Class of ${a.graduation.year}`;
-  if (a.pledgeClass?.year) return `Pledged ${[a.pledgeClass.term, a.pledgeClass.year].filter(Boolean).join(' ')}`;
-  return '';
+const intParam = (value, fallback, max) => {
+  const n = Number.parseInt(value, 10);
+  return Number.isInteger(n) && n >= 0 ? Math.min(n, max) : fallback;
 };
 
-const score = (alum, tokens) => {
-  let total = 0;
-  for (const token of tokens) {
-    const hit = alum.fields.find((f) => f.words.some((w) => w.startsWith(token)));
-    if (!hit) return 0;
-    total += hit.weight;
+const decadeOf = (year) => (year ? `${Math.floor(year / 10) * 10}s` : null);
+
+const prepare = (a) => {
+  const year = a.graduation?.year || a.pledgeClass?.year || null;
+  const label = classLabel(a);
+  return {
+    archived: Boolean(a.archivedAt),
+    deceased: a.status === 'deceased',
+    sortYear: year,
+    contact: { email: a.email || null, phone: a.phone || null },
+    editorOnly: { status: a.status, possibleDuplicate: a.possibleDuplicate },
+    view: {
+      id: String(a._id),
+      name: a.name,
+      industry: a.industry || null,
+      company: a.company || null,
+      position: a.position || null,
+      classLabel: label,
+      classYear: a.graduation?.year || null,
+      decade: decadeOf(year),
+      major: a.major || null,
+      location: [a.city, a.region].filter(Boolean).join(', ') || null,
+      region: a.region || null,
+      linkedin: a.linkedin || null,
+      chapterRoles: a.chapterRoles || null,
+      hasContact: Boolean(a.email || a.phone),
+    },
+    embedding: a.embedding?.length ? Float32Array.from(a.embedding) : null,
+    fields: searchFields({
+      name: a.name,
+      company: a.company,
+      position: a.position,
+      industry: a.industry,
+      major: a.major,
+      chapterRoles: a.chapterRoles,
+      city: a.city,
+      region: a.region,
+      classLabel: label,
+    }),
+  };
+};
+
+let directory = { stamp: null, entries: null };
+
+const loadDirectory = async () => {
+  const [latest, embedded, total] = await Promise.all([
+    Alumni.findOne().sort({ updatedAt: -1 }).select('updatedAt').lean(),
+    Alumni.findOne().sort({ embeddedAt: -1 }).select('embeddedAt').lean(),
+    Alumni.estimatedDocumentCount(),
+  ]);
+  const stamp = `${latest?.updatedAt?.getTime() || 0}:${embedded?.embeddedAt?.getTime() || 0}:${total}`;
+  if (directory.stamp !== stamp) {
+    const entries = Alumni.find()
+      .select('-industryRaw -majorRaw -importKey -resume +embedding')
+      .lean()
+      .then((docs) => docs.map(prepare));
+    directory = { stamp, entries };
   }
-  return total;
+  try {
+    return await directory.entries;
+  } catch (error) {
+    directory = { stamp: null, entries: null };
+    throw error;
+  }
 };
 
 const listAlumni = async (req, res) => {
   try {
-    const isAdmin = req.user.role === 'admin';
-    const canSeeContact = isAdmin || process.env.ALUMNI_CONTACT_ACCESS === 'members';
+    const canEdit = req.user.canEditAlumni;
+    const canSeeContact = canEdit || !CONTACT_RESTRICTED_SETTINGS.has(process.env.ALUMNI_CONTACT_ACCESS);
+    const archived = canEdit && req.query.view === 'archived';
     const q = String(req.query.q || '').trim().slice(0, 200);
-    const tokens = tokenize(q);
+    const terms = parseQuery(q);
     const filters = {
       industry: listParam(req.query.industry),
       location: listParam(req.query.location),
       decade: listParam(req.query.decade),
     };
-    const sort = ['relevance', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'name';
+    const sort = ['relevance', 'starred', 'name', 'class'].includes(req.query.sort) ? req.query.sort : q ? 'relevance' : 'starred';
 
-    const docs = await Alumni.find(isAdmin ? {} : { status: { $ne: 'deceased' } })
-      .select('-industryRaw -majorRaw -importKey -resume')
-      .lean();
+    const starred = new Set((await Star.distinct('target', { user: req.user.id, kind: 'alum' })).map(String));
+    const starredOnly = req.query.starred === '1';
+    const visible = (await loadDirectory()).filter(
+      (e) => e.archived === archived && (canEdit || !e.deceased) && (!starredOnly || starred.has(e.view.id))
+    );
+    const searching = terms.length > 0;
+    const ranking = searching && rankAlumni(visible, terms, await queryEmbedding(q));
+    const matched = visible
+      .filter((entry) => !searching || ranking.scores.has(entry.view.id))
+      .map((entry) => ({ entry, view: entry.view, score: searching ? ranking.scores.get(entry.view.id) : 0 }));
 
-    const alumni = docs.map((a) => {
-      const year = a.graduation?.year || a.pledgeClass?.year || null;
-      const view = {
-        id: String(a._id),
-        name: a.name,
-        industry: a.industry || null,
-        company: a.company || null,
-        position: a.position || null,
-        classLabel: classLabel(a),
-        classYear: a.graduation?.year || null,
-        decade: decadeOf(year),
-        sortYear: year,
-        major: a.major || null,
-        location: [a.city, a.region].filter(Boolean).join(', ') || null,
-        region: a.region || null,
-        linkedin: a.linkedin || null,
-        chapterRoles: a.chapterRoles || null,
-        hasContact: Boolean(a.email || a.phone),
-        ...(canSeeContact && { email: a.email || null, phone: a.phone || null }),
-        ...(isAdmin && { status: a.status, possibleDuplicate: a.possibleDuplicate }),
-      };
-      view.fields = [
-        { weight: 5, words: words(a.name) },
-        { weight: 4, words: words(a.company) },
-        { weight: 3, words: [...words(a.position), ...words(a.industry)] },
-        { weight: 2, words: [...words(a.major), ...words(a.chapterRoles)] },
-        { weight: 1, words: [...words(a.city), ...words(a.region), ...words(view.classLabel)] },
-      ];
-      view.score = tokens.length ? score(view, tokens) : 0;
-      return view;
-    });
-
-    const matched = tokens.length ? alumni.filter((a) => a.score > 0) : alumni;
-
-    const passes = (a, except) =>
-      (except === 'industry' || !filters.industry.size || filters.industry.has(a.industry)) &&
-      (except === 'location' || !filters.location.size || filters.location.has(a.region)) &&
-      (except === 'decade' || !filters.decade.size || filters.decade.has(a.decade));
+    const passes = ({ view }, except) =>
+      (except === 'industry' || !filters.industry.size || filters.industry.has(view.industry)) &&
+      (except === 'location' || !filters.location.size || filters.location.has(view.region)) &&
+      (except === 'decade' || !filters.decade.size || filters.decade.has(view.decade));
 
     const countBy = (key, except) => {
       const counts = new Map();
-      matched.filter((a) => passes(a, except)).forEach((a) => a[key] && counts.set(a[key], (counts.get(a[key]) || 0) + 1));
+      matched.filter((m) => passes(m, except)).forEach(({ view }) => view[key] && counts.set(view[key], (counts.get(view[key]) || 0) + 1));
       return [...counts].map(([value, count]) => ({ value, count }));
     };
 
@@ -110,19 +123,41 @@ const listAlumni = async (req, res) => {
       decades: countBy('decade', 'decade').sort((a, b) => b.value.localeCompare(a.value)),
     };
 
-    const byName = (a, b) => a.name.localeCompare(b.name);
+    const byName = (a, b) => a.view.name.localeCompare(b.view.name);
     const sorters = {
       relevance: (a, b) => b.score - a.score || byName(a, b),
       name: byName,
-      class: (a, b) => (b.sortYear || 0) - (a.sortYear || 0) || byName(a, b),
+      class: (a, b) => (b.entry.sortYear || 0) - (a.entry.sortYear || 0) || byName(a, b),
     };
 
-    const data = matched
-      .filter((a) => passes(a))
-      .sort(sorters[sort])
-      .map(({ fields, score: _score, sortYear, ...rest }) => rest);
+    const limit = intParam(req.query.limit, PAGE_SIZE, MAX_PAGE_SIZE) || PAGE_SIZE;
+    const offset = intParam(req.query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const starredFirst = (a, b) => Number(starred.has(b.view.id)) - Number(starred.has(a.view.id));
+    const order = sort === 'starred' ? (a, b) => starredFirst(a, b) || byName(a, b) : sorters[sort];
+    const results = matched.filter((m) => passes(m)).sort(order);
+    const starredCount = results.filter(({ view }) => starred.has(view.id)).length;
+    const data = results.slice(offset, offset + limit).map(({ entry, view }) => ({
+      ...view,
+      starred: starred.has(view.id),
+      ...(searching && { reasons: ranking.reasons.get(view.id) || [] }),
+      ...(canSeeContact && entry.contact),
+      ...(canEdit && entry.editorOnly),
+    }));
 
-    res.status(200).json({ error: false, count: data.length, canSeeContact, data, facets });
+    res.status(200).json({
+      error: false,
+      count: results.length,
+      starredCount,
+      ...(searching && { mode: ranking.mode }),
+      canSeeContact,
+      canEdit,
+      ...(canEdit && {
+        industryOptions: INDUSTRIES,
+        pendingUpdates: await AlumniSubmission.countDocuments({ status: 'pending' }),
+      }),
+      data,
+      facets,
+    });
   } catch (error) {
     console.error('List alumni error:', error);
     res.status(500).json({ error: true, message: 'Error loading alumni.' });

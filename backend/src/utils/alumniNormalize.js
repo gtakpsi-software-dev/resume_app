@@ -1,6 +1,11 @@
 const crypto = require('crypto');
 
-const text = (value) => String(value || '').replace(/[​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim();
+const text = (value) =>
+  String(value || '')
+    .replace(/[​-‏‪-‮]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^'(?=[=+\-@])/, '');
 
 const titleCase = (value) =>
   value === value.toLowerCase() || value === value.toUpperCase()
@@ -173,4 +178,20 @@ const normalizeRow = (row) => {
   return alum;
 };
 
-module.exports = { normalizeRow, industryBucket, normalizeMajor, parseTermYear, normalizeRegion, linkedinUrl, normalizePhone };
+const INDUSTRIES = [...INDUSTRY_RULES.map(([name]) => name).filter((name) => name !== 'Student'), 'Student', 'Other'];
+
+module.exports = {
+  normalizeRow,
+  industryBucket,
+  normalizeMajor,
+  parseTermYear,
+  normalizeRegion,
+  linkedinUrl,
+  normalizePhone,
+  normalizeEmail,
+  importKey,
+  text,
+  INDUSTRIES,
+  TERMS,
+  US_STATES,
+};

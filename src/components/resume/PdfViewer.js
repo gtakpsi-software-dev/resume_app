@@ -6,7 +6,9 @@ import { buttonClass } from "@/components/ui/Button";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 
-export default function PdfViewer({ pdfUrl, fileName = "resume.pdf" }) {
+const PAGES_CLASS = "lg:h-[calc(92vh-11rem)] lg:overflow-y-auto";
+
+export default function PdfViewer({ pdfUrl, fileName = "resume.pdf", pagesClassName = PAGES_CLASS, fitHeight = true }) {
   const pagesRef = useRef(null);
   const [blobUrl, setBlobUrl] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -33,8 +35,8 @@ export default function PdfViewer({ pdfUrl, fileName = "resume.pdf" }) {
         if (cancelled || !container) return;
         container.replaceChildren();
         const first = (await doc.getPage(1)).getViewport({ scale: 1 });
-        const fitHeight = window.matchMedia("(min-width: 1024px)").matches;
-        const width = fitHeight
+        const fitToHeight = fitHeight && window.matchMedia("(min-width: 1024px)").matches;
+        const width = fitToHeight
           ? Math.min(container.clientWidth, container.clientHeight * (first.width / first.height))
           : container.clientWidth;
         const ratio = window.devicePixelRatio || 1;
@@ -62,7 +64,7 @@ export default function PdfViewer({ pdfUrl, fileName = "resume.pdf" }) {
       task?.destroy();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [pdfUrl]);
+  }, [pdfUrl, fitHeight]);
 
   return (
     <div>
@@ -73,7 +75,7 @@ export default function PdfViewer({ pdfUrl, fileName = "resume.pdf" }) {
             <Spinner />
           </div>
         )}
-        <div ref={pagesRef} className="min-h-64 space-y-4 lg:h-[calc(92vh-11rem)] lg:overflow-y-auto" />
+        <div ref={pagesRef} className={`min-h-64 space-y-4 ${pagesClassName}`} />
       </div>
       {blobUrl && (
         <div className="mt-5 flex flex-wrap justify-end gap-3">

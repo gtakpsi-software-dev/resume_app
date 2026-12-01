@@ -1,0 +1,68 @@
+:root {
+  --header-h: 3.5rem;
+  --tabbar-h: 3.75rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-h: 4rem;
+    --tabbar-h: 0px;
+  }
+}
+
+@media (display-mode: standalone) {
+  :root {
+    --header-h: calc(3.5rem + env(safe-area-inset-top));
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 768px) {
+  :root {
+    --header-h: calc(4rem + env(safe-area-inset-top));
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pl-safe { padding-left: env(safe-area-inset-left); }
+.pr-safe { padding-right: env(safe-area-inset-right); }
+.px-safe { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.mb-safe { margin-bottom: env(safe-area-inset-bottom); }
+.bottom-safe { bottom: env(safe-area-inset-bottom); }
+
+.top-header { top: var(--header-h); }
+
+.hit {
+  position: relative;
+}
+
+.hit::after {
+  content: "";
+  position: absolute;
+  inset: -14px -10px;
+}
+
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+@media (min-width: 640px) {
+  .scroll-fade-x {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

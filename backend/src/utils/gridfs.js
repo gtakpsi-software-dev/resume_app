@@ -61,24 +61,23 @@ async function deleteFile(fileId) {
  * @returns {Promise<boolean>} - true if file was found and streamed, false if not found
  */
 function streamFileToResponse(fileId, res) {
-  return new Promise((resolve, reject) => {
-    const bucket = getBucket();
-    const downloadStream = bucket.openDownloadStream(fileId);
-    downloadStream.on('data', (chunk) => res.write(chunk));
-    downloadStream.on('end', () => {
-      res.end();
-      resolve(true);
-    });
+  return new Promise((resolve) => {
+    const downloadStream = getBucket().openDownloadStream(fileId);
     downloadStream.on('error', (err) => {
-      if (err.code === 'ENOENT' || err.message && err.message.includes('File not found')) {
+      downloadStream.unpipe(res);
+      if (!res.headersSent && (err.code === 'ENOENT' || String(err.message).includes('File not found'))) {
         res.status(404).end();
         resolve(false);
-      } else {
-        console.error('GridFS stream error:', err);
-        if (!res.headersSent) res.status(500).end();
-        reject(err);
+        return;
       }
+      console.error('GridFS stream error:', err);
+      if (res.headersSent) res.destroy(err);
+      else res.status(500).end();
+      resolve(false);
     });
+    res.on('close', () => downloadStream.destroy());
+    downloadStream.on('end', () => resolve(true));
+    downloadStream.pipe(res);
   });
 }
 
