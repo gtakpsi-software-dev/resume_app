@@ -15,6 +15,7 @@ const { siteOrigin } = require('../utils/origins');
 const { isSpring, BUMPS } = require('../utils/standing');
 const { archiveFeedbackFor } = require('../utils/feedbackArchive');
 const { NO_OWNER, OWNERS_ONLY, isActiveOwner, ownersRemainWithout } = require('../utils/owners');
+const { handOffBigs } = require('../utils/bigs');
 
 const MAX_BATCH = 500;
 const ROUND_DAYS = 30;
@@ -228,6 +229,7 @@ const graduateOne = async (user, who) => {
     const outcome = await inTransaction(async (session) => {
       const resume = await Resume.findOne({ owner: user._id, isActive: true }).session(session).lean();
       const saved = await upsertAlum(user, resume, who, session);
+      await handOffBigs(user, saved.alum, session);
       const files = await removeAccount(user, session);
       return { ...saved, files, email: contactEmails(user, resume)[0] || null, graduation: graduationOf(user, resume).graduation };
     });

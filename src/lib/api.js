@@ -151,6 +151,26 @@ export const publicAPI = {
   submitUpdate: (token, update) => api.post('/public/alumni-update', { ...update, token }),
 };
 
+export const bigsAPI = {
+  candidates: (q) => api.get('/bigs/candidates', { params: { q } }),
+  mine: () => api.get('/bigs/me'),
+  setMine: (body) => api.put('/bigs/me', body),
+  confirm: (id) => api.post(`/bigs/requests/${id}/confirm`),
+  decline: (id) => api.post(`/bigs/requests/${id}/decline`),
+  queue: () => api.get('/bigs/queue'),
+  approveLineage: (id, displayMode) => api.post(`/bigs/queue/lineage/${id}/approve`, { displayMode }),
+  rejectLineage: (id) => api.post(`/bigs/queue/lineage/${id}/reject`),
+  confirmUser: (id) => api.post(`/bigs/queue/users/${id}/confirm`),
+  rejectUser: (id) => api.post(`/bigs/queue/users/${id}/reject`),
+  setForUser: (id, body) => api.put(`/bigs/users/${id}`, body),
+  setForAlum: (id, body) => api.put(`/bigs/alumni/${id}`, body),
+  addLineage: (body) => api.post('/bigs/lineage', body),
+  updateLineage: (id, body) => api.patch(`/bigs/lineage/${id}`, body),
+  setLocked: (locked) => api.put('/bigs/settings', { locked }),
+  pledges: () => api.get('/bigs/pledges'),
+  assignPledges: (assignments) => api.put('/bigs/pledges', { assignments }),
+};
+
 export const featuresAPI = {
   get: () => api.get('/features'),
   set: (key, audience) => api.patch(`/features/${key}`, { audience }),

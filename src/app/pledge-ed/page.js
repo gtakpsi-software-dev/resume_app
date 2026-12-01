@@ -11,12 +11,13 @@ import Hero from "@/components/feedback/Hero";
 import OverviewTab from "@/components/feedback/OverviewTab";
 import PlanTab from "@/components/feedback/PlanTab";
 import SummariesTab from "@/components/feedback/SummariesTab";
+import SetBigsTab from "@/components/bigs/SetBigsTab";
 import Tabs from "@/components/feedback/Tabs";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
 import { useAuth } from "@/lib/AuthContext";
 
-const TAB_KEYS = ["overview", "plan", "approvals", "alumni", "summaries"];
+const TAB_KEYS = ["overview", "plan", "approvals", "alumni", "summaries", "bigs"];
 const NO_PLAN = 409;
 
 const activeTerm = (payload) => {
@@ -68,6 +69,7 @@ function PledgeEd() {
     { key: "approvals", label: "Virtual approvals", count: dashboard?.pendingVirtual || 0 },
     { key: "alumni", label: "Alumni 1:1s" },
     ...(hasFeature("aiSummaries") ? [{ key: "summaries", label: "Summaries" }] : []),
+    ...(hasFeature("familyTree") ? [{ key: "bigs", label: "Bigs" }] : []),
   ];
 
   let body;
@@ -75,6 +77,7 @@ function PledgeEd() {
   else if (tab === "plan") body = <PlanTab term={term} weeks={weeks} onChanged={changed} />;
   else if (tab === "approvals") body = <ApprovalsTab onChanged={changed} />;
   else if (tab === "alumni") body = <AlumniTab onChanged={changed} />;
+  else if (tab === "bigs" && hasFeature("familyTree")) body = <SetBigsTab />;
   else if (tab === "summaries" && hasFeature("aiSummaries")) body = <SummariesTab weeks={weeks} pledges={dashboard?.pledges || []} />;
   else body = <OverviewTab data={dashboard} onChanged={changed} goToPlan={() => setTab("plan")} />;
 

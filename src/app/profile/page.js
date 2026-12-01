@@ -5,6 +5,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import MemberSettings from "@/components/profile/MemberSettings";
 import DirectoryCard from "@/components/profile/DirectoryCard";
 import OneOnOneToggle from "@/components/profile/OneOnOneToggle";
+import YourBig from "@/components/bigs/YourBig";
 import ProfileForm from "@/components/profile/ProfileForm";
 import PhotoPicker from "@/components/profile/PhotoPicker";
 import ResumeDropzone from "@/components/profile/ResumeDropzone";
@@ -33,7 +34,7 @@ function TagList({ title, items }) {
 }
 
 function ProfilePage() {
-  const { setPhotoUrl } = useAuth();
+  const { setPhotoUrl, hasFeature } = useAuth();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
@@ -81,6 +82,8 @@ function ProfilePage() {
   );
 
   const directoryCard = profile?.user?.fromDirectory && <DirectoryCard user={profile.user} onNotice={setNotice} />;
+
+  const bigCard = hasFeature("familyTree") && profile?.user && profile.user.role !== "pledge" && <YourBig />;
 
   const changePhoto = (photoUrl) => {
     setProfile((current) => ({ ...current, user: { ...current.user, photoUrl } }));
@@ -134,6 +137,7 @@ function ProfilePage() {
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <div className="space-y-6">
               {settingsCard}
+              {bigCard}
               {directoryCard}
               <div className="rounded-[30px] bg-paper p-6">
                 <h2 className="mb-5 font-display uppercase tracking-[0.08em]">Resume details</h2>
@@ -160,6 +164,7 @@ function ProfilePage() {
         ) : (
           <div className="mx-auto max-w-2xl space-y-6">
             {settingsCard}
+            {bigCard}
             {directoryCard}
             <div className="rounded-[30px] bg-paper p-6 sm:p-10">
               <h2 className="font-display text-lg uppercase tracking-[0.08em]">Add your resume</h2>
