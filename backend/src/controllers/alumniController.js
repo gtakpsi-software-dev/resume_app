@@ -86,10 +86,20 @@ const loadDirectory = async () => {
 
 const countListedAlumni = async () => (await loadDirectory()).filter((entry) => isListed(entry)).length;
 
+const contactAllowed = (user) => Boolean(user.canEditAlumni) || !CONTACT_RESTRICTED_SETTINGS.has(process.env.ALUMNI_CONTACT_ACCESS);
+
+const alumCard = async (user, id) => {
+  const canEdit = Boolean(user.canEditAlumni);
+  const canSeeContact = contactAllowed(user);
+  const entry = (await loadDirectory()).find((e) => e.view.id === String(id) && isListed(e, { canEdit }));
+  if (!entry) return null;
+  return { alum: { ...entry.view, ...(canSeeContact && entry.contact), ...(canEdit && entry.editorOnly) }, canSeeContact };
+};
+
 const listAlumni = async (req, res) => {
   try {
     const canEdit = req.user.canEditAlumni;
-    const canSeeContact = canEdit || !CONTACT_RESTRICTED_SETTINGS.has(process.env.ALUMNI_CONTACT_ACCESS);
+    const canSeeContact = contactAllowed(req.user);
     const archived = canEdit && req.query.view === 'archived';
     const q = String(req.query.q || '').trim().slice(0, 200);
     const terms = parseQuery(q);
@@ -170,4 +180,4 @@ const listAlumni = async (req, res) => {
   }
 };
 
-module.exports = { listAlumni, countListedAlumni };
+module.exports = { listAlumni, countListedAlumni, alumCard };

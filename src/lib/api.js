@@ -171,6 +171,12 @@ export const bigsAPI = {
   assignPledges: (assignments) => api.put('/bigs/pledges', { assignments }),
 };
 
+export const lineageAPI = {
+  tree: () => api.get('/lineage/tree'),
+  person: (kind, id) => api.get(`/lineage/person/${kind}/${id}`),
+  alum: (id) => api.get(`/lineage/alumni/${id}`),
+};
+
 export const featuresAPI = {
   get: () => api.get('/features'),
   set: (key, audience) => api.patch(`/features/${key}`, { audience }),

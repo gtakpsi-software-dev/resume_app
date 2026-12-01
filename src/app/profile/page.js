@@ -6,6 +6,7 @@ import MemberSettings from "@/components/profile/MemberSettings";
 import DirectoryCard from "@/components/profile/DirectoryCard";
 import OneOnOneToggle from "@/components/profile/OneOnOneToggle";
 import YourBig from "@/components/bigs/YourBig";
+import LineageSection from "@/components/tree/LineageSection";
 import ProfileForm from "@/components/profile/ProfileForm";
 import PhotoPicker from "@/components/profile/PhotoPicker";
 import ResumeDropzone from "@/components/profile/ResumeDropzone";
@@ -34,7 +35,7 @@ function TagList({ title, items }) {
 }
 
 function ProfilePage() {
-  const { setPhotoUrl, hasFeature } = useAuth();
+  const { setPhotoUrl, hasFeature, user: me } = useAuth();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
@@ -83,7 +84,11 @@ function ProfilePage() {
 
   const directoryCard = profile?.user?.fromDirectory && <DirectoryCard user={profile.user} onNotice={setNotice} />;
 
-  const bigCard = hasFeature("familyTree") && profile?.user && profile.user.role !== "pledge" && <YourBig />;
+  const bigCard = hasFeature("familyTree") && profile?.user && profile.user.role !== "pledge" && (
+    <YourBig>
+      <LineageSection kind="user" id={me?.id ? String(me.id) : null} />
+    </YourBig>
+  );
 
   const changePhoto = (photoUrl) => {
     setProfile((current) => ({ ...current, user: { ...current.user, photoUrl } }));
