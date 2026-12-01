@@ -44,6 +44,7 @@ const account = (user) => ({
   canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor),
   pledgeEd: Boolean(user.pledgeEd),
   canPledgeEd: user.role === 'admin' || Boolean(user.pledgeEd),
+  isOwner: user.role === 'admin' && Boolean(user.owner),
   photoUrl: photoUrl(user)
 });
 

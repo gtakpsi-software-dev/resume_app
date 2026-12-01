@@ -34,7 +34,7 @@ const VIEWS = [
 const ACCESS = [
   ["Pledge", "Brothers, Pledges and Alumni pages, plus their own profile. Listed on Pledges."],
   ["Brother", "Same pages. Every brother is on Brothers. Pledges only see the ones open to 1:1s this semester."],
-  ["Admin", "Plus this page: roster, roles, crossover, graduation and anyone's resume"],
+  ["Admin", "Plus this page: roster, roles, crossover, graduation and anyone's resume. Only owners add or remove admins."],
   ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
   ["Pledge ed", "Sets 1:1 weeks and quotas, approves virtual 1:1s and sees pledge averages and summaries. Never individual feedback."],
 ];
@@ -52,7 +52,7 @@ const matches = (person, q) =>
   !q || `${person.firstName} ${person.lastName} ${person.email}`.toLowerCase().includes(q.toLowerCase());
 
 function PeoplePage() {
-  const { user } = useAuth();
+  const { user, isOwner } = useAuth();
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -251,6 +251,7 @@ function PeoplePage() {
           <PeopleList
             people={shown}
             selfId={user?.id ? String(user.id) : ""}
+            isOwner={isOwner}
             selected={selected}
             onToggle={toggle}
             onToggleAll={(ids) => setSelected(new Set(ids))}

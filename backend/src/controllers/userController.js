@@ -6,6 +6,7 @@ const { photoUrl } = require('../utils/photoUrl');
 const { cleanGraduation, presentGraduation } = require('../utils/graduation');
 const { cleanStanding } = require('../utils/standing');
 const { cleanPledgeClass, currentPledgeClass, pledgeClassLabel, samePledgeClass } = require('../utils/pledgeClass');
+const { ACTIVE_OWNER, NO_OWNER, ownerProblem } = require('../utils/owners');
 
 const MAX_BULK = 500;
 const DUPLICATE_KEY = 11000;
@@ -19,6 +20,7 @@ const present = (user, resume) => ({
   lastName: user.lastName,
   email: user.email,
   role: user.role,
+  owner: user.role === 'admin' && Boolean(user.owner),
   alumniEditor: Boolean(user.alumniEditor),
   pledgeEd: Boolean(user.pledgeEd),
   isActive: user.isActive,
@@ -207,7 +209,7 @@ const importRoster = async (req, res) => {
 const updateUsers = async (req, res) => {
   try {
     const raw = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
-    const { role, isActive, alumniEditor, pledgeEd } = req.body;
+    const { role, isActive, alumniEditor, pledgeEd, owner } = req.body;
 
     if (!raw.length || raw.length > MAX_BULK || !raw.every((id) => mongoose.isValidObjectId(id))) {
       return res.status(400).json({ error: true, message: 'Select who to update.' });
@@ -234,6 +236,10 @@ const updateUsers = async (req, res) => {
       if (typeof pledgeEd !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
       set.pledgeEd = pledgeEd;
     }
+    if (owner !== undefined) {
+      if (typeof owner !== 'boolean') return res.status(400).json({ error: true, message: 'Unknown access change.' });
+      set.owner = owner;
+    }
     const pc = req.body.pledgeClass === undefined ? {} : cleanPledgeClass(req.body.pledgeClass);
     if (pc.problem) return res.status(400).json({ error: true, message: pc.problem });
     if (pc.value) set.pledgeClass = pc.value;
@@ -256,6 +262,10 @@ const updateUsers = async (req, res) => {
     if (set.role === 'admin' && (await User.exists({ _id: { $in: ids }, password: { $exists: false } }))) {
       return res.status(400).json({ error: true, message: 'Only people who have signed up can be made admins.' });
     }
+
+    const ownership = await ownerProblem(req.user, ids, set);
+    if (ownership.message) return res.status(ownership.status).json({ error: true, message: ownership.message });
+    if (set.role !== undefined && set.role !== 'admin') set.owner = false;
 
     const removesAdmin = (set.role !== undefined && set.role !== 'admin') || set.isActive === false;
     const admins = removesAdmin
@@ -288,6 +298,11 @@ const updateUsers = async (req, res) => {
     if (admins.length && !(await User.exists({ role: 'admin', isActive: true }))) {
       await User.updateMany({ _id: { $in: admins.map((a) => a._id) } }, { $set: { role: 'admin', isActive: true } });
       return res.status(409).json({ error: true, message: 'The chapter needs at least one active admin. Nothing was changed.' });
+    }
+
+    if (ownership.losing.length && !(await User.exists(ACTIVE_OWNER))) {
+      await User.updateMany({ _id: { $in: ownership.losing.map((o) => o._id) } }, { $set: { role: 'admin', owner: true, isActive: true } });
+      return res.status(409).json({ error: true, message: `${NO_OWNER} Nothing was changed.` });
     }
 
     res.status(200).json({ error: false, data: { updated: result.modifiedCount } });

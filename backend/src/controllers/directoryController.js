@@ -84,7 +84,12 @@ const importDirectory = handle('Importing directory', async (req, res) => {
     .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
 
   const saved = req.body.dryRun === false;
-  const restore = new Set(Array.isArray(req.body.restore) ? req.body.restore.filter((id) => typeof id === 'string') : []);
+  const adminIds = new Set(existing.filter((u) => u.role === 'admin').map((u) => String(u._id)));
+  const restore = new Set(
+    (Array.isArray(req.body.restore) ? req.body.restore.filter((id) => typeof id === 'string') : []).filter(
+      (id) => req.user.isOwner || !adminIds.has(id)
+    )
+  );
   if (saved) await writePlan(plan, now, restore);
   res.status(200).json({ error: false, data: presentPlan(plan, parsed, notInSheet, saved) });
 });

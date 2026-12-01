@@ -21,8 +21,9 @@ const status = (person) => {
   return { label: "Signed up", className: "border border-transparent bg-success/10 text-success" };
 };
 
-function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, onRemovePhoto, busy }) {
+function Row({ person, isSelf, isOwner, checked, onToggle, onChange, onResume, onInfo, onRemovePhoto, busy }) {
   const badge = status(person);
+  const lockedAdmin = person.role === "admin" && !isOwner;
   const name = `${person.firstName} ${person.lastName}`;
   return (
     <li className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-5 py-5 xl:gap-x-6 ${COLUMNS}`}>
@@ -31,7 +32,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, on
           type="checkbox"
           checked={checked}
           onChange={onToggle}
-          disabled={isSelf}
+          disabled={isSelf || lockedAdmin}
           aria-label={`Select ${person.firstName} ${person.lastName}`}
           className="h-4 w-4 accent-navy disabled:opacity-30"
         />
@@ -43,6 +44,11 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, on
         <div className="min-w-0">
           <p className="flex min-h-[34px] min-w-0 items-center gap-2 py-1 leading-snug text-ink">
             <span className="line-clamp-2 break-words" title={name}>{name}</span>
+            {person.owner && (
+              <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[11px] uppercase tracking-[0.12em] text-ink" title="Owners can add and remove admins">
+                Owner
+              </span>
+            )}
             {isSelf && <span className="shrink-0 text-xs text-muted">(you)</span>}
           </p>
           <p className="-mt-1 truncate text-sm text-muted" title={person.email}>
@@ -63,13 +69,14 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, on
       <div className="col-start-2 flex flex-wrap items-start gap-3 xl:contents">
         <PillSelect
           value={person.role}
-          disabled={isSelf || busy || !person.isActive}
+          disabled={isSelf || busy || !person.isActive || lockedAdmin}
           onChange={(e) => onChange({ role: e.target.value })}
           aria-label={`Role for ${person.firstName} ${person.lastName}`}
-          className={`w-fit ${isSelf || !person.isActive ? "opacity-60" : ""}`}
+          title={lockedAdmin ? "Only owners can change an admin" : undefined}
+          className={`w-fit ${isSelf || !person.isActive || lockedAdmin ? "opacity-60" : ""}`}
         >
           {ROLE_OPTIONS.map((r) => (
-            <option key={r.value} value={r.value} disabled={r.value === "admin" && !person.registered}>{r.label}</option>
+            <option key={r.value} value={r.value} disabled={r.value === "admin" && (!person.registered || !isOwner)}>{r.label}</option>
           ))}
         </PillSelect>
         <PledgeClassSelect
@@ -117,6 +124,18 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, on
             />
             Pledge ed
           </label>
+          {isOwner && person.role === "admin" && (
+            <label className={`flex items-center gap-2 text-xs text-ink-soft ${LINE}`}>
+              <input
+                type="checkbox"
+                checked={Boolean(person.owner)}
+                disabled={isSelf || busy || !person.isActive}
+                onChange={(e) => onChange({ owner: e.target.checked })}
+                className="h-4 w-4 accent-navy disabled:opacity-50"
+              />
+              Owner
+            </label>
+          )}
         </div>
         <div className="flex min-h-11 items-center gap-3 xl:min-h-0 xl:flex-col xl:items-start xl:gap-1.5">
           <div className={`flex items-center gap-2 ${LINE}`}>
@@ -155,7 +174,7 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, on
             </span>
           )}
         </div>
-        {!isSelf && (
+        {!isSelf && !lockedAdmin && (
           <button
             type="button"
             disabled={busy}
@@ -170,8 +189,8 @@ function Row({ person, isSelf, checked, onToggle, onChange, onResume, onInfo, on
   );
 }
 
-export default function PeopleList({ people, selfId, selected, onToggle, onToggleAll, onChange, onResume, onInfo, onRemovePhoto, busy }) {
-  const selectable = people.filter((p) => String(p.id) !== selfId);
+export default function PeopleList({ people, selfId, isOwner, selected, onToggle, onToggleAll, onChange, onResume, onInfo, onRemovePhoto, busy }) {
+  const selectable = people.filter((p) => String(p.id) !== selfId && (isOwner || p.role !== "admin"));
   const allChecked = selectable.length > 0 && selectable.every((p) => selected.has(p.id));
 
   return (
@@ -199,6 +218,7 @@ export default function PeopleList({ people, selfId, selected, onToggle, onToggl
             key={person.id}
             person={person}
             isSelf={String(person.id) === selfId}
+            isOwner={isOwner}
             checked={selected.has(person.id)}
             onToggle={() => onToggle(person.id)}
             onChange={(changes) => onChange([person.id], changes)}

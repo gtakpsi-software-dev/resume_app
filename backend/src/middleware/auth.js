@@ -13,7 +13,7 @@ const authenticate = async (req, res, next) => {
 
   try {
     const user = await User.findOne({ _id: decoded.id, isActive: true, password: { $exists: true } })
-      .select('email role alumniEditor pledgeEd tokenVersion')
+      .select('email role alumniEditor pledgeEd owner tokenVersion')
       .lean();
     if (!user || (decoded.v || 0) !== (user.tokenVersion || 0)) {
       return res.status(401).json({ error: true, message: 'Please sign in again.' });
@@ -24,6 +24,7 @@ const authenticate = async (req, res, next) => {
       role: user.role,
       canEditAlumni: user.role === 'admin' || Boolean(user.alumniEditor),
       canPledgeEd: user.role === 'admin' || Boolean(user.pledgeEd),
+      isOwner: user.role === 'admin' && Boolean(user.owner),
     };
     next();
   } catch (error) {
@@ -45,6 +46,13 @@ const requireRole = (minimum) => {
 const isAdmin = requireRole('admin');
 const isBrother = requireRole('brother');
 
+const isOwner = (req, res, next) => {
+  if (!req.user?.isOwner) {
+    return res.status(403).json({ error: true, message: 'Only owners can do this.' });
+  }
+  next();
+};
+
 const canEditAlumni = (req, res, next) => {
   if (!req.user?.canEditAlumni) {
     return res.status(403).json({ error: true, message: 'You do not have access to this.' });
@@ -65,5 +73,6 @@ module.exports = {
   requireRole,
   isAdmin,
   isBrother,
+  isOwner,
   canEditAlumni
 };

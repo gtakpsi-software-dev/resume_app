@@ -14,6 +14,7 @@ const { canSend, sendUpdateLink } = require('../utils/mailer');
 const { siteOrigin } = require('../utils/origins');
 const { isSpring, BUMPS } = require('../utils/standing');
 const { archiveFeedbackFor } = require('../utils/feedbackArchive');
+const { NO_OWNER, OWNERS_ONLY, isActiveOwner, ownersRemainWithout } = require('../utils/owners');
 
 const MAX_BATCH = 500;
 const ROUND_DAYS = 30;
@@ -293,8 +294,12 @@ const graduate = handle('Graduating brothers', async (req, res) => {
 
   const users = await User.find({ _id: { $in: ids }, role: { $in: ['brother', 'admin'] }, isActive: true });
   const graduatingAdmins = users.some((u) => u.role === 'admin');
+  if (graduatingAdmins && !req.user.isOwner) return res.status(403).json({ error: true, message: OWNERS_ONLY });
   if (graduatingAdmins && !(await User.exists({ _id: { $nin: ids }, role: 'admin', isActive: true }))) {
     return res.status(400).json({ error: true, message: 'The chapter needs at least one active admin.' });
+  }
+  if (users.some(isActiveOwner) && !(await ownersRemainWithout(ids))) {
+    return res.status(400).json({ error: true, message: NO_OWNER });
   }
 
   const who = await actor(req);
