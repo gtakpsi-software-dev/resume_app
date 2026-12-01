@@ -46,6 +46,7 @@ const presentMember = (member, viewer, { resume = null, now = new Date(), gtidOn
     firstName: member.firstName,
     lastName: member.lastName,
     name: `${member.firstName} ${member.lastName}`,
+    altName: member.altName || null,
     role: member.role,
     email: member.email,
     photoUrl: photoUrl(member),

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRightIcon, BriefcaseIcon, EnvelopeIcon, LinkIcon, PhoneIcon, PlusIcon } from "@heroicons/react/24/outline";
+import LineIcon from "@/components/ui/LineIcon";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { useAuth } from "@/lib/AuthContext";
 import { membersAPI, resumeAPI } from "@/lib/api";
@@ -38,7 +39,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
   const [deleteError, setDeleteError] = useState("");
   const [member, setMember] = useState(null);
 
-  const { id, resumeId, ownerId, name, major, graduationYear, pledgeClass, standing, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
+  const { id, resumeId, ownerId, name, altName, major, graduationYear, pledgeClass, standing, signedPdfUrl, photoUrl, email, phone, linkedin, companies = [], keywords = [], reasons = [] } = resume;
   const chips = [
     pledgeClass && { key: "pc", label: pledgeClass, title: "Pledge class", tone: CHIP_PC },
     known(graduationYear) && { key: "class", label: `Class of ${graduationYear}`, title: "Graduation", tone: CHIP_PLAIN },
@@ -106,7 +107,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
 
           {shownCompanies.length > 0 && (
             <p className="mt-4 flex items-center gap-2 text-sm text-ink-soft">
-              <BriefcaseIcon className="h-4 w-4 shrink-0 text-muted" />
+              <LineIcon icon={BriefcaseIcon} />
               <span className="truncate">
                 {shownCompanies.join(" · ")}
                 {companies.length > 2 && <span className="text-muted"> +{companies.length - 2}</span>}
@@ -150,6 +151,7 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
             <div className="flex items-center gap-4">
               <Avatar name={name} photoUrl={photoUrl} size="lg" />
               <div className="min-w-0 text-ink-soft">
+                {altName && <p className="text-sm text-muted">Also goes by {altName}</p>}
                 {(pledgeClass || standing) && (
                   <p className="text-xs uppercase tracking-[0.15em] text-muted">
                     {[pledgeClass && `PC ${pledgeClass}`, standing].filter(Boolean).join(" · ")}
@@ -170,19 +172,19 @@ export default function ResumeCard({ resume, onDelete, logOneOnOne, met = false,
               <div className="space-y-2 text-sm max-sm:space-y-0">
                 {email && (
                   <a href={`mailto:${email}`} className="flex items-center gap-2 text-ink hover:underline max-sm:min-h-11">
-                    <EnvelopeIcon className="h-4 w-4 text-muted" />
+                    <LineIcon icon={EnvelopeIcon} />
                     <span className="truncate">{email}</span>
                   </a>
                 )}
                 {phone && (
                   <a href={`tel:${phone}`} className="flex items-center gap-2 text-ink hover:underline max-sm:min-h-11">
-                    <PhoneIcon className="h-4 w-4 text-muted" />
+                    <LineIcon icon={PhoneIcon} />
                     {phone}
                   </a>
                 )}
                 {linkedinUrl && (
                   <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink hover:underline max-sm:min-h-11">
-                    <LinkIcon className="h-4 w-4 text-muted" />
+                    <LineIcon icon={LinkIcon} />
                     LinkedIn
                   </a>
                 )}

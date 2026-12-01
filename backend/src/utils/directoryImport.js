@@ -1,6 +1,7 @@
 const { parse } = require('csv-parse/sync');
 const values = require('./directoryValues');
 const { BY_KEY } = require('./directoryFields');
+const { splitPersonName } = require('./personName');
 
 const MAX_ROWS = 1000;
 
@@ -101,13 +102,12 @@ const readPerson = (row, columns, line) => {
   const notes = [];
   const note = (reason) => notes.push(reason);
   const email = values.text(at('email')).toLowerCase();
-  const firstName = values.text(at('firstName')).slice(0, 80);
-  const lastName = values.text(at('lastName')).slice(0, 80);
+  const { firstName, lastName, altName } = splitPersonName(values.text(at('firstName')).slice(0, 120), values.text(at('lastName')).slice(0, 120));
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { skip: { line, reason: 'No valid personal email' } };
   if (!firstName || !lastName) return { skip: { line, email, reason: 'Missing first or last name' } };
 
-  const fields = { firstName, lastName, ...readStatus(at('status'), note) };
+  const fields = { firstName: firstName.slice(0, 80), lastName: lastName.slice(0, 80), ...(altName && { altName: altName.slice(0, 80) }), ...readStatus(at('status'), note) };
   if (columns.gtid !== undefined && values.gtidKey()) fields.gtid = readGtid(at('gtid'), note);
   SHEET_FIELDS.filter((key) => columns[key] !== undefined).forEach((key) => {
     fields[key] = readField(key, at(key), note);

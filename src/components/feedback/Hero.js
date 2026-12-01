@@ -1,4 +1,4 @@
-export default function Hero({ eyebrow, title, description, children, width = "max-w-6xl" }) {
+export default function Hero({ eyebrow, title, description, children, width = "max-w-7xl" }) {
   return (
     <section className="bg-navy text-paper">
       <div className={`mx-auto flex ${width} flex-wrap items-end justify-between gap-3 px-5 pb-5 pt-5 sm:gap-4 sm:px-8 sm:pb-8 sm:pt-10`}>

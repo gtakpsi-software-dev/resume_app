@@ -20,6 +20,7 @@ import DirectoryImport from "@/components/people/DirectoryImport";
 import DirectoryEditor from "@/components/people/DirectoryEditor";
 import CorrectionsQueue from "@/components/people/CorrectionsQueue";
 import SemesterCheck from "@/components/people/SemesterCheck";
+import ImportChooser from "@/components/people/ImportChooser";
 
 const VIEWS = [
   { key: "all", label: "Everyone", test: (p) => p.isActive },
@@ -36,6 +37,15 @@ const ACCESS = [
   ["Admin", "Plus this page: roster, roles, crossover, graduation and anyone's resume"],
   ["Alumni editor", "Edits the alumni directory. Give it to the VP of Alumni Relations."],
   ["Pledge ed", "Sets 1:1 weeks and quotas, approves virtual 1:1s and sees pledge averages and summaries. Never individual feedback."],
+];
+
+const HEADER_ACTIONS = [
+  { key: "crossover", label: "Cross over pledges" },
+  { key: "graduate", label: "Graduate brothers" },
+  { key: "add", label: "Add person" },
+  { key: "semester", label: "This semester" },
+  { key: "corrections", label: "Corrections" },
+  { key: "choose-import", label: "Import", variant: "inverse" },
 ];
 
 const matches = (person, q) =>
@@ -158,27 +168,23 @@ function PeoplePage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
+        <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Admin</p>
               <h1 className="mt-2 font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">People</h1>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Button variant="light" size="sm" onClick={() => setModal("crossover")}>Cross over pledges</Button>
-              <Button variant="light" size="sm" onClick={() => setModal("graduate")}>Graduate brothers</Button>
-              <Button variant="light" size="sm" onClick={() => setModal("add")}>Add person</Button>
-              <Button variant="light" size="sm" onClick={() => setModal("semester")}>This semester</Button>
-              <Button variant="light" size="sm" onClick={() => setModal("corrections")}>
-                Corrections{waiting ? ` (${waiting})` : ""}
-              </Button>
-              <Button variant="light" size="sm" onClick={() => setModal("import")}>Import roster</Button>
-              <Button variant="inverse" size="sm" onClick={() => setModal("directory")}>Import directory</Button>
+            <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:w-auto xl:gap-3">
+              {HEADER_ACTIONS.map(({ key, label, variant }) => (
+                <Button key={key} variant={variant || "light"} size="sm" className="w-full xl:w-auto" onClick={() => setModal(key)}>
+                  {key === "corrections" && waiting ? `${label} (${waiting})` : label}
+                </Button>
+              ))}
             </div>
           </div>
-          <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            {ACCESS.map(([role, access]) => (
-              <div key={role} className="rounded-2xl border border-paper/15 px-4 py-3">
+          <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-6 lg:grid-cols-5">
+            {ACCESS.map(([role, access], i) => (
+              <div key={role} className={`rounded-2xl border border-paper/15 px-4 py-3 lg:col-span-1 ${i < 3 ? "sm:col-span-2" : "sm:col-span-3"}`}>
                 <dt className="font-display uppercase tracking-[0.12em]">{role}</dt>
                 <dd className="text-paper/85">{access}</dd>
               </div>
@@ -188,7 +194,7 @@ function PeoplePage() {
       </section>
 
       <div className="sticky top-header z-30 border-b border-line bg-paper">
-        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 sm:py-3">
+        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 sm:py-3">
           {VIEWS.map((v) => (
             <button
               key={v.key}
@@ -214,7 +220,7 @@ function PeoplePage() {
         </div>
       </div>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-5 py-8 sm:px-8">
+      <section className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-5 py-8 sm:px-8">
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
         {selectedIds.length > 0 && (
@@ -257,7 +263,10 @@ function PeoplePage() {
         )}
       </section>
 
-      <Modal open={modal === "import"} onClose={() => setModal(null)} title="Import roster" size="wide">
+      <Modal open={modal === "choose-import"} onClose={() => setModal(null)} title="Import">
+        <ImportChooser onPick={setModal} />
+      </Modal>
+      <Modal open={modal === "import"} onClose={() => setModal(null)} title="Import a new pledge class" size="wide">
         <RosterImport onDone={finish} onCancel={() => setModal(null)} />
       </Modal>
       <Modal
@@ -268,7 +277,7 @@ function PeoplePage() {
       >
         {resumePerson && <MemberResume key={resumePerson.id} person={resumePerson} onChanged={resumeChanged} />}
       </Modal>
-      <Modal open={modal === "directory"} onClose={() => setModal(null)} title="Import directory" size="wide">
+      <Modal open={modal === "directory"} onClose={() => setModal(null)} title="Import the brotherhood directory" size="wide">
         <DirectoryImport onDone={finish} onCancel={() => setModal(null)} />
       </Modal>
       <Modal open={modal === "corrections"} onClose={() => { setModal(null); load(); }} title="Corrections" size="wide">

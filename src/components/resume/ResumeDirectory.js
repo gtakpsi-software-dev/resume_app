@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { feedbackAPI, resumeAPI } from "@/lib/api";
+import { shuffleKey, useShuffleSeed } from "@/lib/shuffle";
 import { useAuth } from "@/lib/AuthContext";
 import useStars from "@/lib/useStars";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -12,6 +13,7 @@ import { StarredFilter } from "@/components/ui/StarToggle";
 import CardSection from "@/components/ui/CardSection";
 import FilterMenu from "@/components/search/FilterMenu";
 import Button from "@/components/ui/Button";
+import LoadMore from "@/components/ui/LoadMore";
 import { PillSelect } from "@/components/ui/Field";
 import EmptyState from "@/components/ui/EmptyState";
 import Notice from "@/components/ui/Notice";
@@ -44,15 +46,18 @@ const GROUPS = {
 const PAGE_SIZE = 24;
 
 const SORTS = ["name", "pc", "graduation"];
-const sortValue = (sort, q, canSuggest) => {
+const CLIENT_SORTS = ["suggested", "shuffle"];
+const sortValue = (sort, q, canSuggest, canShuffle) => {
   const named = sort === "class" ? "graduation" : sort;
-  if (SORTS.includes(named) || (named === "relevance" && q) || (named === "suggested" && canSuggest)) return named;
+  if (SORTS.includes(named) || (named === "relevance" && q)) return named;
+  if ((named === "suggested" && canSuggest) || (named === "shuffle" && canShuffle)) return named;
   if (q) return "relevance";
-  return canSuggest ? "suggested" : "name";
+  if (canSuggest) return "suggested";
+  return canShuffle ? "shuffle" : "name";
 };
 
 const QUERY_KEYS = ["q", "sort"];
-const serverSort = (params) => (params.get("sort") === "suggested" ? "" : params.get("sort"));
+const serverSort = (params) => (CLIENT_SORTS.includes(params.get("sort")) ? "" : params.get("sort"));
 
 const suggestedRank = (resume, starIds, metIds) => {
   const owner = String(resume.ownerId || "");
@@ -86,6 +91,8 @@ function Directory({ group }) {
   const { isBrother, user } = useAuth();
   const canLogOneOnOne = group === "pledges" && isBrother;
   const canStar = group === "brothers" && user?.role === "pledge";
+  const canShuffle = group === "brothers";
+  const [seed, reshuffle] = useShuffleSeed(`directory-${group}`);
   const pledgeView = canStar;
   const title = pledgeView ? config.pledgeTitle : config.title;
   const showMet = canLogOneOnOne || canStar;
@@ -116,7 +123,7 @@ function Directory({ group }) {
   const q = params.get("q") || "";
   const sort = params.get("sort") || "";
   const starredOnly = canStar && params.get("starred") === "1";
-  const activeSort = sortValue(sort, q, canStar);
+  const activeSort = sortValue(sort, q, canStar, canShuffle);
   const selected = useMemo(
     () => Object.fromEntries(filters.map(({ key }) => [key, params.get(key)?.split(",").filter(Boolean) || []])),
     [params, filters]
@@ -180,10 +187,18 @@ function Directory({ group }) {
   }, [resumes, starredOnly, activeSort, starsLoaded]);
 
   const ranked = useMemo(() => {
-    const list = resumes.map((resume, index) => ({ resume, index, rank: suggestedRank(resume, layoutStars, metIds) }));
+    const shuffled = canShuffle && !q;
+    const list = resumes.map((resume, index) => ({
+      resume,
+      index,
+      rank: suggestedRank(resume, layoutStars, metIds),
+      key: shuffled ? shuffleKey(seed, resume.ownerId || resume.id) : index,
+    }));
     const kept = starredOnly ? list.filter(({ rank }) => rank === 0) : list;
-    return activeSort === "suggested" ? [...kept].sort((a, b) => a.rank - b.rank || a.index - b.index) : kept;
-  }, [resumes, starredOnly, activeSort, layoutStars, metIds]);
+    if (activeSort === "suggested") return [...kept].sort((a, b) => a.rank - b.rank || a.key - b.key);
+    if (activeSort === "shuffle") return [...kept].sort((a, b) => a.key - b.key);
+    return kept;
+  }, [resumes, starredOnly, activeSort, layoutStars, metIds, canShuffle, q, seed]);
   const shown = useMemo(() => ranked.map(({ resume }) => resume), [ranked]);
 
   const sectioned = canStar && activeSort === "suggested" && !q;
@@ -210,7 +225,7 @@ function Directory({ group }) {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
+        <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <h1 className="font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">{title}</h1>
           <div className="mt-4 flex sm:mt-6 items-center gap-3 rounded-full bg-paper px-5 text-ink ring-gold-bright/60 focus-within:ring-2">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
@@ -231,7 +246,7 @@ function Directory({ group }) {
       </section>
 
       <div className="sticky top-header z-30 border-b border-line bg-paper">
-        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:overflow-visible sm:px-8 sm:py-3">
+        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:overflow-visible sm:px-8 sm:py-3">
           {filters.map(({ key, label, facet }) => (
             <FilterMenu
               key={key}
@@ -246,12 +261,16 @@ function Directory({ group }) {
 
           <PillSelect
             value={activeSort}
-            onChange={(e) => update({ sort: e.target.value })}
+            onChange={(e) => {
+              if (e.target.value === "shuffle" && activeSort !== "shuffle") reshuffle();
+              update({ sort: e.target.value });
+            }}
             aria-label="Sort"
             className="max-sm:order-first sm:ml-auto"
           >
             {q && <option value="relevance">Best match</option>}
             {canStar && <option value="suggested">Starred first</option>}
+            {canShuffle && <option value="shuffle">Shuffle</option>}
             <option value="name">Name (A–Z)</option>
             <option value="pc">Pledge class (newest)</option>
             <option value="graduation">Graduation (soonest)</option>
@@ -259,7 +278,7 @@ function Directory({ group }) {
         </div>
       </div>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
+      <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
           {!loading && !error && (
             <span className="mr-2 text-muted">
@@ -329,13 +348,7 @@ function Directory({ group }) {
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.slice(0, visible).map(renderCard)}</div>
             )}
-            {visible < shown.length && (
-              <div className="mt-10 text-center">
-                <Button variant="outline" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-                  Show more
-                </Button>
-              </div>
-            )}
+            {visible < shown.length && <LoadMore count={visible} onLoad={() => setVisible((v) => v + PAGE_SIZE)} />}
           </>
         )}
       </section>

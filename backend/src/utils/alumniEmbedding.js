@@ -10,7 +10,7 @@ const RETRY_WAIT_MS = 21000;
 const QUERY_CACHE_SIZE = 200;
 const QUERY_CACHE_TTL_MS = 10 * 60 * 1000;
 const QUERY_TIMEOUT_MS = 2500;
-const TEXT_FIELDS = 'name status position company industry major chapterRoles city region graduation pledgeClass updatedAt embeddingKey';
+const TEXT_FIELDS = 'name altName status position company industry major chapterRoles city region graduation pledgeClass updatedAt embeddingKey';
 
 const isEnabled = () => Boolean(process.env.VOYAGE_API_KEY);
 
@@ -18,6 +18,7 @@ const embeddingText = (a) => {
   const role = [a.position, a.company].filter(Boolean).join(' at ');
   return [
     a.name,
+    a.altName && `Also goes by ${a.altName}`,
     role,
     a.industry && `Industry: ${a.industry}`,
     a.major && `Major: ${a.major}`,

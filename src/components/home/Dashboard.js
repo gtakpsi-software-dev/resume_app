@@ -24,7 +24,7 @@ function Greeting({ name }) {
   };
   return (
     <section className="bg-navy text-paper">
-      <div className="mx-auto max-w-6xl px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
+      <div className="mx-auto max-w-7xl px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
         <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Epsilon Sigma</p>
         <h1 className="mt-1 font-display text-xl uppercase tracking-[0.1em] sm:mt-2 sm:text-4xl">Welcome back{name ? `, ${name}` : ""}</h1>
         <form onSubmit={submit} role="search" className="mt-4 flex max-w-2xl items-center gap-2 rounded-full bg-paper p-1.5 pl-4 text-ink ring-gold-bright/60 focus-within:ring-2 sm:mt-6 sm:pl-5">
@@ -72,7 +72,7 @@ export default function Dashboard() {
   return (
     <>
       <Greeting name={user?.firstName} />
-      <div className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8">
         <Notice tone="error">{error}</Notice>
         {data ? <div className="grid items-start gap-5 lg:grid-cols-2">{cards}</div> : <Spinner />}
       </div>

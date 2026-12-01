@@ -28,6 +28,7 @@ const prepare = (a) => {
     view: {
       id: String(a._id),
       name: a.name,
+      altName: a.altName || null,
       industry: a.industry || null,
       company: a.company || null,
       position: a.position || null,
@@ -43,7 +44,7 @@ const prepare = (a) => {
     },
     embedding: a.embedding?.length ? Float32Array.from(a.embedding) : null,
     fields: searchFields({
-      name: a.name,
+      name: [a.name, a.altName].filter(Boolean).join(' '),
       company: a.company,
       position: a.position,
       industry: a.industry,
@@ -55,6 +56,8 @@ const prepare = (a) => {
     }),
   };
 };
+
+const isListed = (entry, { archived = false, canEdit = false } = {}) => entry.archived === archived && (canEdit || !entry.deceased);
 
 let directory = { stamp: null, entries: null };
 
@@ -80,6 +83,8 @@ const loadDirectory = async () => {
   }
 };
 
+const countListedAlumni = async () => (await loadDirectory()).filter((entry) => isListed(entry)).length;
+
 const listAlumni = async (req, res) => {
   try {
     const canEdit = req.user.canEditAlumni;
@@ -97,7 +102,7 @@ const listAlumni = async (req, res) => {
     const starred = new Set((await Star.distinct('target', { user: req.user.id, kind: 'alum' })).map(String));
     const starredOnly = req.query.starred === '1';
     const visible = (await loadDirectory()).filter(
-      (e) => e.archived === archived && (canEdit || !e.deceased) && (!starredOnly || starred.has(e.view.id))
+      (e) => isListed(e, { archived, canEdit }) && (!starredOnly || starred.has(e.view.id))
     );
     const searching = terms.length > 0;
     const ranking = searching && rankAlumni(visible, terms, await queryEmbedding(q));
@@ -164,4 +169,4 @@ const listAlumni = async (req, res) => {
   }
 };
 
-module.exports = { listAlumni };
+module.exports = { listAlumni, countListedAlumni };

@@ -146,6 +146,7 @@ export const alumniAPI = {
 };
 
 export const publicAPI = {
+  stats: () => api.get('/public/stats'),
   checkLink: (token) => api.post('/public/alumni-update/check', { token }),
   submitUpdate: (token, update) => api.post('/public/alumni-update', { ...update, token }),
 };

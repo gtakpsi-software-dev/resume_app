@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiUrl } from "@/lib/api";
+import initials from "@/lib/initials";
 
 const SIZES = {
   xs: "h-8 w-8 text-[0.65rem]",
@@ -11,13 +12,7 @@ const SIZES = {
   xl: "h-24 w-24 text-2xl",
 };
 
-export const initials = (name = "") =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+export { initials };
 
 export default function Avatar({ name, photoUrl, size = "md", tone = "ink", className = "" }) {
   const [failed, setFailed] = useState(null);

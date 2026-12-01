@@ -11,6 +11,7 @@
     "alumni:import": "node src/scripts/importAlumni.js",
     "alumni:embed": "node src/scripts/embedAlumni.js",
     "feedback:summarize": "node src/scripts/summarizeFeedback.js",
+    "names:split": "node src/scripts/splitAltNames.js",
     "users": "node src/scripts/users.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

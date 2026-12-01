@@ -17,6 +17,7 @@ const field = (key, label, path, kind, visibility, clean, options = {}) => ({
 const FIELDS = [
   field('firstName', 'First name', 'firstName', 'text', 'all', values.cleanName('First name')),
   field('lastName', 'Last name', 'lastName', 'text', 'all', values.cleanName('Last name')),
+  field('altName', 'Also goes by', 'altName', 'text', 'all', values.cleanText('Also goes by', 80), { clearOnBlank: false }),
   field('status', 'Status', 'directory.status', 'text', 'brother', values.cleanStatus),
   field('tier', 'Dues tier', 'directory.tier', 'text', 'private', values.cleanTier),
   field('directorships', 'Directorships', 'directory.directorships', 'list', 'all', values.cleanList),

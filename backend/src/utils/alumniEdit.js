@@ -1,3 +1,4 @@
+const { splitPersonName } = require('./personName');
 const {
   normalizeEmail,
   normalizePhone,
@@ -13,7 +14,7 @@ const LEGACY_TERMS = IMPORTED_TERMS.filter((term) => !TERMS.includes(term));
 
 const STATUSES = ['active', 'retired', 'deceased'];
 const EDITABLE = [
-  'firstName', 'lastName', 'status', 'industry', 'company', 'position', 'email', 'phone', 'linkedin',
+  'firstName', 'lastName', 'altName', 'status', 'industry', 'company', 'position', 'email', 'phone', 'linkedin',
   'graduation', 'major', 'pledgeClass', 'chapterRoles', 'city', 'region',
 ];
 
@@ -58,6 +59,7 @@ const plain = (read, key, label, max) => read(key, label, max);
 const CLEANERS = {
   firstName: [plain, 'First name', LIMITS.name],
   lastName: [plain, 'Last name', LIMITS.name],
+  altName: [plain, 'Also goes by', LIMITS.short],
   company: [plain, 'Company', LIMITS.text],
   position: [plain, 'Position', LIMITS.text],
   major: [plain, 'Major', LIMITS.text],
@@ -87,6 +89,12 @@ const cleanFields = (body = {}, keys = EDITABLE, current = null) => {
   const values = Object.fromEntries(
     keys.filter((key) => EDITABLE.includes(key)).map((key) => [key, cleanField(key, body, read, problems, current)])
   );
+  if ('firstName' in values && 'lastName' in values) {
+    const split = splitPersonName(values.firstName, values.lastName);
+    values.firstName = split.firstName || null;
+    values.lastName = split.lastName || null;
+    if ('altName' in values && !values.altName && split.altName) values.altName = split.altName.slice(0, LIMITS.short);
+  }
   const names = ['firstName', 'lastName'].filter((key) => key in values);
   if (names.some((key) => !values[key])) problems.push('First and last name are required.');
   return { values, problems };
@@ -116,7 +124,7 @@ const diff = (before, after) =>
 const termLabel = (value) => (value?.year ? [value.term, value.year].filter(Boolean).join(' ') : '');
 
 const CSV_COLUMNS = [
-  ['First Name', (a) => a.firstName],
+  ['First Name', (a) => (a.altName ? `${a.firstName} (${a.altName})` : a.firstName)],
   ['Last Name', (a) => a.lastName],
   ['Industry', (a) => (a.status === 'retired' ? 'Retired' : a.industryRaw || a.industry)],
   ['Company/School Name', (a) => a.company],
@@ -146,6 +154,6 @@ const toCsv = (alumni) =>
     .map((row) => row.map(csvCell).join(','))
     .join('\r\n');
 
-const PUBLIC_FIELDS = EDITABLE.filter((key) => key !== 'status');
+const PUBLIC_FIELDS = EDITABLE.filter((key) => key !== 'status' && key !== 'altName');
 
 module.exports = { cleanAlumInput, cleanFields, changedKeys, diff, toCsv, EDITABLE, PUBLIC_FIELDS, INDUSTRIES, TERMS };

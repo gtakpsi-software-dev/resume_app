@@ -65,7 +65,7 @@ function LoginForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@gatech.edu"
+          placeholder="you@gmail.com"
         />
       </div>
       <div>
@@ -103,8 +103,9 @@ export default function LoginPage() {
         <p className="mt-8 text-center text-sm text-muted">
           New here?{" "}
           <Link href="/auth/register" className="hit text-ink underline underline-offset-4">
-            Create an account
+            Create your account
           </Link>
+          <span className="mt-1 block text-xs">Use the personal email the chapter has on file for you.</span>
         </p>
       </div>
     </div>

@@ -14,7 +14,7 @@ export default function Footer() {
   const focused = isFocusedRoute(pathname) && !pathname.startsWith("/auth") && !pathname.startsWith("/alumni-update");
   return (
     <footer className={`bg-navy-deep text-paper/85 ${focused ? "max-md:hidden" : ""}`}>
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm sm:flex-row sm:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm sm:flex-row sm:px-8">
         <p>
           <span className="font-display tracking-[0.1em] text-paper">ΑΚΨ</span> Epsilon Sigma Chapter, Georgia Tech
         </p>

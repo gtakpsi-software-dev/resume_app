@@ -1,6 +1,7 @@
 export const FIELD_LABELS = {
   firstName: "First name",
   lastName: "Last name",
+  altName: "Also goes by",
   status: "Status",
   tier: "Dues tier",
   directorships: "Directorships",
@@ -32,6 +33,7 @@ export const PRIVATE_DETAILS = ["tier", "gtEmail", "gtUsername", "dietary", "gen
 export const CORRECTABLE = [
   "firstName",
   "lastName",
+  "altName",
   "major",
   "pledgeClass",
   "standing",
@@ -52,7 +54,7 @@ export const CORRECTABLE = [
 ];
 
 export const EDIT_GROUPS = [
-  { title: "Name", keys: ["firstName", "lastName"] },
+  { title: "Name", keys: ["firstName", "lastName", "altName"] },
   { title: "Chapter", keys: ["status", "tier", "pledgeClass", "directorships", "house", "family"] },
   { title: "School", keys: ["major", "standing", "graduation", "gtEmail", "gtUsername"] },
   { title: "Contact", keys: ["phone", "linkedin", "hometown"] },
