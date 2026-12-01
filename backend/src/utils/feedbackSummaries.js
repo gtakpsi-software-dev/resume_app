@@ -17,34 +17,35 @@ const noteBlock = (doc) => {
 
 const runSummaries = async (term, week) => {
   const docs = await OneOnOne.find({ week: week._id, brother: { $ne: null }, virtualStatus: { $ne: 'rejected' } })
-    .select('pledge type notes additional')
+    .select('pledge brother type notes additional')
     .lean();
   const activePledges = await User.find({ role: 'pledge', isActive: true }).select('_id').lean();
   const notesBy = new Map(activePledges.map((p) => [String(p._id), []]));
   docs.forEach((doc) => {
     const block = noteBlock(doc);
     if (!notesBy.has(String(doc.pledge))) notesBy.set(String(doc.pledge), []);
-    if (block) notesBy.get(String(doc.pledge)).push(block);
+    if (block) notesBy.get(String(doc.pledge)).push({ brother: String(doc.brother), block });
   });
-  const names = new Map(
-    (await User.find({ _id: { $in: [...notesBy.keys()] } }).select('firstName lastName').lean()).map((u) => [String(u._id), fullName(u)])
-  );
+  const members = await User.find({}).select('firstName lastName').lean();
+  const memberNames = members.map(fullName);
+  const names = new Map(members.map((u) => [String(u._id), fullName(u)]));
 
   const generated = [];
   const skipped = [];
   const skip = (pledgeId, reason) => skipped.push({ pledgeId, name: names.get(pledgeId) || null, reason });
 
-  for (const [pledgeId, notes] of notesBy) {
-    if (notes.length < MIN_SAMPLE) {
-      skip(pledgeId, `Needs at least ${MIN_SAMPLE} 1:1s with notes this week.`);
+  for (const [pledgeId, entries] of notesBy) {
+    if (new Set(entries.map((entry) => entry.brother)).size < MIN_SAMPLE) {
+      skip(pledgeId, `Needs notes from at least ${MIN_SAMPLE} different brothers this week.`);
       continue;
     }
+    const notes = entries.map((entry) => entry.block);
     if (!isConfigured()) {
       skip(pledgeId, "AI summaries aren't set up");
       continue;
     }
     try {
-      const summary = await summarize(notes);
+      const summary = await summarize(notes, { names: memberNames });
       await FeedbackSummary.findOneAndUpdate(
         { week: week._id, pledge: pledgeId },
         {

@@ -8,7 +8,7 @@ const {
   OneOnOne,
 } = require('../models');
 const { handle } = require('./alumniEditController');
-const { progressFor, groupBy } = require('../utils/feedbackProgress');
+const { progressFor, groupBy, canDecide, DECIDE_DAYS } = require('../utils/feedbackProgress');
 const { parseDate, startOfDay } = require('../utils/feedbackTime');
 const {
   PROGRESS_FIELDS,
@@ -110,7 +110,9 @@ const dashboard = handle('Loading dashboard', async (req, res) => {
 
 const pledgeDetail = handle('Loading pledge', async (req, res) => {
   if (!isId(req.params.id)) throw httpError(404, 'Pledge not found.');
-  const pledge = await User.findById(req.params.id).select('firstName lastName photo pledgeClass role').lean();
+  const pledge = await User.findOne({ _id: req.params.id, role: 'pledge' })
+    .select('firstName lastName photo pledgeClass role')
+    .lean();
   if (!pledge) throw httpError(404, 'Pledge not found.');
   const term = await termFor(req.query.term);
   const view = await pledgeView(term, pledge._id, { withRates: true });
@@ -140,6 +142,12 @@ const listVirtual = handle('Loading approvals', async (req, res) => {
 const decideVirtual = handle('Saving approval', async (req, res) => {
   if (!isId(req.params.id)) throw httpError(404, '1:1 not found.');
   if (typeof req.body.approve !== 'boolean') throw httpError(400, 'Approve or reject this 1:1.');
+  const entry = await OneOnOne.findOne({ _id: req.params.id, mode: 'virtual' }).select('week').lean();
+  if (!entry) throw httpError(404, '1:1 not found.');
+  const week = await FeedbackWeek.findById(entry.week).select('deadline').lean();
+  if (week && !canDecide(week, new Date())) {
+    throw httpError(400, `This week closed more than ${DECIDE_DAYS} days ago, so its virtual 1:1s can no longer be approved or rejected.`);
+  }
   const saved = await OneOnOne.findOneAndUpdate(
     { _id: req.params.id, mode: 'virtual', virtualStatus: 'pending' },
     { $set: { virtualStatus: req.body.approve ? 'approved' : 'rejected' } },
