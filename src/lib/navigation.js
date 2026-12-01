@@ -14,12 +14,16 @@ const oneOnOneLinks = ({ isBrother, isPledge }) => {
   return isPledge ? [{ href: "/my-one-on-ones", label: "My 1:1s" }] : null;
 };
 
-export const accountGroups = ({ isAdmin, isBrother, isPledge, canEditAlumni, canPledgeEd }) =>
+export const accountGroups = ({ isAdmin, isOwner, isBrother, isPledge, canEditAlumni, canPledgeEd, familyTree }) =>
   [
     [{ href: "/profile", label: "Profile" }],
     oneOnOneLinks({ isBrother, isPledge }),
     canPledgeEd && [{ href: "/pledge-ed", label: "Pledge ed" }],
-    isAdmin && [{ href: "/admin/people", label: "People" }],
+    isAdmin && [
+      { href: "/admin/people", label: "People" },
+      ...(familyTree ? [{ href: "/admin/bigs", label: "Bigs" }] : []),
+      ...(isOwner ? [{ href: "/admin/features", label: "Features" }] : []),
+    ],
     canEditAlumni && [
       { href: "/alumni/updates", label: "Alumni updates" },
       { href: "/alumni/verify", label: "LinkedIn check" },

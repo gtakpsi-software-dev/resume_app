@@ -14,6 +14,10 @@ const { canSend, sendUpdateLink } = require('../utils/mailer');
 const { siteOrigin } = require('../utils/origins');
 const { isSpring, BUMPS } = require('../utils/standing');
 const { archiveFeedbackFor } = require('../utils/feedbackArchive');
+const { NO_OWNER, OWNERS_ONLY, isActiveOwner, ownersRemainWithout } = require('../utils/owners');
+const { handOffBigs } = require('../utils/bigs');
+const { isEnabled } = require('../utils/features');
+const { clearTreeCache } = require('../utils/lineageTree');
 
 const MAX_BATCH = 500;
 const ROUND_DAYS = 30;
@@ -227,6 +231,7 @@ const graduateOne = async (user, who) => {
     const outcome = await inTransaction(async (session) => {
       const resume = await Resume.findOne({ owner: user._id, isActive: true }).session(session).lean();
       const saved = await upsertAlum(user, resume, who, session);
+      await handOffBigs(user, saved.alum, session);
       const files = await removeAccount(user, session);
       return { ...saved, files, email: contactEmails(user, resume)[0] || null, graduation: graduationOf(user, resume).graduation };
     });
@@ -281,6 +286,11 @@ const followUp = async (req, done, who) => {
   return { round: presentRound(round), links: csv, sent, email: { sent: sent.size, reason: plan.send ? null : plan.reason } };
 };
 
+const noRoundReason = (count, linksOn) => {
+  if (!count) return null;
+  return linksOn ? 'round_failed' : 'links_off';
+};
+
 const wantsStandingOnly = (body) => Array.isArray(body.ids) && !body.ids.length && body.advanceStanding === true;
 
 const graduate = handle('Graduating brothers', async (req, res) => {
@@ -293,15 +303,21 @@ const graduate = handle('Graduating brothers', async (req, res) => {
 
   const users = await User.find({ _id: { $in: ids }, role: { $in: ['brother', 'admin'] }, isActive: true });
   const graduatingAdmins = users.some((u) => u.role === 'admin');
+  if (graduatingAdmins && !req.user.isOwner) return res.status(403).json({ error: true, message: OWNERS_ONLY });
   if (graduatingAdmins && !(await User.exists({ _id: { $nin: ids }, role: 'admin', isActive: true }))) {
     return res.status(400).json({ error: true, message: 'The chapter needs at least one active admin.' });
   }
+  if (users.some(isActiveOwner) && !(await ownersRemainWithout(ids))) {
+    return res.status(400).json({ error: true, message: NO_OWNER });
+  }
 
   const who = await actor(req);
+  const linksOn = await isEnabled('alumniUpdateLinks', req.user);
   const results = [];
   for (const user of users) results.push(await graduateOne(user, who));
   const done = results.filter((r) => !r.error);
-  const followed = done.length
+  if (done.length) clearTreeCache();
+  const followed = done.length && linksOn
     ? await followUp(req, done, who).catch((error) => {
         console.error('Graduation update round error:', error);
         return null;
@@ -320,7 +336,7 @@ const graduate = handle('Graduating brothers', async (req, res) => {
       results: results.map(({ graduation, ...r }) => ({ ...r, emailed: Boolean(followed?.sent.has(String(r.id))) })),
       round: followed?.round || null,
       links: followed?.links || [],
-      email: followed ? followed.email : { sent: 0, reason: done.length ? 'round_failed' : null },
+      email: followed ? followed.email : { sent: 0, reason: noRoundReason(done.length, linksOn) },
       standing,
     },
   });

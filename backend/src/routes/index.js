@@ -10,6 +10,9 @@ const photoRoutes = require('./photoRoutes');
 const feedbackRoutes = require('./feedbackRoutes');
 const dashboardRoutes = require('./dashboardRoutes');
 const starRoutes = require('./starRoutes');
+const featureRoutes = require('./featureRoutes');
+const bigRoutes = require('./bigRoutes');
+const lineageRoutes = require('./lineageRoutes');
 const jobRoutes = require('./jobRoutes');
 const memberRoutes = require('./memberRoutes');
 
@@ -26,6 +29,9 @@ router.use('/photos', photoRoutes);
 router.use('/feedback', feedbackRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/stars', starRoutes);
+router.use('/features', featureRoutes);
+router.use('/bigs', bigRoutes);
+router.use('/lineage', lineageRoutes);
 router.use('/jobs', jobRoutes);
 router.use('/members', memberRoutes);
 

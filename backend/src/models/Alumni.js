@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { bigRef } = require('./bigRef');
 
 const termYear = new mongoose.Schema(
   {
@@ -41,6 +42,8 @@ const alumniSchema = new mongoose.Schema(
     region: String,
     possibleDuplicate: { type: Boolean, default: false },
     resume: { type: mongoose.Schema.Types.ObjectId, ref: 'Resume', default: null },
+    family: { type: String, trim: true },
+    big: { type: bigRef(), default: undefined },
     archivedAt: { type: Date, default: null },
     lastVerifiedAt: { type: Date, default: null },
     lastVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

@@ -12,6 +12,7 @@ import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import Notice from "@/components/ui/Notice";
 import Spinner from "@/components/ui/Spinner";
+import { useAuth } from "@/lib/AuthContext";
 
 const TABS = [
   { key: "pending", label: "To review" },
@@ -101,6 +102,8 @@ function Inbox({ submissions, cursor, setCursor, onDone }) {
 }
 
 function UpdatesPage() {
+  const { hasFeature, features } = useAuth();
+  const linksPaused = "alumniUpdateLinks" in features && !hasFeature("alumniUpdateLinks");
   const [tab, setTab] = useState("pending");
   const [submissions, setSubmissions] = useState(null);
   const [counts, setCounts] = useState({});
@@ -186,6 +189,7 @@ function UpdatesPage() {
 
       <div className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-5 py-5 sm:px-8 sm:py-8">
         {notice && <Notice tone="success">{notice}</Notice>}
+        {linksPaused && <Notice tone="error">Update links are turned off right now, so alumni can&apos;t open their links and new ones can&apos;t be made.</Notice>}
         <Notice tone="error">{error}</Notice>
         {body}
       </div>

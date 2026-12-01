@@ -60,7 +60,7 @@ export default function SummariesTab({ weeks, pledges }) {
       {result && (
         <section className="space-y-3 rounded-[30px] border border-line bg-paper p-6 text-sm">
           {result.configured === false && (
-            <Notice>AI summaries aren&apos;t set up on the server yet, so nothing was written. An admin needs to add the API key.</Notice>
+            <Notice>{result.reason || "AI summaries aren't set up on the server yet, so nothing was written. An admin needs to add the API key."}</Notice>
           )}
           <p className="text-ink">
             {result.week?.label ? `${result.week.label}: ` : ""}

@@ -88,7 +88,8 @@ const emptyFacets = { majors: [], graduationYears: [], pledgeClasses: [] };
 function Directory({ group }) {
   const config = GROUPS[group];
   const { filters } = config;
-  const { isBrother, user } = useAuth();
+  const { isBrother, user, hasFeature } = useAuth();
+  const showTree = group === "brothers" && isBrother && hasFeature("familyTree");
   const canLogOneOnOne = group === "pledges" && isBrother;
   const canStar = group === "brothers" && user?.role === "pledge";
   const canShuffle = group === "brothers";
@@ -226,7 +227,10 @@ function Directory({ group }) {
     <>
       <section className="bg-navy text-paper">
         <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
-          <h1 className="font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">{title}</h1>
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="font-display text-xl uppercase tracking-[0.12em] sm:text-3xl">{title}</h1>
+            {showTree && <Button href="/brothers/tree" variant="light" size="sm">Family tree</Button>}
+          </div>
           <div className="mt-4 flex sm:mt-6 items-center gap-3 rounded-full bg-paper px-5 text-ink ring-gold-bright/60 focus-within:ring-2">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input

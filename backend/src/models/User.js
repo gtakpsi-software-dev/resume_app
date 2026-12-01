@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
 const { STATUSES, TIERS } = require('../utils/directoryValues');
+const { bigRef } = require('./bigRef');
 
 const ROLES = ['pledge', 'brother', 'admin'];
 
@@ -50,6 +51,14 @@ const userSchema = new mongoose.Schema({
   pledgeEd: {
     type: Boolean,
     default: false
+  },
+  owner: {
+    type: Boolean,
+    default: false
+  },
+  big: {
+    type: bigRef(),
+    default: undefined
   },
   isActive: {
     type: Boolean,

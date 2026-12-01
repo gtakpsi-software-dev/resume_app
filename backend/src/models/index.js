@@ -10,6 +10,8 @@ const AlumniUpdateLink = require('./AlumniUpdateLink');
 const AlumniSubmission = require('./AlumniSubmission');
 const EmailCode = require('./EmailCode');
 const AuthLock = require('./AuthLock');
+const Feature = require('./Feature');
+const Lineage = require('./Lineage');
 const UpdateRound = require('./UpdateRound');
 const Setting = require('./Setting');
 const FeedbackTerm = require('./FeedbackTerm');
@@ -33,6 +35,8 @@ module.exports = {
   AlumniSubmission,
   EmailCode,
   AuthLock,
+  Feature,
+  Lineage,
   UpdateRound,
   Setting,
   FeedbackTerm,

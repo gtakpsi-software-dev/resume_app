@@ -95,11 +95,11 @@ const metByWeek = async (docs) => {
   return new Map([...weeks].map(([week, people]) => [week, [...people.values()].sort((a, b) => a.name.localeCompare(b.name))]));
 };
 
-const pledgeView = async (term, pledgeId, { now = new Date(), withRates = false } = {}) => {
+const pledgeView = async (term, pledgeId, { now = new Date(), withRates = false, withSummaries = true } = {}) => {
   const weeks = await termWeeks(term._id);
   const [inputs, summaries] = await Promise.all([
     pledgeInputs(term._id, pledgeId),
-    FeedbackSummary.find({ term: term._id, pledge: pledgeId }).lean(),
+    withSummaries ? FeedbackSummary.find({ term: term._id, pledge: pledgeId }).lean() : [],
   ]);
   const progress = progressFor({ term, weeks, ...inputs, now });
   const met = await metByWeek(inputs.docs);

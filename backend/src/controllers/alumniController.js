@@ -2,6 +2,7 @@ const { Alumni, AlumniSubmission, Star } = require('../models');
 const { INDUSTRIES } = require('../utils/alumniNormalize');
 const { parseQuery, searchFields, rankAlumni, classLabel } = require('../utils/alumniSearch');
 const { queryEmbedding } = require('../utils/alumniEmbedding');
+const { isEnabled } = require('../utils/features');
 
 const PAGE_SIZE = 24;
 const MAX_PAGE_SIZE = 100;
@@ -85,10 +86,20 @@ const loadDirectory = async () => {
 
 const countListedAlumni = async () => (await loadDirectory()).filter((entry) => isListed(entry)).length;
 
+const contactAllowed = (user) => Boolean(user.canEditAlumni) || !CONTACT_RESTRICTED_SETTINGS.has(process.env.ALUMNI_CONTACT_ACCESS);
+
+const alumCard = async (user, id) => {
+  const canEdit = Boolean(user.canEditAlumni);
+  const canSeeContact = contactAllowed(user);
+  const entry = (await loadDirectory()).find((e) => e.view.id === String(id) && isListed(e, { canEdit }));
+  if (!entry) return null;
+  return { alum: { ...entry.view, ...(canSeeContact && entry.contact), ...(canEdit && entry.editorOnly) }, canSeeContact };
+};
+
 const listAlumni = async (req, res) => {
   try {
     const canEdit = req.user.canEditAlumni;
-    const canSeeContact = canEdit || !CONTACT_RESTRICTED_SETTINGS.has(process.env.ALUMNI_CONTACT_ACCESS);
+    const canSeeContact = contactAllowed(req.user);
     const archived = canEdit && req.query.view === 'archived';
     const q = String(req.query.q || '').trim().slice(0, 200);
     const terms = parseQuery(q);
@@ -105,7 +116,7 @@ const listAlumni = async (req, res) => {
       (e) => isListed(e, { archived, canEdit }) && (!starredOnly || starred.has(e.view.id))
     );
     const searching = terms.length > 0;
-    const ranking = searching && rankAlumni(visible, terms, await queryEmbedding(q));
+    const ranking = searching && rankAlumni(visible, terms, (await isEnabled('semanticSearch', req.user)) ? await queryEmbedding(q) : null);
     const matched = visible
       .filter((entry) => !searching || ranking.scores.has(entry.view.id))
       .map((entry) => ({ entry, view: entry.view, score: searching ? ranking.scores.get(entry.view.id) : 0 }));
@@ -169,4 +180,4 @@ const listAlumni = async (req, res) => {
   }
 };
 
-module.exports = { listAlumni, countListedAlumni };
+module.exports = { listAlumni, countListedAlumni, alumCard };
