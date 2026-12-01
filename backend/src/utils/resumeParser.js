@@ -1,4 +1,6 @@
 const pdfParse = require('pdf-parse');
+
+const MAX_PDF_PAGES = 10;
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 require('dotenv').config();
 
@@ -85,7 +87,7 @@ const extractTextFromPdf = async (pdfBuffer) => {
 
     // Add a timeout to PDF parsing to prevent hanging on corrupt files
     console.log('Starting PDF parsing with timeout protection');
-    const pdfParsePromise = pdfParse(pdfBuffer);
+    const pdfParsePromise = pdfParse(pdfBuffer, { max: MAX_PDF_PAGES });
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('PDF parsing timed out after 15 seconds')), 15000)
     );
@@ -591,4 +593,4 @@ const parseResume = async (fileBuffer, name) => {
   }
 };
 
-module.exports = { parseResume, extractContactInfo };
+module.exports = { parseResume, extractContactInfo, MAX_PDF_PAGES };

@@ -1,7 +1,7 @@
 const { Resume, User } = require('../models');
 const { findOrCreateCompanies, findOrCreateKeywords } = require('../utils/resumeIngest');
 const { streamFileToResponse, readFileToBuffer } = require('../utils/gridfs');
-const { extractContactInfo } = require('../utils/resumeParser');
+const { extractContactInfo, MAX_PDF_PAGES } = require('../utils/resumeParser');
 const { generateEmbeddings } = require('../utils/voyageService');
 const { photoUrl } = require('../utils/photoUrl');
 const { pledgeClassLabel, pledgeClassOrder } = require('../utils/pledgeClass');
@@ -184,18 +184,21 @@ const searchResumes = async (req, res) => {
   }
 };
 
-// Stream PDF file from GridFS (GET /resumes/:id/file)
+const visibleTo = (user) => (user.role === 'admin' ? {} : { $or: [{ listed: { $ne: false } }, { owner: user.id }] });
+
 const getResumeFile = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ error: true, message: 'Invalid resume ID.' });
     }
-    const resume = await Resume.findOne({ _id: id, isActive: true }).select('fileId name').lean();
+    const resume = await Resume.findOne({ _id: id, isActive: true, ...visibleTo(req.user) }).select('fileId name').lean();
     if (!resume || !resume.fileId) {
       return res.status(404).json({ error: true, message: 'Resume or file not found.' });
     }
     res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Security-Policy', 'sandbox');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', `inline; filename="${(resume.name || 'resume').replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf"`);
     await streamFileToResponse(resume.fileId, res);
   } catch (error) {
@@ -215,7 +218,7 @@ const getResumeById = async (req, res) => {
       return res.status(400).json({ error: true, message: 'Invalid resume ID.' });
     }
 
-    const resume = await Resume.findOne({ _id: id, isActive: true })
+    const resume = await Resume.findOne({ _id: id, isActive: true, ...visibleTo(req.user) })
       .populate('companies', 'name')
       .populate('keywords', 'name')
       .populate('owner', 'firstName lastName email');
@@ -237,8 +240,8 @@ const getResumeById = async (req, res) => {
       pdfUrl,
       companies: resume.companies ? resume.companies.map(c => c.name) : [],
       keywords: resume.keywords ? resume.keywords.map(k => k.name) : [],
-      uploader: resume.uploadedBy ? { id: resume.uploadedBy } : null,
       ...(req.user.role === 'admin' && {
+        uploader: resume.uploadedBy ? { id: resume.uploadedBy } : null,
         owner: resume.owner
           ? { id: resume.owner._id, name: `${resume.owner.firstName} ${resume.owner.lastName}`, email: resume.owner.email }
           : null,
@@ -257,7 +260,12 @@ const getResumeById = async (req, res) => {
   }
 };
 
-// Update resume
+const toList = (value) =>
+  (Array.isArray(value) ? value : value.split(','))
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 const updateResume = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -265,7 +273,15 @@ const updateResume = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, major, graduationYear, email, phone, linkedin, companies, keywords } = req.body;
-    
+
+    const badList = [companies, keywords].some((v) => v !== undefined && v !== null && typeof v !== 'string' && !Array.isArray(v));
+    const badText = [name, major, email, phone, linkedin].some((v) => v !== undefined && v !== null && typeof v !== 'string');
+    if (badList || badText) {
+      await session.abortTransaction();
+      await session.endSession();
+      return res.status(400).json({ error: true, message: 'Invalid resume fields.' });
+    }
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       await session.abortTransaction();
       await session.endSession();
@@ -299,14 +315,14 @@ const updateResume = async (req, res) => {
     
     // Update companies if provided
     if (companies) {
-      const companyList = companies.split(',').map(c => c.trim()).filter(Boolean);
+      const companyList = toList(companies);
       const companyObjects = await findOrCreateCompanies(companyList);
       resume.companies = companyObjects.map(c => c._id);
     }
 
     // Update keywords if provided
     if (keywords) {
-      const keywordList = keywords.split(',').map(k => k.trim()).filter(Boolean);
+      const keywordList = toList(keywords);
       const keywordObjects = await findOrCreateKeywords(keywordList);
       resume.keywords = keywordObjects.map(k => k._id);
     }
@@ -428,7 +444,7 @@ const backfillResumeContacts = async (req, res) => {
 
       try {
         const pdfBuffer = await readFileToBuffer(resume.fileId);
-        const parsed = await pdfParse(pdfBuffer);
+        const parsed = await pdfParse(pdfBuffer, { max: MAX_PDF_PAGES });
         const contact = extractContactInfo(parsed.text || '');
 
         const updates = {};
