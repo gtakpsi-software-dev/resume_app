@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { alumniAPI } from "@/lib/api";
@@ -13,6 +13,7 @@ import FilterMenu from "@/components/search/FilterMenu";
 import { StarredFilter } from "@/components/ui/StarToggle";
 import CardSection from "@/components/ui/CardSection";
 import Button from "@/components/ui/Button";
+import LoadMore from "@/components/ui/LoadMore";
 import { PillSelect } from "@/components/ui/Field";
 import EmptyState from "@/components/ui/EmptyState";
 import Notice from "@/components/ui/Notice";
@@ -50,6 +51,8 @@ function AlumniPage() {
   const [total, setTotal] = useState(0);
   const [starredCount, setStarredCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [autoLoad, setAutoLoad] = useState(true);
+  const listVersion = useRef(0);
   const [canEdit, setCanEdit] = useState(false);
   const [industryOptions, setIndustryOptions] = useState([]);
   const [editing, setEditing] = useState(null);
@@ -81,8 +84,10 @@ function AlumniPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    listVersion.current += 1;
     setLoading(true);
     setError("");
+    setAutoLoad(true);
     alumniAPI
       .list({ ...Object.fromEntries(params), limit: PAGE_SIZE }, { signal: controller.signal })
       .then(({ data }) => {
@@ -107,13 +112,19 @@ function AlumniPage() {
   }, [params, reloadKey]);
 
   const showMore = async () => {
+    if (loadingMore) return;
+    const version = listVersion.current;
     setLoadingMore(true);
     try {
       const { data } = await alumniAPI.list({ ...Object.fromEntries(params), limit: PAGE_SIZE, offset: alumni.length });
+      if (version !== listVersion.current) return;
       setAlumni((current) => [...current, ...(data.data || [])]);
       setTotal(data.count || 0);
       setStarredCount(data.starredCount || 0);
+      setAutoLoad(true);
     } catch (err) {
+      if (version !== listVersion.current) return;
+      setAutoLoad(false);
       setNotice({ tone: "error", text: err.response?.data?.message || "Could not load more alumni. Try again." });
     } finally {
       setLoadingMore(false);
@@ -161,7 +172,7 @@ function AlumniPage() {
   return (
     <>
       <section className="bg-navy text-paper">
-        <div className="mx-auto max-w-6xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
+        <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 sm:px-8 sm:pb-8 sm:pt-10">
           <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div>
               <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Epsilon Sigma</p>
@@ -199,7 +210,7 @@ function AlumniPage() {
       </section>
 
       <div className="sticky top-header z-30 border-b border-line bg-paper">
-        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:overflow-visible sm:px-8 sm:py-3">
+        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-5 py-2.5 sm:overflow-visible sm:px-8 sm:py-3">
           {FILTERS.map(({ key, label, facet }) => (
             <FilterMenu
               key={key}
@@ -235,7 +246,7 @@ function AlumniPage() {
         </div>
       </div>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
+      <section className="mx-auto w-full max-w-7xl flex-1 px-5 py-5 sm:px-8 sm:py-8">
         {notice && <Notice tone={notice.tone} className="mb-5">{notice.text}</Notice>}
         {starError && <Notice tone="error" className="mb-5">{starError}</Notice>}
         <div className="mb-5 flex min-h-7 flex-wrap items-center gap-2 text-sm">
@@ -293,11 +304,7 @@ function AlumniPage() {
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{alumni.map(renderCard)}</div>
             )}
             {alumni.length < total && (
-              <div className="mt-10 text-center">
-                <Button variant="outline" onClick={showMore} disabled={loadingMore}>
-                  {loadingMore ? "Loading..." : "Show more"}
-                </Button>
-              </div>
+              <LoadMore count={alumni.length} onLoad={showMore} loading={loadingMore} auto={autoLoad} />
             )}
           </>
         )}
