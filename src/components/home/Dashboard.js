@@ -27,7 +27,7 @@ function Greeting({ name }) {
       <div className="mx-auto max-w-6xl px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-12">
         <p className="font-sans text-xs font-semibold uppercase tracking-[0.2em] text-gold-light sm:text-sm">Epsilon Sigma</p>
         <h1 className="mt-1 font-display text-xl uppercase tracking-[0.1em] sm:mt-2 sm:text-4xl">Welcome back{name ? `, ${name}` : ""}</h1>
-        <form onSubmit={submit} role="search" className="mt-4 flex max-w-2xl items-center gap-2 rounded-full bg-paper p-1.5 pl-4 text-ink sm:mt-6 sm:pl-5">
+        <form onSubmit={submit} role="search" className="mt-4 flex max-w-2xl items-center gap-2 rounded-full bg-paper p-1.5 pl-4 text-ink ring-gold-bright/60 focus-within:ring-2 sm:mt-6 sm:pl-5">
           <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
           <input
             value={query}

@@ -180,7 +180,7 @@ function AlumniPage() {
               </div>
             )}
           </div>
-          <div className="mt-4 flex items-center gap-3 rounded-full bg-paper px-5 text-ink sm:mt-6">
+          <div className="mt-4 flex items-center gap-3 rounded-full bg-paper px-5 text-ink ring-gold-bright/60 focus-within:ring-2 sm:mt-6">
             <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-muted" />
             <input
               value={input}
