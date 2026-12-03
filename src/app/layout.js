@@ -18,10 +18,15 @@ const spartan = League_Spartan({
   subsets: ["latin"],
 });
 
+const TITLE = "Alpha Kappa Psi | Georgia Tech";
+const DESCRIPTION = "Brothers, pledges and alumni of the Epsilon Sigma chapter of Alpha Kappa Psi at Georgia Tech.";
+
 export const metadata = {
-  title: "Resume Database | Alpha Kappa Psi - Georgia Tech",
-  description: "A searchable database of member resumes for Alpha Kappa Psi at Georgia Tech",
+  title: TITLE,
+  description: DESCRIPTION,
   applicationName: "AKΨ GT",
+  openGraph: { type: "website", siteName: "AKΨ Georgia Tech", title: TITLE, description: DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "AKΨ GT", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },

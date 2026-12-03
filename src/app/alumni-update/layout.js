@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Alumni update | Alpha Kappa Psi - Georgia Tech",
+  title: "Alumni update | Alpha Kappa Psi | Georgia Tech",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
